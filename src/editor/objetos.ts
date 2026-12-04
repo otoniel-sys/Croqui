@@ -1,0 +1,69 @@
+/** Regras puras dos objetos no editor: seleção, arraste, transformação e ordem de desenho. */
+import { encaixar, normalizarRotacao } from '../model/encaixe';
+import type { Mapa, Prop } from '../model/esquema';
+import type { MudancaObjeto } from '../model/operacoes';
+import type { Ponto } from './camera';
+
+/** Posição (centro), tamanho e rotação de um objeto, em quadrados e graus. */
+export type Caixa = { x: number; y: number; w: number; h: number; rotacao: number };
+
+/** Tokens e props de camadas visíveis e destravadas. A névoa tem ferramenta própria. */
+export function selecionaveis(mapa: Mapa): ReadonlySet<string> {
+  const livres = new Set(mapa.camadas.filter((c) => c.visivel && !c.travada).map((c) => c.id));
+  return new Set([
+    ...mapa.tokens.map((token) => token.id),
+    ...mapa.props.filter((prop) => livres.has(prop.camadaId)).map((prop) => prop.id),
+  ]);
+}
+
+/** A seleção sem ids que sumiram (desfazer, excluir) ou deixaram de ser selecionáveis. */
+export function selecaoValida(mapa: Mapa, selecao: readonly string[]): string[] {
+  const validos = selecionaveis(mapa);
+  return selecao.filter((id) => validos.has(id));
+}
+
+/** Seleção depois de clicar num objeto; `somar` é o Shift. */
+export function clicarObjeto(selecao: readonly string[], id: string, somar: boolean): string[] {
+  if (somar) return selecao.includes(id) ? selecao.filter((item) => item !== id) : [...selecao, id];
+  // Clicar num objeto já selecionado mantém o grupo, para arrastar todos juntos.
+  return selecao.includes(id) ? [...selecao] : [id];
+}
+
+/** Quanto o objeto anda até o centro novo (encaixado na grade, se pedido). */
+export function deslocamentoDoArraste(objeto: Caixa, novoCentro: Ponto, encaixarNaGrade: boolean) {
+  const destino = encaixarNaGrade ? encaixar({ ...objeto, ...novoCentro }) : novoCentro;
+  return { dx: destino.x - objeto.x, dy: destino.y - objeto.y };
+}
+
+type NoTransformado = { x: number; y: number; rotacao: number; escalaX: number; escalaY: number };
+
+/** Mudança no objeto depois de girar ou redimensionar no Konva (posição do nó em px, no centro). */
+export function mudancaDaTransformacao(
+  objeto: Caixa,
+  no: NoTransformado,
+  pxPorQuadrado: number,
+  encaixarNaGrade: boolean,
+): MudancaObjeto {
+  const caixa = {
+    x: no.x / pxPorQuadrado,
+    y: no.y / pxPorQuadrado,
+    w: objeto.w * Math.abs(no.escalaX),
+    h: objeto.h * Math.abs(no.escalaY),
+    rotacao: normalizarRotacao(no.rotacao),
+  };
+  return encaixarNaGrade ? { ...caixa, ...encaixar(caixa) } : caixa;
+}
+
+/** Props na ordem de desenho: camadas visíveis de baixo para cima, e a ordem da lista em cada uma. */
+export function propsEmOrdem(mapa: Mapa): Prop[] {
+  return mapa.camadas
+    .filter((camada) => camada.visivel)
+    .flatMap((camada) => mapa.props.filter((prop) => prop.camadaId === camada.id));
+}
+
+/** A camada pedida, se existir; senão, a de cima. */
+export function camadaAtivaValida(mapa: Mapa, id: string | null): string {
+  const existe = mapa.camadas.some((camada) => camada.id === id);
+  // O modelo garante pelo menos uma camada.
+  return existe && id !== null ? id : (mapa.camadas.at(-1)?.id ?? '');
+}

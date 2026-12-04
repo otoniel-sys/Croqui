@@ -1,5 +1,6 @@
 /** Regras puras da biblioteca: etiquetas, busca e pastas. */
 import { nomeDoArquivo } from '../model/criar';
+import type { CategoriaToken } from '../model/esquema';
 import type { Categoria, ImagemDaPasta, PastaBiblioteca } from '../platform/biblioteca';
 
 export type ItemBiblioteca = ImagemDaPasta & {
@@ -42,6 +43,25 @@ export function etiquetasDoCaminho(caminho: string, pastaRaiz: string): string[]
   const relativo = completo.startsWith(`${raiz}/`) ? completo.slice(raiz.length + 1) : completo.split('/').pop() ?? '';
   const semExtensao = normalizar(relativo.replace(/\.[^./]+$/, ''));
   return [...new Set(semExtensao.split(SEPARADORES).filter(Boolean))];
+}
+
+const PALAVRAS_CATEGORIA: Record<string, CategoriaToken> = Object.fromEntries([
+  ...['jogador', 'jogadores', 'player', 'players', 'pc', 'pcs', 'agente', 'agentes'].map((p) => [p, 'jogador']),
+  ...['npc', 'npcs'].map((p) => [p, 'npc']),
+  ...['criatura', 'criaturas', 'monstro', 'monstros', 'creature', 'creatures', 'monster', 'monsters'].map((p) => [
+    p,
+    'criatura',
+  ]),
+  ...['item', 'itens', 'items', 'objeto', 'objetos'].map((p) => [p, 'item']),
+]);
+
+/** Categoria do token pelas pastas e pelo nome: `Criaturas/Zumbi.png` → criatura. Sem pista, NPC. */
+export function categoriaDoToken(etiquetas: readonly string[]): CategoriaToken {
+  for (const etiqueta of etiquetas) {
+    const categoria = PALAVRAS_CATEGORIA[etiqueta];
+    if (categoria) return categoria;
+  }
+  return 'npc';
 }
 
 /** `a` é `b` ou fica dentro de `b`. */

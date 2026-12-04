@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PastaBiblioteca } from '../platform/biblioteca';
-import { adicionarPasta, criarItens, etiquetasDoCaminho, filtrarItens, type Filtro } from './itens';
+import { adicionarPasta, categoriaDoToken, criarItens, etiquetasDoCaminho, filtrarItens, type Filtro } from './itens';
 
 describe('etiquetasDoCaminho', () => {
   it('etiquetas saem das subpastas e do nome, sem acento', () => {
@@ -107,5 +107,14 @@ describe('filtrarItens com a mesma imagem vinda de duas pastas', () => {
       { caminho: 'C:/Tokens/NPCs/Cultista.png', larguraPx: 256, alturaPx: 256 },
     ]);
     expect(nomes(filtrarItens([...itens, ...filha], filtro({}), new Set()))).toEqual(['Cultista', 'Zumbi de Sangue']);
+  });
+});
+
+describe('categoriaDoToken', () => {
+  it('a primeira etiqueta conhecida decide; sem nenhuma, é NPC', () => {
+    expect(categoriaDoToken(['criaturas', 'zumbi'])).toBe('criatura');
+    expect(categoriaDoToken(['agentes'])).toBe('jogador');
+    expect(categoriaDoToken(['itens', 'faca'])).toBe('item');
+    expect(categoriaDoToken(['cultista'])).toBe('npc');
   });
 });
