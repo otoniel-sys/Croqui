@@ -32,7 +32,7 @@
 
 ---
 
-### Tarefa 1: núcleo da biblioteca em Rust
+### Task 1: núcleo da biblioteca em Rust
 
 **Arquivos:**
 - Criar: `src-tauri/src/biblioteca.rs`
@@ -92,7 +92,7 @@
 
 - [ ] **Passo 6: commit.** `feat(biblioteca): listar imagens, miniaturas e configuração no Rust`
 
-### Tarefa 2: comandos Tauri e camada de plataforma
+### Task 2: comandos Tauri e camada de plataforma
 
 **Arquivos:**
 - Modificar: `src-tauri/src/lib.rs`
@@ -123,7 +123,7 @@
 
 - [ ] **Passo 5: commit.** `feat(biblioteca): comandos Tauri e camada de plataforma`
 
-### Tarefa 3: regras puras da biblioteca
+### Task 3: regras puras da biblioteca
 
 **Arquivos:**
 - Criar: `src/biblioteca/itens.ts`, `src/biblioteca/itens.test.ts`, `src/biblioteca/fila.ts`, `src/biblioteca/fila.test.ts`
@@ -176,7 +176,7 @@ it('uma tarefa que falha não trava a fila', async () => {});
 
 - [ ] **Passo 5: commit.** `feat(biblioteca): etiquetas, busca, pastas e fila de miniaturas`
 
-### Tarefa 4: estado da biblioteca e comando Importar pasta
+### Task 4: estado da biblioteca e comando Importar pasta
 
 **Arquivos:**
 - Criar: `src/store/bibliotecaStore.ts`
@@ -202,7 +202,7 @@ it('uma tarefa que falha não trava a fila', async () => {});
 - [ ] **Passo 3: verificar.** `npx tsc --noEmit`, `npm run lint`, `npm test`.
 - [ ] **Passo 4: commit.** `feat(biblioteca): estado, configuração e comando Importar pasta`
 
-### Tarefa 5: painel Biblioteca
+### Task 5: painel Biblioteca
 
 **Arquivos:**
 - Modificar: `src/panels/Biblioteca.tsx`
@@ -236,7 +236,7 @@ Pastas
 - [ ] **Passo 2: verificar.** `npx tsc --noEmit`, `npm run lint`, `npm test`.
 - [ ] **Passo 3: commit.** `feat(biblioteca): painel com abas, busca, favoritos e miniaturas`
 
-### Tarefa 6: mapa da biblioteca abre o Novo mapa
+### Task 6: mapa da biblioteca abre o Novo mapa
 
 **Arquivos:**
 - Modificar: `src/store/uiStore.ts`, `src/dialogs/NovoMapa.tsx`, `src/App.tsx`, `src/editor/comandos.ts`, `src/panels/Biblioteca.tsx`
@@ -249,7 +249,7 @@ Pastas
 - [ ] **Passo 2: verificar.** `npx tsc --noEmit`, `npm run lint`, `npm test`.
 - [ ] **Passo 3: commit.** `feat(biblioteca): abrir Novo mapa a partir de um mapa da biblioteca`
 
-### Tarefa 7: teste no app e fechamento da etapa
+### Task 7: teste no app e fechamento da etapa
 
 - [ ] **Passo 1: criar uma pasta de teste** fora do projeto (na pasta temporária da sessão) com 300 PNGs de tamanhos variados, subpastas com acento e um arquivo quebrado.
 - [ ] **Passo 2: no app (`npm run tauri dev`)**, conferir: importar essa pasta como Mapas sem travar; rolar a grade; buscar; favoritar; fechar e abrir o app (pastas e favoritos continuam); renomear a pasta no Windows e reabrir (erro com Tentar de novo/Remover); clicar num mapa abre o Novo mapa com a grade sugerida.
