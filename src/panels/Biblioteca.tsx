@@ -9,6 +9,7 @@ import { Panel } from '../components/ui/Panel';
 import { ROTULO_CATEGORIA, filtrarItens } from '../biblioteca/itens';
 import type { Categoria, PastaBiblioteca } from '../platform/biblioteca';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
+import { useUiStore } from '../store/uiStore';
 import { Miniatura } from './Miniatura';
 import css from './Biblioteca.module.css';
 
@@ -29,6 +30,7 @@ export function Biblioteca() {
   const favoritos = useBibliotecaStore((estado) => estado.favoritos);
   const filtro = useBibliotecaStore((estado) => estado.filtro);
   const { importarPasta, carregarPasta, alternarFavorito, definirFiltro } = useBibliotecaStore.getState();
+  const abrirNovoMapa = useUiStore((estado) => estado.abrirNovoMapa);
   const [removendo, setRemovendo] = useState<PastaBiblioteca | null>(null);
 
   const { categoria } = filtro;
@@ -118,6 +120,8 @@ export function Biblioteca() {
                     item={item}
                     favorito={favoritos.has(item.caminho)}
                     onFavoritar={() => alternarFavorito(item.caminho)}
+                    // Tokens e props vão para o mapa arrastando (Etapa 5).
+                    onAbrir={categoria === 'mapas' ? () => abrirNovoMapa(item.caminho) : undefined}
                   />
                 </li>
               ))}

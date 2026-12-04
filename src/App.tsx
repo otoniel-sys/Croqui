@@ -42,7 +42,7 @@ export function App() {
       </div>
       <BarraStatus />
       <Toasts />
-      {dialogo === 'novoMapa' && <NovoMapa />}
+      {dialogo?.tipo === 'novoMapa' && <NovoMapa key={dialogo.imagem ?? ''} imagemInicial={dialogo.imagem} />}
     </div>
   );
 }

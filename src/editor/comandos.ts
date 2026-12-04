@@ -21,7 +21,7 @@ export const COMANDOS = {
     rotulo: 'Novo mapa',
     atalho: 'Ctrl+N',
     icone: FilePlus2,
-    executar: () => useUiStore.getState().abrirDialogo('novoMapa'),
+    executar: () => useUiStore.getState().abrirNovoMapa(),
   },
   abrir: { rotulo: 'Abrir mapa', atalho: 'Ctrl+O', icone: FolderOpen },
   importarPasta: {

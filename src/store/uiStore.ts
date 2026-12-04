@@ -3,7 +3,8 @@ import { LARGURA_PADRAO, limitarLargura } from './paineis';
 
 export type Lado = 'esquerdo' | 'direito';
 type EstadoPainel = { aberto: boolean; largura: number };
-export type Dialogo = 'novoMapa';
+/** `imagem`: caminho de um mapa da biblioteca que já entra como fundo. */
+export type Dialogo = { tipo: 'novoMapa'; imagem: string | null };
 
 type UiStore = {
   paineis: Record<Lado, EstadoPainel>;
@@ -11,7 +12,7 @@ type UiStore = {
   dialogo: Dialogo | null;
   alternarPainel: (lado: Lado) => void;
   redimensionarPainel: (lado: Lado, largura: number) => void;
-  abrirDialogo: (dialogo: Dialogo) => void;
+  abrirNovoMapa: (imagem?: string) => void;
   fecharDialogo: () => void;
 };
 
@@ -27,7 +28,7 @@ export const useUiStore = create<UiStore>()((set) => {
       direito: { aberto: true, largura: LARGURA_PADRAO },
     },
     dialogo: null,
-    abrirDialogo: (dialogo) => set({ dialogo }),
+    abrirNovoMapa: (imagem) => set({ dialogo: { tipo: 'novoMapa', imagem: imagem ?? null } }),
     fecharDialogo: () => set({ dialogo: null }),
     alternarPainel: (lado) => atualizar(lado, (painel) => ({ aberto: !painel.aberto })),
     redimensionarPainel: (lado, largura) =>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Campo } from '../components/ui/Campo';
 import { ColorInput } from '../components/ui/ColorInput';
@@ -39,7 +39,12 @@ type Carga =
   | { estado: 'erro' }
   | { estado: 'pronta'; imagem: ImagemEscolhida };
 
-const limitarGrade = (n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n)));
+async function lerImagem(caminho: string): Promise<ImagemEscolhida> {
+  const carregada = await carregarImagem(caminho);
+  return { caminho, larguraPx: carregada.naturalWidth, alturaPx: carregada.naturalHeight };
+}
+
+const limitarGrade =(n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n)));
 
 function textoDaSugestao(sugestao: SugestaoGrade, imagem: ImagemEscolhida): string {
   switch (sugestao.origem) {
@@ -52,7 +57,8 @@ function textoDaSugestao(sugestao: SugestaoGrade, imagem: ImagemEscolhida): stri
   }
 }
 
-export function NovoMapa() {
+/** `imagemInicial`: mapa clicado na biblioteca, já usado como fundo. */
+export function NovoMapa({ imagemInicial }: { imagemInicial: string | null }) {
   const fechar = useUiStore((estado) => estado.fecharDialogo);
   const abrirMapa = useMapaStore((estado) => estado.abrirMapa);
   const avisar = useAvisoStore((estado) => estado.avisar);
@@ -60,7 +66,7 @@ export function NovoMapa() {
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState<TipoFundo>('imagem');
   const [cor, setCor] = useState(COR_INICIAL);
-  const [carga, setCarga] = useState<Carga>({ estado: 'nenhuma' });
+  const [carga, setCarga] = useState<Carga>(imagemInicial ? { estado: 'carregando' } : { estado: 'nenhuma' });
   const [repeticao, setRepeticao] = useState(2);
   const [colunas, setColunas] = useState(30);
   const [linhas, setLinhas] = useState(20);
@@ -80,6 +86,23 @@ export function NovoMapa() {
     if (novo === 'imagem' && imagem) aplicarSugestao(imagem);
   };
 
+  /** Imagem já aberta: preenche grade e nome. */
+  const usarImagem = (escolhida: ImagemEscolhida) => {
+    setCarga({ estado: 'pronta', imagem: escolhida });
+    setRepeticao(sugerirRepeticaoTextura(escolhida.larguraPx));
+    if (tipo === 'imagem') {
+      aplicarSugestao(escolhida);
+      if (nome.trim() === '') setNome(nomeDoArquivo(escolhida.caminho));
+    }
+  };
+
+  // Mapa vindo da biblioteca: a carga já começa em "carregando" (estado inicial acima).
+  const usarImagemInicial = useEffectEvent(usarImagem);
+  useEffect(() => {
+    if (!imagemInicial) return;
+    lerImagem(imagemInicial).then(usarImagemInicial, () => setCarga({ estado: 'erro' }));
+  }, [imagemInicial]);
+
   const escolher = async () => {
     let caminho: string | null;
     try {
@@ -92,14 +115,7 @@ export function NovoMapa() {
 
     setCarga({ estado: 'carregando' });
     try {
-      const carregada = await carregarImagem(caminho);
-      const escolhida = { caminho, larguraPx: carregada.naturalWidth, alturaPx: carregada.naturalHeight };
-      setCarga({ estado: 'pronta', imagem: escolhida });
-      setRepeticao(sugerirRepeticaoTextura(escolhida.larguraPx));
-      if (tipo === 'imagem') {
-        aplicarSugestao(escolhida);
-        if (nome.trim() === '') setNome(nomeDoArquivo(caminho));
-      }
+      usarImagem(await lerImagem(caminho));
     } catch {
       setCarga({ estado: 'erro' });
     }
