@@ -67,3 +67,11 @@ export function camadaAtivaValida(mapa: Mapa, id: string | null): string {
   // O modelo garante pelo menos uma camada.
   return existe && id !== null ? id : (mapa.camadas.at(-1)?.id ?? '');
 }
+
+/** "Camada N" para uma camada nova, sem repetir um nome que já existe. */
+export function nomeDaNovaCamada(mapa: Mapa): string {
+  const nomes = new Set(mapa.camadas.map((camada) => camada.nome));
+  let numero = mapa.camadas.length + 1;
+  while (nomes.has(`Camada ${numero}`)) numero++;
+  return `Camada ${numero}`;
+}

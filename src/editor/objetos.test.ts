@@ -3,6 +3,7 @@ import { mapaDeExemplo } from '../model/mapaDeExemplo';
 import { atualizarCamada, moverCamada } from '../model/operacoes';
 import {
   camadaAtivaValida,
+  nomeDaNovaCamada,
   clicarObjeto,
   deslocamentoDoArraste,
   mudancaDaTransformacao,
@@ -82,5 +83,13 @@ describe('camadaAtivaValida', () => {
     expect(camadaAtivaValida(mapaDeExemplo(), 'c1')).toBe('c1');
     expect(camadaAtivaValida(mapaDeExemplo(), 'zz')).toBe('c2');
     expect(camadaAtivaValida(mapaDeExemplo(), null)).toBe('c2');
+  });
+});
+
+describe('nomeDaNovaCamada', () => {
+  it('"Camada N" com N = quantidade + 1, pulando nomes que já existem', () => {
+    expect(nomeDaNovaCamada(mapaDeExemplo())).toBe('Camada 3');
+    const comCamada3 = atualizarCamada(mapaDeExemplo(), 'c1', { nome: 'Camada 3' });
+    expect(nomeDaNovaCamada(comCamada3)).toBe('Camada 4');
   });
 });
