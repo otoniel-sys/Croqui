@@ -1,4 +1,6 @@
 import { Toasts } from './components/ui/Toast';
+import { NovoMapa } from './dialogs/NovoMapa';
+import { Canvas } from './editor/Canvas';
 import { CanvasVazio } from './editor/CanvasVazio';
 import { useAtalhos } from './editor/useAtalhos';
 import { BarraStatus } from './panels/BarraStatus';
@@ -7,10 +9,15 @@ import { Biblioteca } from './panels/Biblioteca';
 import { Camadas } from './panels/Camadas';
 import { PainelLateral } from './panels/PainelLateral';
 import { Propriedades } from './panels/Propriedades';
+import { useMapa, useMapaStore } from './store/mapaStore';
+import { useUiStore } from './store/uiStore';
 import css from './App.module.css';
 
 export function App() {
   useAtalhos();
+  const mapa = useMapa();
+  const aberturas = useMapaStore((estado) => estado.aberturas);
+  const dialogo = useUiStore((estado) => estado.dialogo);
 
   return (
     <div className={css.app}>
@@ -20,7 +27,8 @@ export function App() {
           <Biblioteca />
         </PainelLateral>
         <main className={css.centro}>
-          <CanvasVazio />
+          {/* A chave recria o canvas a cada mapa aberto, para enquadrar o mapa novo. */}
+          {mapa ? <Canvas key={aberturas} mapa={mapa} /> : <CanvasVazio />}
         </main>
         <PainelLateral lado="direito">
           <Camadas />
@@ -29,6 +37,7 @@ export function App() {
       </div>
       <BarraStatus />
       <Toasts />
+      {dialogo === 'novoMapa' && <NovoMapa />}
     </div>
   );
 }

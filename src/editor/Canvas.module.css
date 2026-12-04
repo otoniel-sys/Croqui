@@ -1,0 +1,12 @@
+.canvas {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cor-canvas);
+}
+.canvas[data-cursor='mao'] {
+  cursor: grab;
+}
+.canvas[data-cursor='arrastando'] {
+  cursor: grabbing;
+}

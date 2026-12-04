@@ -1,0 +1,39 @@
+.arquivo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-12);
+  min-width: 0;
+}
+.nomeArquivo {
+  display: flex;
+  gap: var(--espaco-8);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.suave {
+  color: var(--cor-texto-suave);
+}
+.erro {
+  color: var(--cor-perigo);
+}
+.dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espaco-12);
+}
+.nota {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+}
+.alerta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-12);
+  padding: var(--espaco-8) var(--espaco-12);
+  border: var(--borda-fina) solid var(--cor-perigo);
+  border-radius: var(--raio-6);
+  color: var(--cor-perigo);
+}

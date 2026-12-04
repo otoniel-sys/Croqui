@@ -4,7 +4,9 @@
 
 ## Onde paramos (atualizado em 2026-12-04)
 
-**As Etapas 1 e 2 estão concluídas.** O próximo passo é a **Etapa 3 (novo mapa, grade e câmera)**: a primeira etapa em que o editor passa a desenhar algo na tela. Ela usa o modelo e o histórico da Etapa 2 e precisa instalar `konva` e `react-konva`.
+**As Etapas 1 a 3 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera.
+
+**Mudança de rumo em 2026-12-04:** o usuário quer que o Croqui **gere e povoe mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de battlemaps. A proposta está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. **Próximo passo:** o usuário aprovar essa proposta; depois, reordenar as etapas deste plano conforme ela.
 
 ### Ao voltar
 
@@ -26,7 +28,7 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 86 de 86 |
+| Testes automáticos | 104 de 104 |
 | Tela aberta no Chrome | Funciona |
 | Janela do app | **Abre** |
 | Git | Primeiro commit feito e enviado para https://github.com/otoniel-sys/Croqui |
@@ -36,7 +38,7 @@ Quase todos os botões estão apagados de propósito: ganham função nas próxi
 
 ### O que falta
 
-- **Fase 1 (editor):** Etapas 3 a 8.
+- **Fase 1 (editor):** Etapas 4 a 8 (a ordem pode mudar com o gerador).
 - **Fase 2 (exportar para o TTS):** não começou.
 - **Fase 3 (modo ao vivo):** não começou.
 
@@ -294,10 +296,10 @@ src-tauri/src/
 **Pronto quando:** os testes cobrem encaixe (tamanhos 1, 2 e 1,5; rotação de 90°), operações, limite do histórico e arquivo inválido.
 
 ### Etapa 3 — Novo mapa, grade e câmera
-- [ ] Janela Novo mapa: nome, colunas, linhas e fundo
-- [ ] Com imagem: sugerir o tamanho da grade e avisar se a proporção for distorcer a imagem
-- [ ] Fundo por cor, textura ou imagem
-- [ ] Grade, zoom, mover a câmera, enquadrar e barra de status
+- [x] Janela Novo mapa: nome, colunas, linhas e fundo
+- [x] Com imagem: sugerir o tamanho da grade e avisar se a proporção for distorcer a imagem
+- [x] Fundo por cor, textura ou imagem
+- [x] Grade, zoom, mover a câmera, enquadrar e barra de status
 
 **Pronto quando:** dá para criar um mapa de cada tipo de fundo, e o zoom segue o mouse.
 

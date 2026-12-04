@@ -1,0 +1,82 @@
+/**
+ * Sugere quantos quadrados um battlemap pronto tem, para a janela Novo mapa.
+ * Ordem das pistas: tamanho escrito no nome do arquivo ("Taverna 30x20.jpg"), depois um tamanho
+ * de quadrado comum que divida a imagem sem sobra, e por fim uma estimativa com 140 px.
+ */
+import { nomeDoArquivo } from './criar';
+import { GRADE_MAX, GRADE_MIN, PX_POR_QUADRADO_PADRAO } from './esquema';
+
+export type SugestaoGrade = {
+  colunas: number;
+  linhas: number;
+  origem: 'nome' | 'pixels' | 'estimativa';
+};
+
+/** Acima disto, a imagem esticada fica visivelmente deformada. */
+export const DISTORCAO_TOLERADA = 0.02;
+/** Folga para aceitar o tamanho escrito no nome (bordas e cortes de exportação). */
+const DISTORCAO_NOME = 0.05;
+/** Tamanhos de quadrado usados por quem desenha battlemaps, na ordem de preferência. */
+const PX_COMUNS = [140, 100, 70, 256, 200, 128, 150, 300] as const;
+/** "30x20" ou "30 × 20", sem pegar pedaços de "1920x1080". */
+const TAMANHO_NO_NOME = /(?<!\d)(\d{1,3})\s*[x×]\s*(\d{1,3})(?!\d)/gi;
+
+/**
+ * Quanto a imagem estica ao cobrir a grade: 0 = proporção igual; 0,5 = um lado fica 50% maior.
+ * Vale igual para imagem deitada ou em pé.
+ */
+export function distorcao(larguraPx: number, alturaPx: number, colunas: number, linhas: number): number {
+  const razao = larguraPx / alturaPx / (colunas / linhas);
+  return Math.max(razao, 1 / razao) - 1;
+}
+
+const dentroDoLimite = (n: number) => Number.isInteger(n) && n >= GRADE_MIN && n <= GRADE_MAX;
+
+function peloNome(larguraPx: number, alturaPx: number, arquivo: string): SugestaoGrade | null {
+  const encontrados = [...nomeDoArquivo(arquivo).matchAll(TAMANHO_NO_NOME)].reverse();
+  for (const [, a, b] of encontrados) {
+    for (const [colunas, linhas] of [
+      [Number(a), Number(b)],
+      [Number(b), Number(a)],
+    ] as const) {
+      if (
+        dentroDoLimite(colunas) &&
+        dentroDoLimite(linhas) &&
+        distorcao(larguraPx, alturaPx, colunas, linhas) <= DISTORCAO_NOME
+      ) {
+        return { colunas, linhas, origem: 'nome' };
+      }
+    }
+  }
+  return null;
+}
+
+function pelosPixels(larguraPx: number, alturaPx: number): SugestaoGrade | null {
+  for (const px of PX_COMUNS) {
+    const colunas = larguraPx / px;
+    const linhas = alturaPx / px;
+    if (dentroDoLimite(colunas) && dentroDoLimite(linhas)) return { colunas, linhas, origem: 'pixels' };
+  }
+  return null;
+}
+
+function estimar(larguraPx: number, alturaPx: number): SugestaoGrade {
+  const w = larguraPx / PX_POR_QUADRADO_PADRAO;
+  const h = alturaPx / PX_POR_QUADRADO_PADRAO;
+  const fator = Math.min(1, GRADE_MAX / w, GRADE_MAX / h);
+  const limitar = (n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n * fator)));
+  return { colunas: limitar(w), linhas: limitar(h), origem: 'estimativa' };
+}
+
+export function sugerirGrade(larguraPx: number, alturaPx: number, arquivo: string): SugestaoGrade {
+  return (
+    peloNome(larguraPx, alturaPx, arquivo) ??
+    pelosPixels(larguraPx, alturaPx) ??
+    estimar(larguraPx, alturaPx)
+  );
+}
+
+/** Uma textura de 512 px se repete a cada 4 quadrados de 140 px. */
+export function sugerirRepeticaoTextura(larguraPx: number): number {
+  return Math.max(1, Math.round(larguraPx / PX_POR_QUADRADO_PADRAO));
+}

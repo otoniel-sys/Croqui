@@ -109,6 +109,17 @@
   background: var(--cor-controle);
   user-select: text;
 }
+.entradaCor {
+  padding: var(--espaco-4);
+  cursor: pointer;
+}
+.entradaCor::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.entradaCor::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--raio-4);
+}
 .slider {
   width: 100%;
   accent-color: var(--cor-primaria-hover);

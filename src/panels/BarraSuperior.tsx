@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ContextMenu, type ItemMenu } from '../components/ui/ContextMenu';
 import { IconButton } from '../components/ui/IconButton';
 import { comando, type ComandoId } from '../editor/comandos';
+import { useEditorStore } from '../store/editorStore';
 import { useUiStore } from '../store/uiStore';
 import css from './BarraSuperior.module.css';
 
@@ -59,6 +60,7 @@ type MenuAberto = { indice: number; x: number; y: number };
 export function BarraSuperior() {
   const [aberto, setAberto] = useState<MenuAberto | null>(null);
   const paineis = useUiStore((estado) => estado.paineis);
+  const gradeVisivel = useEditorStore((estado) => estado.gradeVisivel);
   const fechar = useCallback(() => setAberto(null), []);
 
   const abrir = (indice: number, botao: HTMLElement) => {
@@ -100,7 +102,7 @@ export function BarraSuperior() {
         {FERRAMENTAS.map((grupo) => (
           <div key={grupo[0]} className={css.grupo}>
             {grupo.map((id) => (
-              <BotaoComando key={id} id={id} />
+              <BotaoComando key={id} id={id} ativo={id === 'grade' ? gradeVisivel : undefined} />
             ))}
           </div>
         ))}

@@ -15,7 +15,8 @@ import {
   type Token,
 } from './esquema';
 
-export const FUNDO_PADRAO: Fundo = { tipo: 'cor', cor: '#1c1c1f' };
+/** Piso cinza-cimento: claro o bastante para a grade escura aparecer. */
+export const FUNDO_PADRAO: Fundo = { tipo: 'cor', cor: '#5f5d55' };
 
 export function gerarId(): string {
   return crypto.randomUUID();

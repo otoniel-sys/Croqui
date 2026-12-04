@@ -3,6 +3,7 @@ import {
   Redo2, RotateCcw, RotateCw, Save, SaveAll, SquareDashed, Trash2, Undo2,
   BringToFront, SendToBack, type LucideIcon,
 } from 'lucide-react';
+import { useEditorStore } from '../store/editorStore';
 import { useUiStore } from '../store/uiStore';
 
 export type Comando = {
@@ -15,7 +16,12 @@ export type Comando = {
 
 /** Lista única de comandos: menus, barra de ferramentas e atalhos usam estes mesmos itens. */
 export const COMANDOS = {
-  novo: { rotulo: 'Novo mapa', atalho: 'Ctrl+N', icone: FilePlus2 },
+  novo: {
+    rotulo: 'Novo mapa',
+    atalho: 'Ctrl+N',
+    icone: FilePlus2,
+    executar: () => useUiStore.getState().abrirDialogo('novoMapa'),
+  },
   abrir: { rotulo: 'Abrir mapa', atalho: 'Ctrl+O', icone: FolderOpen },
   salvar: { rotulo: 'Salvar', atalho: 'Ctrl+S', icone: Save },
   salvarComo: { rotulo: 'Salvar como', atalho: 'Ctrl+Shift+S', icone: SaveAll },
@@ -29,8 +35,18 @@ export const COMANDOS = {
   paraFrente: { rotulo: 'Trazer para frente', atalho: ']', icone: BringToFront },
   selecionar: { rotulo: 'Selecionar', atalho: 'V', icone: MousePointer2 },
   nevoa: { rotulo: 'Névoa', atalho: 'F', icone: SquareDashed },
-  grade: { rotulo: 'Mostrar ou ocultar grade', atalho: 'G', icone: Grid3x3 },
-  enquadrar: { rotulo: 'Enquadrar mapa', atalho: 'Ctrl+0', icone: Maximize },
+  grade: {
+    rotulo: 'Mostrar ou ocultar grade',
+    atalho: 'G',
+    icone: Grid3x3,
+    executar: () => useEditorStore.getState().alternarGrade(),
+  },
+  enquadrar: {
+    rotulo: 'Enquadrar mapa',
+    atalho: 'Ctrl+0',
+    icone: Maximize,
+    executar: () => useEditorStore.getState().enquadrarMapa(),
+  },
   painelEsquerdo: {
     rotulo: 'Mostrar ou ocultar biblioteca',
     atalho: 'Ctrl+1',

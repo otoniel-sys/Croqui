@@ -21,6 +21,10 @@
   --cor-sucesso: #6cb885;
   --cor-selecao: #f2c14e;
   --cor-fundo-modal: rgb(0 0 0 / 60%);
+  /* Desenhadas pelo Konva sobre o mapa (lidas em src/editor/corDoTema.ts) */
+  --cor-grade: rgb(0 0 0 / 45%);
+  --cor-borda-mapa: #4b565a;
+  --cor-imagem-faltando: #2a1416;
 
   --espaco-4: 4px;
   --espaco-8: 8px;

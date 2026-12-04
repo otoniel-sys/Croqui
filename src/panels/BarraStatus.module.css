@@ -1,10 +1,21 @@
 .status {
   display: flex;
   align-items: center;
+  gap: var(--espaco-24);
   height: var(--altura-status);
   padding: 0 var(--espaco-12);
   border-top: var(--borda-fina) solid var(--cor-borda);
   background: var(--cor-painel);
   color: var(--cor-texto-suave);
   font-size: var(--texto-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nome {
+  overflow: hidden;
+  color: var(--cor-texto);
+  text-overflow: ellipsis;
+}
+.zoom {
+  margin-left: auto;
 }
