@@ -1,0 +1,19 @@
+.corpo {
+  display: grid;
+  gap: var(--espaco-12);
+}
+.dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espaco-12);
+}
+.contagem {
+  color: var(--cor-texto-suave);
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-4);
+  padding-top: var(--espaco-8);
+  border-top: var(--borda-fina) solid var(--cor-borda);
+}
