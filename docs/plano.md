@@ -4,7 +4,7 @@
 
 ## Onde paramos (atualizado em 2026-12-04)
 
-**A Etapa 1 está concluída.** A janela do app abriu com `npm run tauri dev` em 2026-12-04. O próximo passo é a **Etapa 2 (modelo e histórico)**.
+**As Etapas 1 e 2 estão concluídas.** O próximo passo é a **Etapa 3 (novo mapa, grade e câmera)**: a primeira etapa em que o editor passa a desenhar algo na tela. Ela usa o modelo e o histórico da Etapa 2 e precisa instalar `konva` e `react-konva`.
 
 ### Ao voltar
 
@@ -26,16 +26,17 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 10 de 10 |
+| Testes automáticos | 86 de 86 |
 | Tela aberta no Chrome | Funciona |
 | Janela do app | **Abre** |
 | Git | Primeiro commit feito e enviado para https://github.com/otoniel-sys/Croqui |
+| Modelo e histórico (Etapa 2) | Prontos em `src/model/` e `src/store/historico.ts`, só lógica; ainda sem uso na tela |
 
 Quase todos os botões estão apagados de propósito: ganham função nas próximas etapas. Hoje funcionam os menus e os dois botões que escondem os painéis (Ctrl+1 e Ctrl+2).
 
 ### O que falta
 
-- **Fase 1 (editor):** Etapas 2 a 8.
+- **Fase 1 (editor):** Etapas 3 a 8.
 - **Fase 2 (exportar para o TTS):** não começou.
 - **Fase 3 (modo ao vivo):** não começou.
 
@@ -92,6 +93,10 @@ Quase todos os botões estão apagados de propósito: ganham função nas próxi
 | Cor de destaque | **Vermelho-sangue** | Combina com Ordem Paranormal |
 | Git | Repositório local nesta pasta | `/commit` e `/review-pr` precisam dele |
 | TypeScript | Usar a **6.0.3**, não a 7 | O `typescript-eslint` 8.74 só aceita versões abaixo de 6.1 |
+| Pedido inválido | Operação que quebraria uma regra (imagem ou camada inexistente, id repetido, excluir a última camada) é ignorada e devolve o mesmo mapa | Nada chega ao arquivo quebrado, e o histórico não grava passo vazio |
+| Tamanho mínimo | 0,1 quadrado para objetos e névoa | Redimensionar até zero não quebra o mapa |
+| Duplicar | A cópia fica logo à frente do original, 1 quadrado para a direita e para baixo | A cópia aparece visível, sem cobrir o original |
+| Gesto contínuo | `previa` a cada movimento e `confirmarPrevia` ao soltar; `cancelarPrevia` volta ao início (Esc) | Um arrasto inteiro vira um passo só |
 
 ## Dependências
 
@@ -282,9 +287,9 @@ src-tauri/src/
 **Pronto quando:** `npm run tauri dev` abre a janela escura. **Avisar o usuário: é o primeiro momento em que dá para rodar.**
 
 ### Etapa 2 — Modelo e histórico
-- [ ] Esquemas, operações, encaixe e criação de mapa
-- [ ] Histórico
-- [ ] Testes escritos antes do código
+- [x] Esquemas, operações, encaixe e criação de mapa
+- [x] Histórico
+- [x] Testes escritos antes do código
 
 **Pronto quando:** os testes cobrem encaixe (tamanhos 1, 2 e 1,5; rotação de 90°), operações, limite do histórico e arquivo inválido.
 
