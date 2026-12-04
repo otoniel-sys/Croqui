@@ -1,8 +1,8 @@
 # Croqui — montador de mapas para Tabletop Simulator
 
-Programa de Windows para montar mapas de RPG 2D (vista de cima, estilo battlemap ilustrado) e mandá-los para o Tabletop Simulator (TTS) com tokens, NPCs e itens prontos. Sistema principal: Ordem Paranormal; outros sistemas depois.
+Programa de Windows que **gera e povoa** mapas de RPG 2D (vista de cima, estilo battlemap ilustrado) a partir de uma descrição, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens, e os manda para o Tabletop Simulator (TTS) com tokens, NPCs e itens prontos. O editor serve para conferir e ajustar. Sistema principal: Ordem Paranormal; outros sistemas depois. Proposta do gerador: `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-**Fora do escopo:** paredes 3D, física, colisão, iluminação dinâmica. O máximo de "visão" é escurecer áreas (Fog of War / Hidden Zone nativos do TTS).
+**Fora do escopo:** fichas de personagem (são do mestre), paredes 3D, física, colisão, iluminação dinâmica. O máximo de "visão" é escurecer áreas (Fog of War / Hidden Zone nativos do TTS).
 
 ## Onde paramos
 - Antes de qualquer tarefa, leia **"Onde paramos"** no começo de `docs/plano.md`: situação atual, próximo passo e o que falta.
@@ -25,10 +25,10 @@ Programa de Windows para montar mapas de RPG 2D (vista de cima, estilo battlemap
 ## Modelo do mapa (fonte da verdade: `src/model/`)
 Um mapa é um JSON com:
 - `grid`: tamanho em quadrados (largura × altura) e pixels por quadrado (padrão 140)
-- `background`: imagem de fundo inteira (battlemap pronto) OU piso pintado por quadrado com texturas
+- `background`: cor lisa, textura repetida ou imagem inteira (battlemap pronto); o gerador acrescenta dois mapas lado a lado
 - `props`: objetos decorativos PNG com transparência (mesas, barris, sangue, círculo ritual) com posição, rotação, escala e camada
 - `tokens`: jogadores, NPCs, criaturas e itens — viram objetos separados e móveis no TTS
-- `fog`: regiões retangulares/poligonais a escurecer
+- `fog`: retângulos a escurecer
 Salvo como arquivo do projeto (`.mapa.json`) com caminhos relativos às imagens.
 
 ## Exportação para o TTS (`src/export/`)
@@ -44,7 +44,9 @@ O TTS escuta editores externos em `localhost:39999` (External Editor API) e acei
 
 ## Biblioteca de imagens
 - Embutida: só assets com licença livre (CC0/CC-BY), com arquivo `LICENSES.md` listando origem.
-- Do usuário: importar pastas locais (mapas comprados de Patreon etc. são de uso pessoal — nunca embutir no app).
+- Do usuário: importar pastas locais (mapas comprados de Patreon etc. são de uso pessoal — nunca embutir no app). Pastas e favoritos ficam em `biblioteca.json` na configuração do app; o Croqui nunca altera os arquivos dessas pastas.
+- Arte oficial de Ordem Paranormal também nunca vai embutida: o banco de tokens usa a pasta do usuário e o que a IA dele gerar.
+- Chaves de IA só no cofre de credenciais do Windows; nunca em arquivo, log, interface ou JS.
 
 ## UI
 - Interface em português, tema escuro (combina com terror/Ordem Paranormal), aparência de programa profissional: barra de ferramentas, painel de camadas, painel de biblioteca, propriedades do objeto selecionado.

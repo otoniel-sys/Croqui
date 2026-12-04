@@ -1,29 +1,33 @@
 # Croqui
 
-Montador de battlemaps 2D para o **Tabletop Simulator**. Monte o mapa visto de cima, posicione tokens, NPCs e itens e leve tudo pronto para a mesa.
+Gerador e montador de battlemaps 2D para o **Tabletop Simulator**. Descreva a cena, e o Croqui monta o mapa visto de cima com tokens, NPCs e itens nos lugares certos, pronto para a mesa.
 
 Feito primeiro para **Ordem Paranormal**. Outros sistemas de RPG vêm depois.
 
-> **Em desenvolvimento.** Hoje só existe a base do programa: a janela abre com o layout do editor, mas quase todas as ferramentas ainda não funcionam.
+> **Em desenvolvimento.** Já funcionam: criar um mapa (cor, textura ou battlemap pronto) com grade, zoom e câmera, e a biblioteca de mapas, tokens e props. O resto ainda está sendo feito.
 
 ## O que o Croqui vai fazer
 
-- **Montar o mapa:** fundo com um battlemap pronto, cor ou textura, grade em quadrados, zoom e câmera.
-- **Decorar:** objetos com transparência, como mesas, barris, sangue e círculos rituais, que podem ser movidos, girados e redimensionados, em camadas.
-- **Povoar:** jogadores, NPCs, criaturas e itens como peças separadas.
+- **Gerar a partir de uma descrição:** usando a IA do próprio usuário (Claude, Gemini ou GPT), escolhe um mapa do banco, ou dois lado a lado, ou gera um novo, e já povoa com os tokens.
+- **Banco de mapas e tokens:** pastas do seu PC com miniaturas, busca e favoritos. O que a IA gerar fica salvo para usar de novo.
+- **Ajustar no editor:** mover, girar e redimensionar tokens e objetos, em camadas, com desfazer.
 - **Esconder:** áreas escurecidas com a névoa de guerra do próprio TTS.
-- **Exportar:** o mapa vira uma peça única no TTS, com o tamanho certo da grade, e cada token vira um objeto móvel no quadrado certo.
+- **Exportar:** o mapa vira uma peça única no TTS, com ou sem a grade desenhada, e cada token vira um objeto móvel no quadrado certo.
 - **Modo ao vivo (futuro):** editar o mapa e ver a mudança na mesa aberta do TTS na mesma hora.
 
-Fica de fora: paredes 3D, física, colisão e iluminação dinâmica.
+Fica de fora: fichas de personagem (são do mestre), paredes 3D, física, colisão e iluminação dinâmica.
 
-## Andamento
+## Roteiro
 
-| Fase | O que é | Situação |
+| | Etapa | Situação |
 |---|---|---|
-| 1 | Editor de mapas | Etapa 1 de 8 concluída (projeto base) |
-| 2 | Exportar para o TTS | Não começou |
-| 3 | Modo ao vivo | Não começou |
+| 1–3 | Projeto base, modelo do mapa, novo mapa com grade e câmera | Prontas |
+| 4 | Biblioteca de mapas, tokens e props | Pronta |
+| 5–6 | Objetos no mapa; salvar e abrir | Próximas |
+| 7–8 | Conectar a IA, ler o banco, gerar e povoar o mapa | A fazer |
+| 9 | Exportar para o TTS | A fazer |
+| 10–12 | Gerar mapas e tokens com IA, névoa, instalador | A fazer |
+| Fase 3 | Modo ao vivo | Depois de tudo |
 
 O detalhe de cada etapa está em [docs/plano.md](docs/plano.md).
 
@@ -55,4 +59,4 @@ Outros comandos:
 
 ## Feito com
 
-Tauri 2, React, TypeScript, Vite e Zustand. O editor de mapas vai usar Konva.
+Tauri 2 (Rust), React, TypeScript, Vite, Zustand e Konva.

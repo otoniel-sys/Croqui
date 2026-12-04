@@ -4,11 +4,31 @@
 
 ## Onde paramos (atualizado em 2026-12-04)
 
-**As Etapas 1 a 3 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera.
+**As Etapas 1 a 4 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
-**Próximo passo:** **Etapa 4 (Biblioteca)**. O passo a passo está em `docs/superpowers/plans/2026-12-04-biblioteca.md`.
+**Próximo passo:** **Etapa 5 (Objetos no mapa)**. Antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
+
+**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou.
+
+### Roteiro
+
+| Etapa | O que entrega | Situação |
+|---|---|---|
+| 1. Projeto base | Janela, tema escuro, layout do editor | Pronta |
+| 2. Modelo e histórico | Formato do mapa, operações, desfazer/refazer | Pronta |
+| 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
+| 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
+| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | **Próxima** |
+| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | A fazer |
+| 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
+| 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
+| 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
+| 11. Névoa | Áreas escurecidas | A fazer |
+| 12. Fechamento | Revisão, instalador e teste completo | A fazer |
+| Fase 3. Modo ao vivo | Editar e ver na mesa aberta do TTS | Depois de tudo |
 
 ### Ao voltar
 
@@ -30,15 +50,15 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 104 de 104 |
-| Janela do app | Abre; cria mapa com cor, textura ou battlemap |
-| Git | Etapas 1 a 3 enviadas para https://github.com/otoniel-sys/Croqui |
+| Testes automáticos | 117 de 117 (TypeScript) e 8 de 8 (Rust) |
+| Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
+| Git | Etapas 1 a 3 em `main`; Etapa 4 no ramo `etapa-4-biblioteca` |
 
-Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apagados de propósito: ganham função nas próximas etapas.
+Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apagados de propósito: ganham função nas próximas etapas. Nas abas Tokens e Props da biblioteca, clicar numa imagem ainda não faz nada: levar ao mapa é arrastar, na Etapa 5.
 
 ### O que falta
 
-- **Editor e banco:** Etapas 4 a 6.
+- **Editor e banco:** Etapas 5 e 6.
 - **Gerador:** Etapas 7, 8 e 10.
 - **Exportar para o TTS:** Etapa 9.
 - **Névoa e fechamento:** Etapas 11 e 12.
@@ -104,6 +124,10 @@ Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apa
 | Tamanho mínimo | 0,1 quadrado para objetos e névoa | Redimensionar até zero não quebra o mapa |
 | Duplicar | A cópia fica logo à frente do original, 1 quadrado para a direita e para baixo | A cópia aparece visível, sem cobrir o original |
 | Gesto contínuo | `previa` a cada movimento e `confirmarPrevia` ao soltar; `cancelarPrevia` volta ao início (Esc) | Um arrasto inteiro vira um passo só |
+| Biblioteca: onde fica | Pastas e favoritos em `biblioteca.json` na pasta de configuração do app (`%APPDATA%/com.croqui.app`); miniaturas de 256 px no cache do app | A biblioteca é do PC, não de um mapa; nunca mexe nos arquivos do usuário |
+| Biblioteca: caminhos | Sempre com `/`, também no Windows | Um formato só na configuração e na comparação de pasta repetida |
+| Biblioteca: remover pasta | Pede confirmação; os arquivos continuam no PC | Não tem desfazer |
+| Biblioteca: arquivo quebrado | Fica fora da lista, sem aviso | Uma imagem ruim não pode travar a pasta inteira |
 
 ## Dependências
 
@@ -224,7 +248,8 @@ Interface React ──> Store (Zustand) ──> Modelo (funções puras)
 src/
   model/       esquema, operacoes, encaixe, criar, serializar + testes
   store/       historico (puro, testado), mapaStore, uiStore, bibliotecaStore
-  platform/    arquivos, dialogos, imagens
+  biblioteca/  itens (etiquetas, busca, pasta repetida) e fila de miniaturas, puros e testados
+  platform/    arquivos, dialogos, imagens, biblioteca
   editor/      Canvas, CamadaFundo, CamadaGrade, CamadaObjetos, CamadaNevoa,
                Transformador, camera (pura, testada), useAtalhos
   panels/      BarraSuperior, Biblioteca, Camadas, Propriedades, BarraStatus
@@ -309,12 +334,13 @@ src-tauri/src/
 **Pronto quando:** dá para criar um mapa de cada tipo de fundo, e o zoom segue o mouse.
 
 ### Etapa 4 — Biblioteca (banco de mapas, tokens e props)
-- [ ] Importar pasta como Mapas, Tokens ou Props
-- [ ] Miniaturas, busca, filtros Todos e Favoritos, favoritar e remover pasta; estados vazio, carregando e erro
-- [ ] Um mapa da biblioteca abre a janela Novo mapa já com a imagem escolhida
-- [ ] Lembrar as pastas e os favoritos ao reabrir
+- [x] Importar pasta como Mapas, Tokens ou Props
+- [x] Miniaturas, busca, filtros Todos e Favoritos, favoritar e remover pasta; estados vazio, carregando e erro
+- [x] Um mapa da biblioteca abre a janela Novo mapa já com a imagem escolhida
+- [x] Lembrar as pastas e os favoritos ao reabrir
+- [ ] Teste com uma pasta real de battlemaps e uma de tokens do usuário (adiado a pedido dele)
 
-**Pronto quando:** uma pasta com 300 imagens abre sem travar a interface, e os favoritos continuam lá depois de fechar e abrir o app.
+**Pronto quando:** uma pasta com 300 imagens abre sem travar a interface, e os favoritos continuam lá depois de fechar e abrir o app. **Conferido no app em 2026-12-04**, junto com pasta renomeada (mostra erro com Tentar de novo e Remover), mapa de 12.000 px e arquivo quebrado.
 
 ### Etapa 5 — Objetos no mapa
 - [ ] Arrastar da biblioteca para o mapa
