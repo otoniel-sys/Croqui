@@ -1,0 +1,44 @@
+.topo {
+  border-bottom: var(--borda-fina) solid var(--cor-borda);
+  background: var(--cor-painel);
+}
+.menus {
+  display: flex;
+  align-items: center;
+  height: var(--altura-menu);
+  padding: 0 var(--espaco-12);
+}
+.marca {
+  margin-right: var(--espaco-12);
+  font: var(--peso-600) var(--texto-16) / 1 var(--fonte-titulo);
+}
+.menu {
+  height: var(--altura-sm);
+  padding: 0 var(--espaco-8);
+  border: 0;
+  border-radius: var(--raio-4);
+  background: transparent;
+}
+.menu:hover,
+.menu[aria-expanded='true'] {
+  background: var(--cor-controle-hover);
+}
+.ferramentas {
+  display: flex;
+  align-items: center;
+  height: var(--altura-barra);
+  padding: 0 var(--espaco-8);
+}
+.grupo,
+.grupoFinal {
+  display: flex;
+  gap: var(--espaco-4);
+}
+.grupo + .grupo {
+  margin-left: var(--espaco-8);
+  padding-left: var(--espaco-8);
+  border-left: var(--borda-fina) solid var(--cor-borda);
+}
+.grupoFinal {
+  margin-left: auto;
+}

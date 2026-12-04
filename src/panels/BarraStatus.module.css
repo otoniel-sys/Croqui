@@ -1,0 +1,10 @@
+.status {
+  display: flex;
+  align-items: center;
+  height: var(--altura-status);
+  padding: 0 var(--espaco-12);
+  border-top: var(--borda-fina) solid var(--cor-borda);
+  background: var(--cor-painel);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+}

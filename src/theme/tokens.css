@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+
+  /* Cores: grafite esverdeado, vermelho-sangue e amarelo de marcador de evidência */
+  --cor-app: #14181a;
+  --cor-canvas: #0f1314;
+  --cor-canvas-linha: #1b2224;
+  --cor-canvas-traco: #465356;
+  --cor-painel: #1c2123;
+  --cor-painel-elevado: #262c2f;
+  --cor-controle: #2d3437;
+  --cor-controle-hover: #394246;
+  --cor-borda: #363e42;
+  --cor-borda-controle: #6b787c;
+  --cor-texto: #e6e9e6;
+  --cor-texto-suave: #9ca7a7;
+  --cor-texto-primaria: #ffffff;
+  --cor-primaria: #a32a32;
+  --cor-primaria-hover: #bb343d;
+  --cor-perigo: #ec7f4f;
+  --cor-sucesso: #6cb885;
+  --cor-selecao: #f2c14e;
+  --cor-fundo-modal: rgb(0 0 0 / 60%);
+
+  --espaco-4: 4px;
+  --espaco-8: 8px;
+  --espaco-12: 12px;
+  --espaco-16: 16px;
+  --espaco-24: 24px;
+  --espaco-32: 32px;
+
+  --raio-4: 4px;
+  --raio-6: 6px;
+  --raio-8: 8px;
+
+  --fonte-texto: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --fonte-titulo: 'Bahnschrift', 'Segoe UI', sans-serif;
+  --texto-12: 12px;
+  --texto-13: 13px;
+  --texto-14: 14px;
+  --texto-16: 16px;
+  --texto-20: 20px;
+  --peso-400: 400;
+  --peso-500: 500;
+  --peso-600: 600;
+
+  --borda-fina: 1px;
+  --borda-foco: 2px;
+
+  --altura-sm: 28px;
+  --altura-md: 32px;
+  --altura-menu: 32px;
+  --altura-barra: 40px;
+  --altura-status: 24px;
+  --largura-alca: 6px;
+  --largura-menu: 224px;
+  --largura-modal: 480px;
+  --largura-texto: 320px;
+  --largura-desenho: 420px;
+  --quadrado-canvas: 28px;
+
+  --sombra-menu: 0 8px 24px rgb(0 0 0 / 45%);
+  --sombra-modal: 0 16px 48px rgb(0 0 0 / 55%);
+
+  --camada-alca: 10;
+  --camada-menu: 100;
+  --camada-aviso: 200;
+  --camada-dica: 300;
+}

@@ -1,0 +1,46 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--cor-app);
+  color: var(--cor-texto);
+  font: var(--peso-400) var(--texto-13) / 1.4 var(--fonte-texto);
+  user-select: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: var(--borda-foco) solid var(--cor-selecao);
+  outline-offset: var(--borda-fina);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

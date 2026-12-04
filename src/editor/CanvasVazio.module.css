@@ -1,0 +1,39 @@
+.canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-16);
+  height: 100%;
+  padding: var(--espaco-24);
+  background-color: var(--cor-canvas);
+  background-image:
+    linear-gradient(var(--cor-canvas-linha) var(--borda-fina), transparent var(--borda-fina)),
+    linear-gradient(90deg, var(--cor-canvas-linha) var(--borda-fina), transparent var(--borda-fina));
+  background-position: center;
+  background-size: var(--quadrado-canvas) var(--quadrado-canvas);
+}
+.planta {
+  width: 100%;
+  max-width: var(--largura-desenho);
+  min-height: 0;
+  margin-bottom: var(--espaco-8);
+  fill: none;
+  stroke: var(--cor-canvas-traco);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.fino {
+  stroke-width: 1.25;
+}
+.ritual {
+  stroke: var(--cor-primaria);
+  stroke-width: 1.5;
+}
+.titulo {
+  font: var(--peso-600) var(--texto-20) / 1.2 var(--fonte-titulo);
+}
+.acoes {
+  display: flex;
+  gap: var(--espaco-8);
+}

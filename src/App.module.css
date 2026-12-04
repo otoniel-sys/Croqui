@@ -1,0 +1,14 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.meio {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.centro {
+  flex: 1;
+  min-width: 0;
+}

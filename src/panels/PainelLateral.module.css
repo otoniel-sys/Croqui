@@ -1,0 +1,35 @@
+.painel {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  background: var(--cor-painel);
+}
+.painel > section + section {
+  border-top: var(--borda-fina) solid var(--cor-borda);
+}
+.esquerdo {
+  border-right: var(--borda-fina) solid var(--cor-borda);
+}
+.direito {
+  border-left: var(--borda-fina) solid var(--cor-borda);
+}
+.alca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: var(--camada-alca);
+  width: var(--largura-alca);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.alca:hover,
+.alca:active {
+  background: var(--cor-controle-hover);
+}
+.esquerdo > .alca {
+  right: calc(var(--largura-alca) / -2);
+}
+.direito > .alca {
+  left: calc(var(--largura-alca) / -2);
+}
