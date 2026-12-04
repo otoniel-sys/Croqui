@@ -31,3 +31,9 @@ describe('combinaAtalho', () => {
     expect(combinaAtalho(tecla('0', { ctrlKey: true }), 'Ctrl+0')).toBe(true);
   });
 });
+
+describe('apelido Esc', () => {
+  it('"Esc" combina com a tecla Escape', () => {
+    expect(combinaAtalho({ key: 'Escape', ctrlKey: false, shiftKey: false, altKey: false }, 'Esc')).toBe(true);
+  });
+});

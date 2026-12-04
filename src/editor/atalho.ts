@@ -1,6 +1,6 @@
 export type Tecla = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
 
-const APELIDOS: Record<string, string> = { del: 'delete', espaço: ' ' };
+const APELIDOS: Record<string, string> = { del: 'delete', esc: 'escape', espaço: ' ' };
 
 /** Diz se a tecla apertada corresponde a um atalho escrito como "Ctrl+Shift+S". */
 export function combinaAtalho(tecla: Tecla, atalho: string): boolean {

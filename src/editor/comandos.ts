@@ -1,11 +1,31 @@
 import {
   Copy, FilePlus2, FolderOpen, FolderPlus, Grid3x3, Maximize, MousePointer2, PanelLeft, PanelRight,
   Redo2, RotateCcw, RotateCw, Save, SaveAll, SquareDashed, Trash2, Undo2,
-  BringToFront, SendToBack, type LucideIcon,
+  BringToFront, SendToBack, X, type LucideIcon,
 } from 'lucide-react';
+import type { Mapa } from '../model/esquema';
+import { duplicar, enviarParaTras, excluir, girarObjetos, trazerParaFrente } from '../model/operacoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useEditorStore } from '../store/editorStore';
+import { useMapaStore } from '../store/mapaStore';
 import { useUiStore } from '../store/uiStore';
+import { selecaoValida } from './objetos';
+
+/** Mapa aberto e seleção sem ids sumidos; `null` sem mapa ou sem nada selecionado. */
+function selecaoAtual(): { mapa: Mapa; ids: string[] } | null {
+  const mapa = useMapaStore.getState().historico?.presente;
+  if (!mapa) return null;
+  const ids = selecaoValida(mapa, useEditorStore.getState().selecao);
+  return ids.length > 0 ? { mapa, ids } : null;
+}
+
+/** Aplica a operação aos selecionados, como um passo. Devolve `false` se não havia seleção. */
+function naSelecao(operacao: (mapa: Mapa, ids: readonly string[]) => Mapa): boolean {
+  const alvo = selecaoAtual();
+  if (!alvo) return false;
+  useMapaStore.getState().alterar((mapa) => operacao(mapa, alvo.ids));
+  return true;
+}
 
 export type Comando = {
   rotulo: string;
@@ -36,14 +56,69 @@ export const COMANDOS = {
   },
   salvar: { rotulo: 'Salvar', atalho: 'Ctrl+S', icone: Save },
   salvarComo: { rotulo: 'Salvar como', atalho: 'Ctrl+Shift+S', icone: SaveAll },
-  desfazer: { rotulo: 'Desfazer', atalho: 'Ctrl+Z', icone: Undo2 },
-  refazer: { rotulo: 'Refazer', atalho: 'Ctrl+Y', icone: Redo2 },
-  duplicar: { rotulo: 'Duplicar', atalho: 'Ctrl+D', icone: Copy },
-  excluir: { rotulo: 'Excluir', atalho: 'Del', icone: Trash2 },
-  girarDireita: { rotulo: 'Girar para a direita', atalho: 'R', icone: RotateCw },
-  girarEsquerda: { rotulo: 'Girar para a esquerda', atalho: 'Shift+R', icone: RotateCcw },
-  paraTras: { rotulo: 'Enviar para trás', atalho: '[', icone: SendToBack },
-  paraFrente: { rotulo: 'Trazer para frente', atalho: ']', icone: BringToFront },
+  desfazer: {
+    rotulo: 'Desfazer',
+    atalho: 'Ctrl+Z',
+    icone: Undo2,
+    executar: () => useMapaStore.getState().desfazer(),
+  },
+  refazer: {
+    rotulo: 'Refazer',
+    atalho: 'Ctrl+Y',
+    icone: Redo2,
+    executar: () => useMapaStore.getState().refazer(),
+  },
+  duplicar: {
+    rotulo: 'Duplicar',
+    atalho: 'Ctrl+D',
+    icone: Copy,
+    executar: () => {
+      const alvo = selecaoAtual();
+      if (!alvo) return;
+      const { mapa, novosIds } = duplicar(alvo.mapa, alvo.ids);
+      useMapaStore.getState().alterar(() => mapa);
+      useEditorStore.getState().selecionar(novosIds);
+    },
+  },
+  excluir: {
+    rotulo: 'Excluir',
+    atalho: 'Del',
+    icone: Trash2,
+    executar: () => {
+      if (!naSelecao(excluir)) return;
+      useEditorStore.getState().selecionar([]);
+    },
+  },
+  girarDireita: {
+    rotulo: 'Girar para a direita',
+    atalho: 'R',
+    icone: RotateCw,
+    executar: () => naSelecao((mapa, ids) => girarObjetos(mapa, ids, 90)),
+  },
+  girarEsquerda: {
+    rotulo: 'Girar para a esquerda',
+    atalho: 'Shift+R',
+    icone: RotateCcw,
+    executar: () => naSelecao((mapa, ids) => girarObjetos(mapa, ids, -90)),
+  },
+  paraTras: { rotulo: 'Enviar para trás', atalho: '[', icone: SendToBack, executar: () => naSelecao(enviarParaTras) },
+  paraFrente: {
+    rotulo: 'Trazer para frente',
+    atalho: ']',
+    icone: BringToFront,
+    executar: () => naSelecao(trazerParaFrente),
+  },
+  limparSelecao: {
+    rotulo: 'Limpar seleção',
+    atalho: 'Esc',
+    icone: X,
+    // No meio de um arraste, Esc desiste do arraste; fora dele, limpa a seleção.
+    executar: () => {
+      const { historico, cancelarPrevia } = useMapaStore.getState();
+      if (historico?.previaDesde) cancelarPrevia();
+      else useEditorStore.getState().selecionar([]);
+    },
+  },
   selecionar: { rotulo: 'Selecionar', atalho: 'V', icone: MousePointer2 },
   nevoa: { rotulo: 'Névoa', atalho: 'F', icone: SquareDashed },
   grade: {
