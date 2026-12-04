@@ -4,11 +4,13 @@
 
 ## Onde paramos (atualizado em 2026-12-04)
 
-**As Etapas 1 a 4 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele.
+**As Etapas 1 a 5 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
-**Próximo passo:** **Etapa 5 (Objetos no mapa)**. Antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
+**Próximo passo, ao voltar:**
+1. **Fechar a Etapa 5 no Git:** ela está no ramo `etapa-5-objetos` (já no GitHub), testada no app pelo usuário em 2026-12-04. Falta a revisão final do ramo por um revisor novo (como na Etapa 4), corrigir o que ele achar e, com o OK do usuário, juntar no `main`.
+2. **Etapa 6 (Salvar e abrir):** antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou.
 
@@ -20,8 +22,8 @@
 | 2. Modelo e histórico | Formato do mapa, operações, desfazer/refazer | Pronta |
 | 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
-| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | **Próxima** |
-| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | A fazer |
+| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (falta revisão final e juntar no `main`) |
+| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
@@ -50,15 +52,15 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 127 de 127 (TypeScript) e 13 de 13 (Rust) |
+| Testes automáticos | 160 de 160 (TypeScript) e 13 de 13 (Rust) |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 4 em `main`, enviadas para https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 4 em `main`; Etapa 5 no ramo `etapa-5-objetos`; tudo em https://github.com/otoniel-sys/Croqui |
 
-Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apagados de propósito: ganham função nas próximas etapas. Nas abas Tokens e Props da biblioteca, clicar numa imagem ainda não faz nada: levar ao mapa é arrastar, na Etapa 5.
+Os botões de abrir, salvar e névoa continuam apagados de propósito: ganham função nas Etapas 6 e 11. Ainda não existe salvar: fechar o app perde o mapa aberto.
 
 ### O que falta
 
-- **Editor e banco:** Etapas 5 e 6.
+- **Editor e banco:** Etapa 6.
 - **Gerador:** Etapas 7, 8 e 10.
 - **Exportar para o TTS:** Etapa 9.
 - **Névoa e fechamento:** Etapas 11 e 12.
@@ -130,6 +132,12 @@ Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apa
 | Biblioteca: arquivo quebrado | Fica fora da lista, sem aviso | Uma imagem ruim não pode travar a pasta inteira |
 | Biblioteca: pasta dentro de pasta | Não importa uma pasta que contém ou fica dentro de outra já importada; acentos contam (`Porão` ≠ `Porao`) | Sem isso, as mesmas imagens aparecem duas vezes |
 | Biblioteca: memória | Imagens que passam de 128 MB abertas abrem uma de cada vez | Três battlemaps de 14.000 px juntos passariam de 2 GB |
+| Levar ao mapa | Tokens e props vão **arrastando** da biblioteca; mapas abrem o Novo mapa com um clique | Clique e arraste fazem coisas diferentes, sem confusão |
+| Categoria do token | Sai das pastas e do nome: Criaturas/Monstros → criatura; Agentes/Jogadores → jogador; Itens → item; o resto → NPC | O usuário não precisa preencher nada para começar |
+| Soltar fora do mapa | O objeto entra inteiro, na borda mais próxima | Nada fica perdido fora do mapa |
+| Prop em camada travada ou oculta | Aviso e nada entra | Evita objeto que não dá para ver ou selecionar |
+| Confirmação | Nenhuma ação de objetos ou camadas pergunta antes; tudo tem desfazer | Regra da skill design-system |
+| Seleção de vários | Shift+clique (sem retângulo de seleção, por enquanto) | Suficiente para a Etapa 5; o retângulo pode vir depois |
 
 ## Dependências
 
@@ -302,6 +310,8 @@ src-tauri/src/
 | Ctrl+0 | Enquadrar o mapa |
 | Ctrl+1 / Ctrl+2 | Mostrar ou ocultar painel esquerdo / direito |
 | Shift+clique | Somar à seleção |
+| Esc | Limpar a seleção (no meio de um arraste, desiste dele) |
+| Alt (segurado) | Desliga o encaixe na grade ao arrastar, soltar ou redimensionar |
 
 ## Etapas
 
@@ -345,12 +355,13 @@ src-tauri/src/
 **Pronto quando:** uma pasta com 300 imagens abre sem travar a interface, e os favoritos continuam lá depois de fechar e abrir o app. **Conferido no app em 2026-12-04**, junto com pasta renomeada (mostra erro com Tentar de novo e Remover), mapa de 12.000 px e arquivo quebrado.
 
 ### Etapa 5 — Objetos no mapa
-- [ ] Arrastar da biblioteca para o mapa
-- [ ] Selecionar um ou vários, mover com encaixe, girar, redimensionar, duplicar e excluir
-- [ ] Painel Propriedades
-- [ ] Painel Camadas: criar, renomear, ordenar, ocultar, travar e excluir
+- [x] Arrastar da biblioteca para o mapa
+- [x] Selecionar um ou vários, mover com encaixe, girar, redimensionar, duplicar e excluir
+- [x] Painel Propriedades
+- [x] Painel Camadas: criar, renomear, ordenar, ocultar, travar e excluir
+- [ ] Revisão final do ramo e juntar no `main`
 
-**Pronto quando:** cada uma dessas ações pode ser desfeita e refeita.
+**Pronto quando:** cada uma dessas ações pode ser desfeita e refeita. **Conferido no app pelo usuário em 2026-12-04.** O passo a passo está em `docs/superpowers/plans/2026-12-04-objetos-no-mapa.md`.
 
 ### Etapa 6 — Salvar e abrir
 - [ ] Comandos Rust com testes

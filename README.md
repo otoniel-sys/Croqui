@@ -4,7 +4,7 @@ Gerador e montador de battlemaps 2D para o **Tabletop Simulator**. Descreva a ce
 
 Feito primeiro para **Ordem Paranormal**. Outros sistemas de RPG vêm depois.
 
-> **Em desenvolvimento.** Já funcionam: criar um mapa (cor, textura ou battlemap pronto) com grade, zoom e câmera, e a biblioteca de mapas, tokens e props. O resto ainda está sendo feito.
+> **Em desenvolvimento.** Já funcionam: criar um mapa (cor, textura ou battlemap pronto) com grade, zoom e câmera; a biblioteca de mapas, tokens e props; e arrastar tokens e props para o mapa e editá-los, com camadas e desfazer. Ainda não dá para salvar o mapa.
 
 ## O que o Croqui vai fazer
 
@@ -23,7 +23,8 @@ Fica de fora: fichas de personagem (são do mestre), paredes 3D, física, colis�
 |---|---|---|
 | 1–3 | Projeto base, modelo do mapa, novo mapa com grade e câmera | Prontas |
 | 4 | Biblioteca de mapas, tokens e props | Pronta |
-| 5–6 | Objetos no mapa; salvar e abrir | Próximas |
+| 5 | Objetos no mapa: arrastar, mover, girar, camadas e propriedades | Pronta |
+| 6 | Salvar e abrir | Próxima |
 | 7–8 | Conectar a IA, ler o banco, gerar e povoar o mapa | A fazer |
 | 9 | Exportar para o TTS | A fazer |
 | 10–12 | Gerar mapas e tokens com IA, névoa, instalador | A fazer |
