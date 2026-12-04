@@ -9,7 +9,7 @@ import css from './BarraSuperior.module.css';
 type Grupo = readonly ComandoId[];
 
 const MENUS: readonly { nome: string; grupos: readonly Grupo[] }[] = [
-  { nome: 'Arquivo', grupos: [['novo', 'abrir'], ['salvar', 'salvarComo']] },
+  { nome: 'Arquivo', grupos: [['novo', 'abrir'], ['importarPasta'], ['salvar', 'salvarComo']] },
   {
     nome: 'Editar',
     grupos: [

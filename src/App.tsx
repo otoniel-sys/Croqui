@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Toasts } from './components/ui/Toast';
 import { NovoMapa } from './dialogs/NovoMapa';
 import { Canvas } from './editor/Canvas';
@@ -9,12 +10,16 @@ import { Biblioteca } from './panels/Biblioteca';
 import { Camadas } from './panels/Camadas';
 import { PainelLateral } from './panels/PainelLateral';
 import { Propriedades } from './panels/Propriedades';
+import { useBibliotecaStore } from './store/bibliotecaStore';
 import { useMapa, useMapaStore } from './store/mapaStore';
 import { useUiStore } from './store/uiStore';
 import css from './App.module.css';
 
 export function App() {
   useAtalhos();
+  useEffect(() => {
+    void useBibliotecaStore.getState().iniciar();
+  }, []);
   const mapa = useMapa();
   const aberturas = useMapaStore((estado) => estado.aberturas);
   const dialogo = useUiStore((estado) => estado.dialogo);

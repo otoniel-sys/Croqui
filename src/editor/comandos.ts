@@ -1,8 +1,9 @@
 import {
-  Copy, FilePlus2, FolderOpen, Grid3x3, Maximize, MousePointer2, PanelLeft, PanelRight,
+  Copy, FilePlus2, FolderOpen, FolderPlus, Grid3x3, Maximize, MousePointer2, PanelLeft, PanelRight,
   Redo2, RotateCcw, RotateCw, Save, SaveAll, SquareDashed, Trash2, Undo2,
   BringToFront, SendToBack, type LucideIcon,
 } from 'lucide-react';
+import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useEditorStore } from '../store/editorStore';
 import { useUiStore } from '../store/uiStore';
 
@@ -23,6 +24,16 @@ export const COMANDOS = {
     executar: () => useUiStore.getState().abrirDialogo('novoMapa'),
   },
   abrir: { rotulo: 'Abrir mapa', atalho: 'Ctrl+O', icone: FolderOpen },
+  importarPasta: {
+    rotulo: 'Importar pasta na biblioteca',
+    atalho: 'Ctrl+I',
+    icone: FolderPlus,
+    // Importa na aba que está aberta na biblioteca.
+    executar: () => {
+      const biblioteca = useBibliotecaStore.getState();
+      void biblioteca.importarPasta(biblioteca.filtro.categoria);
+    },
+  },
   salvar: { rotulo: 'Salvar', atalho: 'Ctrl+S', icone: Save },
   salvarComo: { rotulo: 'Salvar como', atalho: 'Ctrl+Shift+S', icone: SaveAll },
   desfazer: { rotulo: 'Desfazer', atalho: 'Ctrl+Z', icone: Undo2 },
