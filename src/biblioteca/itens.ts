@@ -24,21 +24,28 @@ export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }
 
-/** Caminho comparável: sem acento, minúsculo, com `/` e sem barra no fim. */
+/**
+ * Caminho comparável como o Windows compara: minúsculo, com `/` e sem barra no fim.
+ * Mantém os acentos: `Porão` e `Porao` são pastas diferentes.
+ */
 function chaveDoCaminho(caminho: string): string {
-  return normalizar(caminho.replaceAll('\\', '/')).replace(/\/+$/, '');
+  return caminho.replaceAll('\\', '/').toLowerCase().replace(/\/+$/, '');
 }
 
-const SEPARADORES = /[\s_.\-/]+/;
+/** Tudo que não é letra nem número separa palavras: espaço, `_`, `-`, parênteses, colchetes… */
+const SEPARADORES = /[^\p{L}\p{N}]+/u;
 
 /** `C:/Tokens/Criaturas/Zumbi de Sangue.png` (raiz `C:/Tokens`) → criaturas, zumbi, de, sangue. */
 export function etiquetasDoCaminho(caminho: string, pastaRaiz: string): string[] {
   const completo = chaveDoCaminho(caminho);
   const raiz = chaveDoCaminho(pastaRaiz);
   const relativo = completo.startsWith(`${raiz}/`) ? completo.slice(raiz.length + 1) : completo.split('/').pop() ?? '';
-  const semExtensao = relativo.replace(/\.[^./]+$/, '');
+  const semExtensao = normalizar(relativo.replace(/\.[^./]+$/, ''));
   return [...new Set(semExtensao.split(SEPARADORES).filter(Boolean))];
 }
+
+/** `a` é `b` ou fica dentro de `b`. */
+const dentroDe = (a: string, b: string) => a === b || a.startsWith(`${b}/`);
 
 export function criarItens(pasta: PastaBiblioteca, imagens: ImagemDaPasta[]): ItemBiblioteca[] {
   return imagens.map((imagem) => ({
@@ -60,8 +67,10 @@ export function filtrarItens(
   favoritos: ReadonlySet<string>,
 ): ItemBiblioteca[] {
   const palavras = normalizar(filtro.busca).split(/\s+/).filter(Boolean);
+  const vistos = new Set<string>();
   return itens
     .filter((item) => item.categoria === filtro.categoria)
+    .filter((item) => !vistos.has(item.caminho) && Boolean(vistos.add(item.caminho)))
     .filter((item) => !filtro.soFavoritos || favoritos.has(item.caminho))
     .filter((item) => {
       const nome = normalizar(item.nome);
@@ -72,14 +81,31 @@ export function filtrarItens(
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
 }
 
-/** Acrescenta a pasta, a menos que ela já esteja na biblioteca (com qualquer categoria). */
+/**
+ * Acrescenta a pasta, a menos que ela, uma pasta que a contém ou uma pasta dentro dela já esteja
+ * na biblioteca (com qualquer categoria). Sem isso, as mesmas imagens apareceriam duas vezes.
+ */
 export function adicionarPasta(
   pastas: PastaBiblioteca[],
   nova: PastaBiblioteca,
 ): { pastas: PastaBiblioteca[] } | { erro: string } {
-  const existente = pastas.find((pasta) => chaveDoCaminho(pasta.caminho) === chaveDoCaminho(nova.caminho));
-  if (existente) {
-    return { erro: `Essa pasta já está na biblioteca, em ${ROTULO_CATEGORIA[existente.categoria]}.` };
+  const chaveNova = chaveDoCaminho(nova.caminho);
+  for (const pasta of pastas) {
+    const chave = chaveDoCaminho(pasta.caminho);
+    const onde = ROTULO_CATEGORIA[pasta.categoria];
+    if (chave === chaveNova) return { erro: `Essa pasta já está na biblioteca, em ${onde}.` };
+    if (dentroDe(chaveNova, chave)) {
+      return { erro: `Essa pasta fica dentro de "${nomeDaPasta(pasta.caminho)}", que já está na biblioteca, em ${onde}.` };
+    }
+    if (dentroDe(chave, chaveNova)) {
+      return {
+        erro: `Essa pasta contém "${nomeDaPasta(pasta.caminho)}", que já está na biblioteca, em ${onde}. Remova-a antes.`,
+      };
+    }
   }
   return { pastas: [...pastas, nova] };
 }
+
+/** `C:/Mapas/Patreon` → `Patreon`. */
+export const nomeDaPasta = (caminho: string) =>
+  caminho.replaceAll('\\', '/').split('/').filter(Boolean).pop() ?? caminho;

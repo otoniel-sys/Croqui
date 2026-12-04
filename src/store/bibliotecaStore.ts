@@ -2,12 +2,14 @@ import { create } from 'zustand';
 import { ROTULO_CATEGORIA, adicionarPasta, criarItens, type Filtro, type ItemBiblioteca } from '../biblioteca/itens';
 import {
   escolherPasta,
+  esquecerMiniaturas,
   lerConfig,
   listarImagens,
   salvarConfig,
   type Categoria,
   type PastaBiblioteca,
 } from '../platform/biblioteca';
+import { criarFila } from '../biblioteca/fila';
 import { useAvisoStore } from './avisoStore';
 
 export type EstadoPasta =
@@ -40,15 +42,22 @@ function mensagemDe(erro: unknown): string {
 const avisarErro = (texto: string) => useAvisoStore.getState().avisar('erro', texto);
 
 let iniciada = false;
+/** Só grava depois de ler a configuração; se ela não abriu, gravar apagaria pastas e favoritos. */
+let podeGuardar = false;
+/** Uma gravação por vez: duas juntas podiam terminar fora de ordem e perder um favorito. */
+const gravar = criarFila(1);
 
 export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
-  const guardar = async () => {
-    const { pastas, favoritos } = get();
-    try {
-      await salvarConfig({ versao: 1, pastas, favoritos: [...favoritos] });
-    } catch {
-      avisarErro('Não foi possível guardar a biblioteca.');
+  const guardar = () => {
+    if (!podeGuardar) {
+      avisarErro('As mudanças na biblioteca não estão sendo guardadas, porque as configurações não abriram.');
+      return;
     }
+    // O estado é lido na hora de gravar, então a última gravação sempre leva o mais novo.
+    gravar(() => {
+      const { pastas, favoritos } = get();
+      return salvarConfig({ versao: 1, pastas, favoritos: [...favoritos] });
+    }).catch((erro: unknown) => avisarErro(`Não foi possível guardar a biblioteca. ${mensagemDe(erro)}`));
   };
 
   const mudarConteudo = (caminho: string, estado: EstadoPasta) =>
@@ -66,6 +75,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
       try {
         const { config, aviso } = await lerConfig();
         if (aviso) avisarErro(aviso);
+        podeGuardar = true;
         set({ pastas: config.pastas, favoritos: new Set(config.favoritos) });
         await Promise.all(config.pastas.map((pasta) => get().carregarPasta(pasta.caminho)));
       } catch (erro) {
@@ -89,7 +99,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         return;
       }
       set(({ filtro }) => ({ pastas: resultado.pastas, filtro: { ...filtro, categoria } }));
-      void guardar();
+      guardar();
       await get().carregarPasta(caminho);
     },
 
@@ -97,6 +107,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
       const pasta = get().pastas.find((p) => p.caminho === caminho);
       if (!pasta) return;
       mudarConteudo(caminho, { estado: 'carregando' });
+      esquecerMiniaturas(caminho);
       try {
         const imagens = await listarImagens(caminho);
         // A pasta pode ter sido removida enquanto era lida.
@@ -112,7 +123,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         pastas: pastas.filter((p) => p.caminho !== caminho),
         conteudo: Object.fromEntries(Object.entries(conteudo).filter(([chave]) => chave !== caminho)),
       }));
-      void guardar();
+      guardar();
     },
 
     alternarFavorito: (caminho) => {
@@ -122,7 +133,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         else novos.add(caminho);
         return { favoritos: novos };
       });
-      void guardar();
+      guardar();
     },
 
     definirFiltro: (mudanca) => set(({ filtro }) => ({ filtro: { ...filtro, ...mudanca } })),

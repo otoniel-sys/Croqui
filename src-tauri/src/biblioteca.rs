@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 
 /// Extensões aceitas, em minúsculas (as mesmas de `FORMATOS_IMAGEM` na interface).
@@ -81,10 +82,14 @@ pub fn listar_imagens_em(pasta: &Path) -> Result<Vec<ImagemDaPasta>, String> {
         let Ok(entradas) = fs::read_dir(&atual) else { continue };
         for entrada in entradas.flatten() {
             let caminho = entrada.path();
-            if caminho.is_dir() {
+            // `file_type` não segue atalhos (links e junções): um atalho para a pasta-mãe
+            // faria a leitura dar voltas.
+            let Ok(tipo) = entrada.file_type() else { continue };
+            if tipo.is_dir() {
                 pendentes.push(caminho);
-            } else if e_imagem(&caminho) {
-                if let Ok((largura_px, altura_px)) = image::image_dimensions(&caminho) {
+            } else if tipo.is_file() && e_imagem(&caminho) {
+                let tamanho = abrir_leitor(&caminho).ok().and_then(|leitor| leitor.into_dimensions().ok());
+                if let Some((largura_px, altura_px)) = tamanho {
                     imagens.push(ImagemDaPasta { caminho: com_barras(&caminho), largura_px, altura_px });
                 }
             }
@@ -92,6 +97,22 @@ pub fn listar_imagens_em(pasta: &Path) -> Result<Vec<ImagemDaPasta>, String> {
     }
     imagens.sort_by(|a, b| a.caminho.cmp(&b.caminho));
     Ok(imagens)
+}
+
+/// Acima disto (em bytes, já aberta), a imagem é aberta uma de cada vez: a interface pede até
+/// 3 miniaturas juntas, e 3 battlemaps de 14.000 px passariam de 2 GB.
+const MEMORIA_IMAGEM_GRANDE: u64 = 128 << 20;
+
+/// Só uma imagem grande aberta por vez.
+static VEZ_DAS_GRANDES: Mutex<()> = Mutex::new(());
+
+fn precisa_esperar_a_vez(largura: u32, altura: u32) -> bool {
+    u64::from(largura) * u64::from(altura) * 4 > MEMORIA_IMAGEM_GRANDE
+}
+
+/// Abre a imagem pelo conteúdo, não pela extensão: um PNG salvo como `.jpg` também serve.
+fn abrir_leitor(caminho: &Path) -> std::io::Result<image::ImageReader<std::io::BufReader<fs::File>>> {
+    image::ImageReader::open(caminho)?.with_guessed_format()
 }
 
 /// FNV-1a de 64 bits: nome estável para o arquivo da miniatura.
@@ -117,37 +138,55 @@ pub fn criar_miniatura(origem: &Path, pasta_cache: &Path) -> Result<PathBuf, Str
         return Ok(destino);
     }
 
-    let mut leitor = image::ImageReader::open(origem)
-        .and_then(|leitor| leitor.with_guessed_format())
+    let (largura, altura) = abrir_leitor(origem)
+        .map_err(|e| erro(e.to_string()))?
+        .into_dimensions()
         .map_err(|e| erro(e.to_string()))?;
+    // Se outra miniatura falhou com a vez na mão, a trava continua servindo.
+    let _vez = precisa_esperar_a_vez(largura, altura)
+        .then(|| VEZ_DAS_GRANDES.lock().unwrap_or_else(|travada| travada.into_inner()));
+
+    let mut leitor = abrir_leitor(origem).map_err(|e| erro(e.to_string()))?;
     let mut limites = image::Limits::default();
     limites.max_alloc = Some(MEMORIA_MAXIMA);
     leitor.limits(limites);
     let imagem = leitor.decode().map_err(|e| erro(e.to_string()))?;
+    let miniatura = imagem.thumbnail(LADO_MINIATURA, LADO_MINIATURA);
+    drop(imagem);
 
+    // Grava ao lado e troca: fechar o app no meio não deixa uma miniatura cortada no cache.
     fs::create_dir_all(pasta_cache).map_err(|e| erro(e.to_string()))?;
-    imagem
-        .thumbnail(LADO_MINIATURA, LADO_MINIATURA)
-        .save(&destino)
+    let temporario = pasta_cache.join(format!("{chave:016x}.png.tmp"));
+    miniatura
+        .save_with_format(&temporario, image::ImageFormat::Png)
         .map_err(|e| erro(e.to_string()))?;
+    fs::rename(&temporario, &destino).map_err(|e| erro(e.to_string()))?;
     Ok(destino)
 }
 
 /// Lê a configuração. Sem arquivo, começa vazia. Arquivo danificado é guardado ao lado como
 /// `biblioteca.corrompida.json` e a configuração recomeça, com aviso.
-pub fn ler_config_de(arquivo: &Path) -> ConfigLida {
-    let Ok(texto) = fs::read_to_string(arquivo) else {
-        return ConfigLida { config: Config::default(), aviso: None };
+///
+/// Se o arquivo existe mas não abre (bloqueado, sem permissão), devolve erro: recomeçar vazia
+/// faria a próxima gravação apagar as pastas e os favoritos.
+pub fn ler_config_de(arquivo: &Path) -> Result<ConfigLida, String> {
+    let bytes = match fs::read(arquivo) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(ConfigLida { config: Config::default(), aviso: None });
+        }
+        Err(e) => return Err(format!("Não foi possível ler as configurações da biblioteca: {e}")),
     };
-    match serde_json::from_str(&texto) {
-        Ok(config) => ConfigLida { config, aviso: None },
-        Err(_) => {
+    let lida = std::str::from_utf8(&bytes).ok().and_then(|texto| serde_json::from_str(texto).ok());
+    match lida {
+        Some(config) => Ok(ConfigLida { config, aviso: None }),
+        None => {
             let guardado = arquivo.with_file_name("biblioteca.corrompida.json");
             let _ = fs::rename(arquivo, guardado);
-            ConfigLida {
+            Ok(ConfigLida {
                 config: Config::default(),
                 aviso: Some("As configurações da biblioteca estavam danificadas e foram recomeçadas.".into()),
-            }
+            })
         }
     }
 }
@@ -248,7 +287,7 @@ mod testes {
         };
 
         salvar_config_em(&arquivo, &config).unwrap();
-        let lida = ler_config_de(&arquivo);
+        let lida = ler_config_de(&arquivo).unwrap();
 
         assert_eq!(lida.config, config);
         assert_eq!(lida.aviso, None);
@@ -257,7 +296,7 @@ mod testes {
     #[test]
     fn config_ausente_vira_padrao() {
         let raiz = tempfile::tempdir().unwrap();
-        let lida = ler_config_de(&raiz.path().join("biblioteca.json"));
+        let lida = ler_config_de(&raiz.path().join("biblioteca.json")).unwrap();
         assert_eq!(lida.config, Config::default());
         assert_eq!(lida.config.versao, 1);
         assert_eq!(lida.aviso, None);
@@ -269,10 +308,75 @@ mod testes {
         let arquivo = raiz.path().join("biblioteca.json");
         fs::write(&arquivo, "{lixo").unwrap();
 
-        let lida = ler_config_de(&arquivo);
+        let lida = ler_config_de(&arquivo).unwrap();
 
         assert_eq!(lida.config, Config::default());
         assert!(lida.aviso.is_some());
         assert!(raiz.path().join("biblioteca.corrompida.json").exists());
+    }
+
+    #[test]
+    fn imagem_com_extensao_trocada_entra_na_lista() {
+        let raiz = tempfile::tempdir().unwrap();
+        // PNG salvo como .jpg, comum em imagens baixadas da internet.
+        let png = raiz.path().join("verdadeiro.png");
+        criar_png(&png, 30, 20);
+        fs::rename(&png, raiz.path().join("disfarcado.jpg")).unwrap();
+
+        let imagens = listar_imagens_em(raiz.path()).unwrap();
+
+        assert_eq!(imagens.len(), 1);
+        assert_eq!((imagens[0].largura_px, imagens[0].altura_px), (30, 20));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn juncao_para_a_pasta_mae_nao_trava_a_leitura() {
+        let raiz = tempfile::tempdir().unwrap();
+        criar_png(&raiz.path().join("sub").join("a.png"), 10, 10);
+        let juncao = raiz.path().join("sub").join("volta");
+        let criada = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&juncao)
+            .arg(raiz.path())
+            .output()
+            .unwrap();
+        assert!(criada.status.success(), "mklink falhou: {criada:?}");
+
+        let imagens = listar_imagens_em(raiz.path()).unwrap();
+
+        assert_eq!(imagens.len(), 1);
+    }
+
+    #[test]
+    fn config_com_bytes_invalidos_e_guardada_ao_lado_com_aviso() {
+        let raiz = tempfile::tempdir().unwrap();
+        let arquivo = raiz.path().join("biblioteca.json");
+        fs::write(&arquivo, [0x7b, 0xff, 0xfe, 0x7d]).unwrap();
+
+        let lida = ler_config_de(&arquivo).unwrap();
+
+        assert_eq!(lida.config, Config::default());
+        assert!(lida.aviso.is_some());
+        assert!(raiz.path().join("biblioteca.corrompida.json").exists());
+    }
+
+    #[test]
+    fn config_que_nao_abre_da_erro_em_vez_de_recomecar_vazia() {
+        let raiz = tempfile::tempdir().unwrap();
+        // Uma pasta no lugar do arquivo: a leitura falha sem ser "arquivo não existe".
+        let arquivo = raiz.path().join("biblioteca.json");
+        fs::create_dir(&arquivo).unwrap();
+
+        assert!(ler_config_de(&arquivo).is_err());
+        assert!(arquivo.is_dir());
+    }
+
+    #[test]
+    fn imagem_grande_espera_a_vez() {
+        // 3 battlemaps de 14.000 px abertos juntos passariam de 2 GB.
+        assert!(precisa_esperar_a_vez(14_000, 14_000));
+        assert!(precisa_esperar_a_vez(8_000, 8_000));
+        assert!(!precisa_esperar_a_vez(4_000, 4_000));
     }
 }

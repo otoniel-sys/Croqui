@@ -34,7 +34,12 @@ export function NumberInput({ rotulo, valor, passo = 1, onChange, ...limites }: 
         }}
         onKeyDown={(evento) => {
           if (evento.key === 'Enter') aplicar(texto);
-          if (evento.key === 'Escape') setRascunho(null);
+          // Esc com texto digitado só desfaz o texto; sem isso, fecharia a janela inteira.
+          if (evento.key === 'Escape' && rascunho !== null) {
+            evento.preventDefault();
+            evento.stopPropagation();
+            setRascunho(null);
+          }
           if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown') {
             evento.preventDefault();
             const base = interpretarNumero(texto, limites) ?? valor;

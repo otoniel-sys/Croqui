@@ -6,7 +6,7 @@ import { IconButton } from '../components/ui/IconButton';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Panel } from '../components/ui/Panel';
-import { ROTULO_CATEGORIA, filtrarItens } from '../biblioteca/itens';
+import { ROTULO_CATEGORIA, filtrarItens, nomeDaPasta } from '../biblioteca/itens';
 import type { Categoria, PastaBiblioteca } from '../platform/biblioteca';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useUiStore } from '../store/uiStore';
@@ -20,9 +20,6 @@ const CONVITE: Record<Categoria, string> = {
   tokens: 'Importe uma pasta com tokens de jogadores, NPCs e criaturas.',
   props: 'Importe uma pasta com objetos de cenário em PNG transparente.',
 };
-
-/** `C:/Mapas/Patreon` → `Patreon`. */
-const nomeDaPasta = (caminho: string) => caminho.split('/').filter(Boolean).pop() ?? caminho;
 
 export function Biblioteca() {
   const pastas = useBibliotecaStore((estado) => estado.pastas);

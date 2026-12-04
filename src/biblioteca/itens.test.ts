@@ -70,3 +70,42 @@ describe('adicionarPasta', () => {
     expect(adicionarPasta([mapas], tokens)).toEqual({ pastas: [mapas, tokens] });
   });
 });
+
+describe('adicionarPasta com pastas uma dentro da outra', () => {
+  it('não aceita subpasta de uma pasta que já está na biblioteca', () => {
+    const resultado = adicionarPasta([mapas], { caminho: `${mapas.caminho}/Patreon`, categoria: 'tokens' });
+    expect(resultado).toEqual({ erro: expect.stringContaining('dentro') });
+  });
+
+  it('não aceita a pasta-mãe de uma pasta que já está na biblioteca', () => {
+    const filha = { caminho: `${mapas.caminho}/Patreon`, categoria: 'mapas' as const };
+    const resultado = adicionarPasta([filha], mapas);
+    expect(resultado).toEqual({ erro: expect.stringContaining('Patreon') });
+  });
+
+  it('aceita pasta irmã com nome que começa igual', () => {
+    const irma = { caminho: `${mapas.caminho} antigos`, categoria: 'mapas' as const };
+    expect(adicionarPasta([mapas], irma)).toEqual({ pastas: [mapas, irma] });
+  });
+
+  it('pastas diferentes só no acento são pastas diferentes', () => {
+    const porao = { caminho: 'C:/Porão', categoria: 'mapas' as const };
+    const porao2 = { caminho: 'C:/Porao', categoria: 'mapas' as const };
+    expect(adicionarPasta([porao], porao2)).toEqual({ pastas: [porao, porao2] });
+  });
+});
+
+describe('etiquetas com parênteses e colchetes', () => {
+  it('"Cripta (Noite) [Gridless]" vira cripta, noite e gridless', () => {
+    expect(etiquetasDoCaminho('C:/M/Cripta (Noite) [Gridless].png', 'C:/M')).toEqual(['cripta', 'noite', 'gridless']);
+  });
+});
+
+describe('filtrarItens com a mesma imagem vinda de duas pastas', () => {
+  it('mostra cada imagem uma vez só (biblioteca salva antes de barrar pasta dentro de pasta)', () => {
+    const filha = criarItens({ caminho: 'C:/Tokens/NPCs', categoria: 'tokens' }, [
+      { caminho: 'C:/Tokens/NPCs/Cultista.png', larguraPx: 256, alturaPx: 256 },
+    ]);
+    expect(nomes(filtrarItens([...itens, ...filha], filtro({}), new Set()))).toEqual(['Cultista', 'Zumbi de Sangue']);
+  });
+});

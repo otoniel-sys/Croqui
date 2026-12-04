@@ -37,6 +37,14 @@ export function enderecoMiniatura(caminho: string): Promise<string> {
   return pedido;
 }
 
+/** Esquece as miniaturas já pedidas da pasta, para reler imagens que mudaram no disco. */
+export function esquecerMiniaturas(pasta: string): void {
+  const prefixo = `${pasta.replace(/\/+$/, '')}/`;
+  for (const caminho of miniaturas.keys()) {
+    if (caminho.startsWith(prefixo)) miniaturas.delete(caminho);
+  }
+}
+
 export async function lerConfig(): Promise<{ config: ConfigBiblioteca; aviso: string | null }> {
   if (!dentroDoApp()) return { config: CONFIG_VAZIA, aviso: null };
   const lida = await invoke<{ config: ConfigBiblioteca; aviso: string | null }>('ler_config');

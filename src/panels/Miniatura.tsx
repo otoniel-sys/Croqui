@@ -32,7 +32,8 @@ function useMiniatura(caminho: string) {
   useEffect(() => {
     if (!visivel) return;
     let ativo = true;
-    fila(() => enderecoMiniatura(caminho)).then(
+    // Item que saiu da tela (busca, troca de aba) antes da vez dele não ocupa a fila.
+    fila(() => (ativo ? enderecoMiniatura(caminho) : Promise.reject(new Error('cancelada')))).then(
       (url) => ativo && setCarga({ caminho, url }),
       () => ativo && setCarga({ caminho, erro: true }),
     );
@@ -42,7 +43,13 @@ function useMiniatura(caminho: string) {
   }, [visivel, caminho]);
 
   const atual = carga?.caminho === caminho ? carga : null;
-  return { ref, url: atual && 'url' in atual ? atual.url : null, erro: atual !== null && 'erro' in atual };
+  return {
+    ref,
+    url: atual && 'url' in atual ? atual.url : null,
+    erro: atual !== null && 'erro' in atual,
+    /** O arquivo da miniatura existe mas não abriu. */
+    falhou: () => setCarga({ caminho, erro: true }),
+  };
 }
 
 type Props = {
@@ -54,10 +61,10 @@ type Props = {
 };
 
 export function Miniatura({ item, favorito, onFavoritar, onAbrir }: Props) {
-  const { ref, url, erro } = useMiniatura(item.caminho);
+  const { ref, url, erro, falhou } = useMiniatura(item.caminho);
 
   const imagem = url ? (
-    <img src={url} alt="" draggable={false} />
+    <img src={url} alt="" draggable={false} onError={falhou} />
   ) : erro ? (
     <ImageOff size={20} aria-label="Miniatura indisponível" />
   ) : null;

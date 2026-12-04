@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Campo } from '../components/ui/Campo';
 import { ColorInput } from '../components/ui/ColorInput';
@@ -44,7 +44,7 @@ async function lerImagem(caminho: string): Promise<ImagemEscolhida> {
   return { caminho, larguraPx: carregada.naturalWidth, alturaPx: carregada.naturalHeight };
 }
 
-const limitarGrade =(n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n)));
+const limitarGrade = (n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n)));
 
 function textoDaSugestao(sugestao: SugestaoGrade, imagem: ImagemEscolhida): string {
   switch (sugestao.origem) {
@@ -81,18 +81,21 @@ export function NovoMapa({ imagemInicial }: { imagemInicial: string | null }) {
     setSugestao(nova);
   };
 
+  // A imagem pode demorar a abrir: o tipo vale o da hora em que ela chega, não o do clique.
+  const tipoAtual = useRef(tipo);
   const mudarTipo = (novo: TipoFundo) => {
+    tipoAtual.current = novo;
     setTipo(novo);
     if (novo === 'imagem' && imagem) aplicarSugestao(imagem);
   };
 
-  /** Imagem já aberta: preenche grade e nome. */
+  /** Imagem já aberta: preenche grade e nome (sem apagar um nome digitado enquanto abria). */
   const usarImagem = (escolhida: ImagemEscolhida) => {
     setCarga({ estado: 'pronta', imagem: escolhida });
     setRepeticao(sugerirRepeticaoTextura(escolhida.larguraPx));
-    if (tipo === 'imagem') {
+    if (tipoAtual.current === 'imagem') {
       aplicarSugestao(escolhida);
-      if (nome.trim() === '') setNome(nomeDoArquivo(escolhida.caminho));
+      setNome((atual) => (atual.trim() === '' ? nomeDoArquivo(escolhida.caminho) : atual));
     }
   };
 

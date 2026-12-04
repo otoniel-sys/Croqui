@@ -44,7 +44,7 @@ async fn miniatura(app: AppHandle, caminho: String) -> Result<String, String> {
 #[tauri::command]
 async fn ler_config(app: AppHandle) -> Result<ConfigLida, String> {
     let arquivo = arquivo_config(&app)?;
-    let lida = em_segundo_plano(move || Ok(biblioteca::ler_config_de(&arquivo))).await?;
+    let lida = em_segundo_plano(move || biblioteca::ler_config_de(&arquivo)).await?;
     for pasta in &lida.config.pastas {
         // Uma pasta que sumiu não impede as outras; a interface mostra o erro ao listá-la.
         let _ = liberar_pasta(&app, &pasta.caminho);

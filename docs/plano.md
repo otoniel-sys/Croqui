@@ -50,7 +50,7 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 117 de 117 (TypeScript) e 8 de 8 (Rust) |
+| Testes automáticos | 127 de 127 (TypeScript) e 13 de 13 (Rust) |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
 | Git | Etapas 1 a 3 em `main`; Etapa 4 no ramo `etapa-4-biblioteca` |
 
@@ -128,6 +128,8 @@ Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apa
 | Biblioteca: caminhos | Sempre com `/`, também no Windows | Um formato só na configuração e na comparação de pasta repetida |
 | Biblioteca: remover pasta | Pede confirmação; os arquivos continuam no PC | Não tem desfazer |
 | Biblioteca: arquivo quebrado | Fica fora da lista, sem aviso | Uma imagem ruim não pode travar a pasta inteira |
+| Biblioteca: pasta dentro de pasta | Não importa uma pasta que contém ou fica dentro de outra já importada; acentos contam (`Porão` ≠ `Porao`) | Sem isso, as mesmas imagens aparecem duas vezes |
+| Biblioteca: memória | Imagens que passam de 128 MB abertas abrem uma de cada vez | Três battlemaps de 14.000 px juntos passariam de 2 GB |
 
 ## Dependências
 
