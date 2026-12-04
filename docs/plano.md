@@ -52,7 +52,7 @@
 | Tipos e lint | Passaram |
 | Testes automáticos | 127 de 127 (TypeScript) e 13 de 13 (Rust) |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 3 em `main`; Etapa 4 no ramo `etapa-4-biblioteca` |
+| Git | Etapas 1 a 4 em `main`, enviadas para https://github.com/otoniel-sys/Croqui |
 
 Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apagados de propósito: ganham função nas próximas etapas. Nas abas Tokens e Props da biblioteca, clicar numa imagem ainda não faz nada: levar ao mapa é arrastar, na Etapa 5.
 
