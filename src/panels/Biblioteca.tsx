@@ -117,8 +117,9 @@ export function Biblioteca() {
                     item={item}
                     favorito={favoritos.has(item.caminho)}
                     onFavoritar={() => alternarFavorito(item.caminho)}
-                    // Tokens e props vão para o mapa arrastando (Etapa 5).
+                    // Mapas abrem o Novo mapa; tokens e props vão para o mapa arrastando.
                     onAbrir={categoria === 'mapas' ? () => abrirNovoMapa(item.caminho) : undefined}
+                    arrastavel={categoria !== 'mapas'}
                   />
                 </li>
               ))}

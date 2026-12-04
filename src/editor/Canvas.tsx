@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Group, Layer, Stage } from 'react-konva';
 import type { Mapa } from '../model/esquema';
+import { categoriaDoToken } from '../biblioteca/itens';
+import { colocarImagem } from '../model/colocar';
+import { useAvisoStore } from '../store/avisoStore';
 import { useEditorStore } from '../store/editorStore';
+import { useMapaStore } from '../store/mapaStore';
+import { TIPO_ARRASTE, lerArraste, type ArrasteImagem } from './arraste';
 import { CamadaFundo } from './CamadaFundo';
 import { CamadaGrade } from './CamadaGrade';
 import { CamadaObjetos } from './CamadaObjetos';
 import { fatorDaRoda, quadradoSob, telaParaMapa, zoomNoPonto, type Ponto } from './camera';
+import { camadaAtivaValida } from './objetos';
 import { atalhosBloqueados } from './useAtalhos';
 import css from './Canvas.module.css';
 
@@ -43,6 +49,41 @@ function useEspacoApertado(): boolean {
 function pontoNaTela(evento: { clientX: number; clientY: number }, elemento: HTMLElement): Ponto {
   const caixa = elemento.getBoundingClientRect();
   return { x: evento.clientX - caixa.left, y: evento.clientY - caixa.top };
+}
+
+/**
+ * Põe no mapa aberto a imagem arrastada da biblioteca, com o centro em `centro` (em quadrados),
+ * e seleciona o objeto novo. Props vão para a camada ativa; tokens ganham a categoria das pastas.
+ */
+function soltarImagem(imagem: ArrasteImagem, centro: Ponto, encaixar: boolean) {
+  const mapa = useMapaStore.getState().historico?.presente;
+  if (!mapa) return;
+  const editor = useEditorStore.getState();
+  const pedido = { arquivo: imagem.arquivo, larguraPx: imagem.larguraPx, alturaPx: imagem.alturaPx };
+
+  let resultado;
+  if (imagem.categoria === 'tokens') {
+    resultado = colocarImagem(mapa, pedido, centro, {
+      como: 'token',
+      categoria: categoriaDoToken(imagem.etiquetas),
+      encaixar,
+    });
+  } else {
+    const camadaId = camadaAtivaValida(mapa, editor.camadaAtiva);
+    const camada = mapa.camadas.find((c) => c.id === camadaId);
+    if (!camada || camada.travada || !camada.visivel) {
+      useAvisoStore
+        .getState()
+        .avisar('erro', `A camada "${camada?.nome ?? ''}" está travada ou oculta. Escolha outra no painel Camadas.`);
+      return;
+    }
+    resultado = colocarImagem(mapa, pedido, centro, { como: 'prop', camadaId, encaixar });
+  }
+
+  const { mapa: novo, id } = resultado;
+  if (!id) return;
+  useMapaStore.getState().alterar(() => novo);
+  editor.selecionar([id]);
 }
 
 /** Canvas do editor: mostra o mapa com zoom (roda) e câmera (espaço ou botão do meio + arrastar). */
@@ -134,6 +175,18 @@ export function Canvas({ mapa }: { mapa: Mapa }) {
       onPointerUp={aoSoltar}
       onPointerCancel={aoSoltar}
       onPointerLeave={() => useEditorStore.getState().definirQuadradoMouse(null)}
+      onDragOver={(evento) => {
+        if (!evento.dataTransfer.types.includes(TIPO_ARRASTE)) return;
+        evento.preventDefault();
+        evento.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(evento) => {
+        const imagem = lerArraste(evento.dataTransfer);
+        if (!imagem) return;
+        evento.preventDefault();
+        const ponto = telaParaMapa(useEditorStore.getState().camera, pontoNaTela(evento, evento.currentTarget));
+        soltarImagem(imagem, { x: ponto.x / mapa.grid.pxPorQuadrado, y: ponto.y / mapa.grid.pxPorQuadrado }, !evento.altKey);
+      }}
       // O botão do meio abriria a rolagem automática do navegador.
       onMouseDown={(evento) => {
         if (evento.button === BOTAO_DO_MEIO) evento.preventDefault();

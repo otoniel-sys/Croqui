@@ -1,6 +1,7 @@
 import { ImageOff, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { criarFila } from '../biblioteca/fila';
+import { escreverArraste } from '../editor/arraste';
 import type { ItemBiblioteca } from '../biblioteca/itens';
 import { enderecoMiniatura } from '../platform/biblioteca';
 import css from './Biblioteca.module.css';
@@ -58,9 +59,11 @@ type Props = {
   onFavoritar: () => void;
   /** Sem esta função, a miniatura não é clicável. */
   onAbrir?: () => void;
+  /** Tokens e props podem ser arrastados para o mapa. */
+  arrastavel?: boolean;
 };
 
-export function Miniatura({ item, favorito, onFavoritar, onAbrir }: Props) {
+export function Miniatura({ item, favorito, onFavoritar, onAbrir, arrastavel = false }: Props) {
   const { ref, url, erro, falhou } = useMiniatura(item.caminho);
 
   const imagem = url ? (
@@ -76,7 +79,23 @@ export function Miniatura({ item, favorito, onFavoritar, onAbrir }: Props) {
           {imagem}
         </button>
       ) : (
-        <div className={css.miniatura}>{imagem}</div>
+        <div
+          className={css.miniatura}
+          draggable={arrastavel}
+          data-arrastavel={arrastavel || undefined}
+          onDragStart={(evento) => {
+            if (item.categoria === 'mapas') return;
+            escreverArraste(evento.dataTransfer, {
+              arquivo: item.caminho,
+              larguraPx: item.larguraPx,
+              alturaPx: item.alturaPx,
+              categoria: item.categoria,
+              etiquetas: item.etiquetas,
+            });
+          }}
+        >
+          {imagem}
+        </div>
       )}
       <button
         type="button"

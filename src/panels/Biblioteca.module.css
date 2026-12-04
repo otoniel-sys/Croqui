@@ -133,3 +133,6 @@ button.miniatura:hover {
   font-size: var(--texto-12);
   font-variant-numeric: tabular-nums;
 }
+.miniatura[data-arrastavel] {
+  cursor: grab;
+}
