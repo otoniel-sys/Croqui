@@ -4,6 +4,7 @@ import type { Mapa } from '../model/esquema';
 import { useEditorStore } from '../store/editorStore';
 import { CamadaFundo } from './CamadaFundo';
 import { CamadaGrade } from './CamadaGrade';
+import { CamadaObjetos } from './CamadaObjetos';
 import { fatorDaRoda, quadradoSob, telaParaMapa, zoomNoPonto, type Ponto } from './camera';
 import { atalhosBloqueados } from './useAtalhos';
 import css from './Canvas.module.css';
@@ -139,10 +140,20 @@ export function Canvas({ mapa }: { mapa: Mapa }) {
       }}
     >
       {tela.largura > 0 && (
-        <Stage width={tela.largura} height={tela.altura}>
+        <Stage
+          width={tela.largura}
+          height={tela.altura}
+          // Clique no vazio (fora de qualquer objeto) limpa a seleção.
+          onMouseDown={(evento) => {
+            if (evento.evt.button === BOTAO_ESQUERDO && !espaco && evento.target === evento.target.getStage()) {
+              useEditorStore.getState().selecionar([]);
+            }
+          }}
+        >
           <Layer>
             <Group x={camera.x} y={camera.y} scaleX={camera.zoom} scaleY={camera.zoom}>
               <CamadaFundo mapa={mapa} />
+              <CamadaObjetos mapa={mapa} espaco={espaco} />
               <CamadaGrade grid={mapa.grid} zoom={camera.zoom} visivel={gradeVisivel} />
             </Group>
           </Layer>
