@@ -1,12 +1,14 @@
-# Plano da Fase 1 — editor de mapas
+# Plano do Croqui
 
-**Status: APROVADO pelo usuário em 2026-12-03.**
+**Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
 ## Onde paramos (atualizado em 2026-12-04)
 
 **As Etapas 1 a 3 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera.
 
-**Mudança de rumo em 2026-12-04:** o usuário quer que o Croqui **gere e povoe mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de battlemaps. A proposta está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. **Próximo passo:** o usuário aprovar essa proposta; depois, reordenar as etapas deste plano conforme ela.
+**Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
+
+**Próximo passo:** **Etapa 4 (Biblioteca)**. O passo a passo está em `docs/superpowers/plans/2026-12-04-biblioteca.md`.
 
 ### Ao voltar
 
@@ -29,20 +31,20 @@
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
 | Testes automáticos | 104 de 104 |
-| Tela aberta no Chrome | Funciona |
-| Janela do app | **Abre** |
-| Git | Primeiro commit feito e enviado para https://github.com/otoniel-sys/Croqui |
-| Modelo e histórico (Etapa 2) | Prontos em `src/model/` e `src/store/historico.ts`, só lógica; ainda sem uso na tela |
+| Janela do app | Abre; cria mapa com cor, textura ou battlemap |
+| Git | Etapas 1 a 3 enviadas para https://github.com/otoniel-sys/Croqui |
 
-Quase todos os botões estão apagados de propósito: ganham função nas próximas etapas. Hoje funcionam os menus e os dois botões que escondem os painéis (Ctrl+1 e Ctrl+2).
+Os botões de selecionar, girar, duplicar, excluir, salvar e abrir continuam apagados de propósito: ganham função nas próximas etapas.
 
 ### O que falta
 
-- **Fase 1 (editor):** Etapas 4 a 8 (a ordem pode mudar com o gerador).
-- **Fase 2 (exportar para o TTS):** não começou.
-- **Fase 3 (modo ao vivo):** não começou.
+- **Editor e banco:** Etapas 4 a 6.
+- **Gerador:** Etapas 7, 8 e 10.
+- **Exportar para o TTS:** Etapa 9.
+- **Névoa e fechamento:** Etapas 11 e 12.
+- **Modo ao vivo:** Fase 3, depois de tudo.
 
-### Anotações para a Fase 2
+### Anotações para a exportação (Etapa 9)
 
 - O programa do TTS fica em `C:/Program Files (x86)/Steam/steamapps/common/Tabletop Simulator`.
 - Os dados do TTS ficam em `C:/Users/Usuario/Documents/My Games/Tabletop Simulator/Saves`. Essa pasta **existe** neste PC.
@@ -63,20 +65,23 @@ Quase todos os botões estão apagados de propósito: ganham função nas próxi
 
 1. Leia o `CLAUDE.md` e depois este arquivo, a partir de "Onde paramos".
 2. Faça a primeira etapa que ainda tiver itens sem marcar. Uma etapa por vez.
-3. Em telas, use as skills `frontend-design` e `design-system`.
-4. Antes de fechar a etapa, rode `npx tsc --noEmit`, `npm run lint` e `npm test`. Depois abra o app e teste os itens de "Pronto quando".
-5. Marque os itens feitos, atualize "Onde paramos" e avise o usuário.
-6. Se precisar mudar uma decisão deste plano, pergunte antes.
+3. Antes de começar uma etapa, escreva o passo a passo dela em `docs/superpowers/plans/` e mostre ao usuário.
+4. Em telas, use as skills `frontend-design` e `design-system`.
+5. Antes de fechar a etapa, rode `npx tsc --noEmit`, `npm run lint` e `npm test`. Depois abra o app e teste os itens de "Pronto quando".
+6. Marque os itens feitos, atualize "Onde paramos" e avise o usuário.
+7. Se precisar mudar uma decisão deste plano, pergunte antes.
 
 ## O que entra e o que fica de fora
 
-**Entra:** criar mapa, fundo, grade, câmera, biblioteca, props, tokens, camadas, desfazer/refazer, névoa, salvar e abrir.
+**Entra:** editor (criar mapa, fundo, grade, câmera, biblioteca, props, tokens, camadas, desfazer/refazer, névoa, salvar e abrir), banco de mapas e tokens com favoritos, gerador com a IA do usuário e exportação para o TTS com ou sem grade.
 
-**Fica de fora da Fase 1:**
-- Exportação para o TTS. Esperar o Saved Object real do usuário.
-- Supabase, modo ao vivo e gerador de mapas.
-- Pintar o piso quadrado por quadrado. Aqui o fundo é um só para o mapa inteiro.
-- Névoa em polígono. Aqui só retângulos.
+**Fica de fora:**
+- Fichas de personagem (atributos, vida, perícias). São responsabilidade do mestre.
+- Recortar e colar cômodos entre mapas; fundir mapas com IA. Dois mapas só ficam lado a lado.
+- Arte oficial de Ordem Paranormal embutida no app. O banco de tokens usa a pasta do usuário e tokens gerados pela IA dele.
+- Servidor ou assinatura do Croqui. A IA é sempre a do usuário.
+- Pintar o piso quadrado por quadrado. O fundo é um só para o mapa inteiro (ou dois, lado a lado).
+- Névoa em polígono. Só retângulos.
 - Alinhar um battlemap cuja grade desenhada não começa na borda. A imagem é esticada para cobrir a grade toda.
 
 ## Decisões
@@ -303,12 +308,13 @@ src-tauri/src/
 
 **Pronto quando:** dá para criar um mapa de cada tipo de fundo, e o zoom segue o mouse.
 
-### Etapa 4 — Biblioteca
-- [ ] Importar pasta como Props ou como Tokens
-- [ ] Miniaturas, busca, remover pasta; estados vazio, carregando e erro
-- [ ] Lembrar as pastas ao reabrir
+### Etapa 4 — Biblioteca (banco de mapas, tokens e props)
+- [ ] Importar pasta como Mapas, Tokens ou Props
+- [ ] Miniaturas, busca, filtros Todos e Favoritos, favoritar e remover pasta; estados vazio, carregando e erro
+- [ ] Um mapa da biblioteca abre a janela Novo mapa já com a imagem escolhida
+- [ ] Lembrar as pastas e os favoritos ao reabrir
 
-**Pronto quando:** uma pasta com 300 imagens abre sem travar a interface.
+**Pronto quando:** uma pasta com 300 imagens abre sem travar a interface, e os favoritos continuam lá depois de fechar e abrir o app.
 
 ### Etapa 5 — Objetos no mapa
 - [ ] Arrastar da biblioteca para o mapa
@@ -318,23 +324,57 @@ src-tauri/src/
 
 **Pronto quando:** cada uma dessas ações pode ser desfeita e refeita.
 
-### Etapa 6 — Névoa
+### Etapa 6 — Salvar e abrir
+- [ ] Comandos Rust com testes
+- [ ] Salvar, salvar como, abrir e mapas recentes
+- [ ] **Meus mapas:** lista dos mapas salvos, com favoritos
+- [ ] Aviso de mudanças não salvas
+- [ ] Mensagens de erro claras
+
+**Pronto quando:** salvar, mover a pasta para outro lugar e abrir devolve o mesmo mapa.
+
+### Etapa 7 — Conectar a IA e ler o banco
+- [ ] Configurações → IA: Claude, Gemini e GPT; chave no cofre do Windows; botão Testar
+- [ ] Ler o banco: descrição, etiquetas, cômodos, ocupação e passagens de cada mapa, com confirmação, progresso e botão de parar
+- [ ] Um adaptador por provedor, testado com respostas gravadas
+
+**Pronto quando:** ler 10 mapas guarda as leituras, e reabrir o app não lê de novo.
+
+### Etapa 8 — Gerar do banco e povoar
+- [ ] Janela Gerar mapa (Ctrl+G); plano da IA conferido com `zod`
+- [ ] Fundo mosaico: dois mapas lado a lado
+- [ ] Posicionar tokens só em quadrados livres; token genérico quando não houver imagem
+- [ ] Banco de tokens de Ordem Paranormal: nomes e etiquetas, conferidos com o usuário
+- [ ] Tela Rever leitura
+
+**Pronto quando:** descrever uma cena gera um mapa povoado, sem token em parede, que dá para ajustar e desfazer.
+
+### Etapa 9 — Exportar para o TTS
+- [ ] Estudar o Saved Object real do usuário (ver "Anotações para a exportação")
+- [ ] Enviar imagens ao Supabase
+- [ ] Fundo achatado em PNG, **com ou sem grade**; tokens como objetos separados
+- [ ] Gravar em Saved Objects, com miniatura
+
+**Pronto quando:** um mapa gerado aparece no TTS com os tokens no lugar certo.
+
+### Etapa 10 — Gerar com IA
+- [ ] Mapas criados por IA de imagem (Gemini ou GPT), salvos em `Croqui/Gerados/Mapas` e lidos como os do banco
+- [ ] Tokens criados para os que faltam, salvos em `Croqui/Gerados/Tokens`
+- [ ] Filtro Gerados na biblioteca; excluir um gerado, com confirmação
+
+**Pronto quando:** pedir uma cena com "Gerar com IA" cria mapa e tokens novos, e eles continuam no banco depois de fechar o app.
+
+### Etapa 11 — Névoa
 - [ ] Desenhar retângulos encaixados na grade e limitados ao mapa
 - [ ] Selecionar, mover, redimensionar e excluir
 - [ ] Ocultar ou mostrar a névoa
 
 **Pronto quando:** cada ação pode ser desfeita e refeita.
 
-### Etapa 7 — Salvar e abrir
-- [ ] Comandos Rust com testes
-- [ ] Salvar, salvar como, abrir e mapas recentes
-- [ ] Aviso de mudanças não salvas
-- [ ] Mensagens de erro claras
-
-**Pronto quando:** salvar, mover a pasta para outro lugar e abrir devolve o mesmo mapa.
-
-### Etapa 8 — Fechamento
+### Etapa 12 — Fechamento
 - [ ] `/review-pr` e correções
 - [ ] `npm run tauri build` gera o instalador
 - [ ] Teste completo com o usuário
-- [ ] Pedir o Saved Object real do TTS para a Fase 2
+
+### Fase 3 — Modo ao vivo
+Depois de tudo. Ver "Modo ao vivo" no `CLAUDE.md`.
