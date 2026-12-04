@@ -62,6 +62,8 @@
   --largura-texto: 320px;
   --largura-desenho: 420px;
   --quadrado-canvas: 28px;
+  --tamanho-miniatura: 72px;
+  --tamanho-estrela: 24px;
 
   --sombra-menu: 0 8px 24px rgb(0 0 0 / 45%);
   --sombra-modal: 0 16px 48px rgb(0 0 0 / 55%);

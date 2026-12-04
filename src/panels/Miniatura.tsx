@@ -1,0 +1,86 @@
+import { ImageOff, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { criarFila } from '../biblioteca/fila';
+import type { ItemBiblioteca } from '../biblioteca/itens';
+import { enderecoMiniatura } from '../platform/biblioteca';
+import css from './Biblioteca.module.css';
+
+/** No máximo 3 miniaturas sendo criadas ao mesmo tempo, para não travar o disco. */
+const fila = criarFila(3);
+
+type Carga = { caminho: string } & ({ url: string } | { erro: true });
+
+/** Pede a miniatura só quando o item aparece na tela. */
+function useMiniatura(caminho: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visivel, setVisivel] = useState(false);
+  const [carga, setCarga] = useState<Carga | null>(null);
+
+  useEffect(() => {
+    const elemento = ref.current;
+    if (!elemento) return;
+    const observador = new IntersectionObserver(([entrada]) => {
+      if (entrada?.isIntersecting) {
+        setVisivel(true);
+        observador.disconnect();
+      }
+    });
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!visivel) return;
+    let ativo = true;
+    fila(() => enderecoMiniatura(caminho)).then(
+      (url) => ativo && setCarga({ caminho, url }),
+      () => ativo && setCarga({ caminho, erro: true }),
+    );
+    return () => {
+      ativo = false;
+    };
+  }, [visivel, caminho]);
+
+  const atual = carga?.caminho === caminho ? carga : null;
+  return { ref, url: atual && 'url' in atual ? atual.url : null, erro: atual !== null && 'erro' in atual };
+}
+
+type Props = {
+  item: ItemBiblioteca;
+  favorito: boolean;
+  onFavoritar: () => void;
+  /** Sem esta função, a miniatura não é clicável. */
+  onAbrir?: () => void;
+};
+
+export function Miniatura({ item, favorito, onFavoritar, onAbrir }: Props) {
+  const { ref, url, erro } = useMiniatura(item.caminho);
+
+  const imagem = url ? (
+    <img src={url} alt="" draggable={false} />
+  ) : erro ? (
+    <ImageOff size={20} aria-label="Miniatura indisponível" />
+  ) : null;
+
+  return (
+    <div ref={ref} className={css.item} title={`${item.nome}\n${item.larguraPx} × ${item.alturaPx} px`}>
+      {onAbrir ? (
+        <button type="button" className={css.miniatura} onClick={onAbrir} aria-label={`Abrir ${item.nome}`}>
+          {imagem}
+        </button>
+      ) : (
+        <div className={css.miniatura}>{imagem}</div>
+      )}
+      <button
+        type="button"
+        className={css.estrela}
+        aria-pressed={favorito}
+        aria-label={favorito ? `Tirar ${item.nome} dos favoritos` : `Favoritar ${item.nome}`}
+        onClick={onFavoritar}
+      >
+        <Star size={14} fill={favorito ? 'currentColor' : 'none'} aria-hidden />
+      </button>
+      <span className={css.nome}>{item.nome}</span>
+    </div>
+  );
+}
