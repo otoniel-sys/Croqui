@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mapaDeExemplo } from '../model/mapaDeExemplo';
+import { atualizarCamada, moverObjetos } from '../model/operacoes';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
 import { COMANDOS } from './comandos';
@@ -50,5 +51,53 @@ describe('comandos de edição', () => {
   it('limpar seleção esvazia a seleção', () => {
     COMANDOS.limparSelecao.executar();
     expect(selecao()).toEqual([]);
+  });
+
+  it('girar com R mantém um prop 2×1 encaixado na grade', () => {
+    useEditorStore.getState().selecionar(['p2']);
+    COMANDOS.girarDireita.executar();
+    expect(mapa()?.props.find((p) => p.id === 'p2')).toMatchObject({ rotacao: 90, x: 4.5, y: 4 });
+  });
+
+  it('Esc durante o arraste desfaz a prévia e mantém a seleção', () => {
+    useMapaStore.getState().previa((base) => moverObjetos(base, ['t1'], 2, 0));
+    COMANDOS.limparSelecao.executar();
+    expect(mapa()?.tokens.find((t) => t.id === 't1')?.x).toBe(5.5);
+    expect(selecao()).toEqual(['t1', 'sumiu']);
+    expect(useMapaStore.getState().historico?.passado).toHaveLength(0);
+  });
+
+  it('duplicar com dois selecionados copia os dois, cada um na própria camada', () => {
+    useEditorStore.getState().selecionar(['t1', 'p1']);
+    COMANDOS.duplicar.executar();
+    const novos = selecao();
+    expect(novos).toHaveLength(2);
+    expect(novos).not.toContain('t1');
+    expect(mapa()?.tokens.filter((t) => novos.includes(t.id))).toHaveLength(1);
+    expect(mapa()?.props.find((p) => novos.includes(p.id))?.camadaId).toBe('c1');
+  });
+
+  it('depois de desfazer um duplicar, os comandos ignoram a cópia que sumiu', () => {
+    COMANDOS.duplicar.executar();
+    COMANDOS.desfazer.executar();
+    const antes = useMapaStore.getState().historico;
+    COMANDOS.girarDireita.executar();
+    COMANDOS.excluir.executar();
+    expect(useMapaStore.getState().historico?.presente).toBe(antes?.presente);
+    expect(useMapaStore.getState().historico?.passado).toHaveLength(antes?.passado.length ?? -1);
+  });
+
+  it.each([
+    ['travada', { travada: true }],
+    ['oculta', { visivel: false }],
+  ])('props de camada %s saem da seleção: girar e excluir só pegam o resto', (_caso, mudanca) => {
+    useEditorStore.getState().selecionar(['p1', 't1']);
+    useMapaStore.getState().alterar((m) => atualizarCamada(m, 'c1', mudanca));
+    COMANDOS.girarDireita.executar();
+    expect(mapa()?.props.find((p) => p.id === 'p1')?.rotacao).toBe(0);
+    expect(mapa()?.tokens.find((t) => t.id === 't1')?.rotacao).toBe(90);
+    COMANDOS.excluir.executar();
+    expect(mapa()?.props.some((p) => p.id === 'p1')).toBe(true);
+    expect(mapa()?.tokens.some((t) => t.id === 't1')).toBe(false);
   });
 });

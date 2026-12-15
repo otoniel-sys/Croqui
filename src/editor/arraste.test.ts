@@ -16,13 +16,19 @@ const zumbi: ArrasteImagem = {
 
 describe('lerArraste', () => {
   it('lê uma imagem arrastada da biblioteca', () => {
-    expect(lerArraste(dados(TIPO_ARRASTE, JSON.stringify(zumbi)))).toEqual(zumbi);
+    expect(lerArraste(dados(TIPO_ARRASTE, JSON.stringify(zumbi)))).toEqual({ tipo: 'ok', imagem: zumbi });
   });
 
-  it('texto qualquer, JSON sem os campos ou outro tipo de arraste dão null', () => {
-    expect(lerArraste(dados(TIPO_ARRASTE, 'não é json'))).toBeNull();
-    expect(lerArraste(dados(TIPO_ARRASTE, JSON.stringify({ arquivo: 'a.png' })))).toBeNull();
-    expect(lerArraste(dados(TIPO_ARRASTE, JSON.stringify({ ...zumbi, categoria: 'mapas' })))).toBeNull();
-    expect(lerArraste(dados('text/plain', JSON.stringify(zumbi)))).toBeNull();
+  it('outro tipo de arraste (texto, arquivo de fora) é ausente', () => {
+    expect(lerArraste(dados('text/plain', JSON.stringify(zumbi)))).toEqual({ tipo: 'ausente' });
+  });
+
+  it.each([
+    ['texto que não é JSON', 'não é json'],
+    ['JSON sem os campos', JSON.stringify({ arquivo: 'a.png' })],
+    ['categoria mapas', JSON.stringify({ ...zumbi, categoria: 'mapas' })],
+    ['largura zero', JSON.stringify({ ...zumbi, larguraPx: 0 })],
+  ])('com o tipo do Croqui, %s é inválido', (_caso, texto) => {
+    expect(lerArraste(dados(TIPO_ARRASTE, texto)).tipo).toBe('invalido');
   });
 });

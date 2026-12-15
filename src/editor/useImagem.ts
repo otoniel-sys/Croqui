@@ -8,11 +8,12 @@ export type EstadoImagem =
 
 type Resultado = { caminho: string } & ({ imagem: HTMLImageElement } | { erro: true });
 
-/** Carrega a imagem de um caminho do disco para desenhar no canvas. */
-export function useImagem(caminho: string): EstadoImagem {
+/** Carrega a imagem de um caminho do disco para desenhar no canvas. `null`: não há imagem (erro). */
+export function useImagem(caminho: string | null): EstadoImagem {
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
   useEffect(() => {
+    if (caminho === null) return;
     let ativo = true;
     carregarImagem(caminho).then(
       (imagem) => ativo && setResultado({ caminho, imagem }),
@@ -23,6 +24,7 @@ export function useImagem(caminho: string): EstadoImagem {
     };
   }, [caminho]);
 
+  if (caminho === null) return { estado: 'erro' };
   // Resultado de um caminho anterior ainda não vale para o atual.
   if (!resultado || resultado.caminho !== caminho) return { estado: 'carregando' };
   return 'imagem' in resultado ? { estado: 'pronta', imagem: resultado.imagem } : { estado: 'erro' };

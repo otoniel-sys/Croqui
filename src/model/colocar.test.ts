@@ -90,3 +90,27 @@ describe('colocarImagem', () => {
     expect(segundo.mapa.tokens).toHaveLength(4);
   });
 });
+
+describe('colocarImagem perto da borda', () => {
+  it.each([
+    [200, 200],
+    [280, 140],
+    [210, 210],
+  ])('prop de %i×%i px solto fora do mapa fica inteiro dentro e encaixado', (larguraPx, alturaPx) => {
+    for (const centro of [{ x: -4, y: 99 }, { x: 99, y: -4 }]) {
+      const { mapa, id } = colocarImagem(
+        mapaDeExemplo(),
+        { arquivo: 'C:/p/x.png', larguraPx, alturaPx },
+        centro,
+        { como: 'prop', camadaId: 'c2', encaixar: true },
+        contador(),
+      );
+      const p = mapa.props.find((o) => o.id === id);
+      if (!p) throw new Error('prop não entrou');
+      expect(p.x - p.w / 2).toBeGreaterThanOrEqual(0);
+      expect(p.y - p.h / 2).toBeGreaterThanOrEqual(0);
+      expect(p.x + p.w / 2).toBeLessThanOrEqual(10);
+      expect(p.y + p.h / 2).toBeLessThanOrEqual(8);
+    }
+  });
+});

@@ -71,17 +71,26 @@ function soltarImagem(imagem: ArrasteImagem, centro: Ponto, encaixar: boolean) {
   } else {
     const camadaId = camadaAtivaValida(mapa, editor.camadaAtiva);
     const camada = mapa.camadas.find((c) => c.id === camadaId);
-    if (!camada || camada.travada || !camada.visivel) {
-      useAvisoStore
-        .getState()
-        .avisar('erro', `A camada "${camada?.nome ?? ''}" está travada ou oculta. Escolha outra no painel Camadas.`);
+    const { avisar } = useAvisoStore.getState();
+    if (!camada) {
+      avisar('erro', 'Não há camada para colocar o objeto. Crie uma no painel Camadas.');
+      return;
+    }
+    if (camada.travada || !camada.visivel) {
+      const estado = camada.travada ? 'travada' : 'oculta';
+      avisar('erro', `A camada "${camada.nome}" está ${estado}. Escolha outra no painel Camadas.`);
       return;
     }
     resultado = colocarImagem(mapa, pedido, centro, { como: 'prop', camadaId, encaixar });
   }
 
   const { mapa: novo, id } = resultado;
-  if (!id) return;
+  // A camada já foi conferida e o id é novo: se ainda assim nada entrou, é bug.
+  if (!id || novo === mapa) {
+    console.error('Soltar imagem: o objeto não entrou no mapa', imagem.arquivo);
+    useAvisoStore.getState().avisar('erro', 'Não foi possível colocar esta imagem no mapa.');
+    return;
+  }
   useMapaStore.getState().alterar(() => novo);
   editor.selecionar([id]);
 }
@@ -181,11 +190,16 @@ export function Canvas({ mapa }: { mapa: Mapa }) {
         evento.dataTransfer.dropEffect = 'copy';
       }}
       onDrop={(evento) => {
-        const imagem = lerArraste(evento.dataTransfer);
-        if (!imagem) return;
+        const leitura = lerArraste(evento.dataTransfer);
+        if (leitura.tipo === 'ausente') return;
         evento.preventDefault();
+        if (leitura.tipo === 'invalido') {
+          console.error('Arraste da biblioteca com dados inválidos', leitura.motivo);
+          useAvisoStore.getState().avisar('erro', 'Não foi possível colocar esta imagem no mapa.');
+          return;
+        }
         const ponto = telaParaMapa(useEditorStore.getState().camera, pontoNaTela(evento, evento.currentTarget));
-        soltarImagem(imagem, { x: ponto.x / mapa.grid.pxPorQuadrado, y: ponto.y / mapa.grid.pxPorQuadrado }, !evento.altKey);
+        soltarImagem(leitura.imagem,{ x: ponto.x / mapa.grid.pxPorQuadrado, y: ponto.y / mapa.grid.pxPorQuadrado }, !evento.altKey);
       }}
       // O botão do meio abriria a rolagem automática do navegador.
       onMouseDown={(evento) => {

@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { EmptyState } from '../components/ui/Estados';
 import { IconButton } from '../components/ui/IconButton';
 import { Input } from '../components/ui/Input';
 import { NumberInput } from '../components/ui/NumberInput';
 import { Panel } from '../components/ui/Panel';
 import { Select } from '../components/ui/Select';
+import { useRascunho } from '../components/ui/useRascunho';
 import { comando, type ComandoId } from '../editor/comandos';
 import { selecaoValida } from '../editor/objetos';
 import { GRADE_MAX, type CategoriaToken, type Mapa, type Prop, type Token } from '../model/esquema';
@@ -68,7 +68,7 @@ function UmObjeto({ mapa, id }: { mapa: Mapa; id: string }) {
 
   return (
     <div className={css.corpo}>
-      <TextoAoConfirmar rotulo="Nome" valor={objeto.nome} onConfirmar={(nome) => mudar({ nome })} />
+      <TextoAoConfirmar rotulo="Nome" valor={objeto.nome} obrigatorio onConfirmar={(nome) => mudar({ nome })} />
 
       <div className={css.dupla}>
         <NumberInput rotulo="X" valor={objeto.x} min={0} max={colunas} passo={0.5} onChange={(x) => mudar({ x })} />
@@ -93,9 +93,7 @@ function UmObjeto({ mapa, id }: { mapa: Mapa; id: string }) {
       <NumberInput
         rotulo="Rotação (graus)"
         valor={objeto.rotacao}
-        // O modelo normaliza: 360 vira 0 e -90 vira 270, então as setas dão a volta.
-        min={-360}
-        max={360}
+        // Sem limites: o modelo normaliza (450 vira 90, -90 vira 270), então as setas dão a volta.
         passo={90}
         onChange={(rotacao) => mudar({ rotacao })}
       />
@@ -129,27 +127,30 @@ function UmObjeto({ mapa, id }: { mapa: Mapa; id: string }) {
   );
 }
 
-type PropsTexto = { rotulo: string; valor: string; onConfirmar: (valor: string) => void };
+type PropsTexto = { rotulo: string; valor: string; obrigatorio?: boolean; onConfirmar: (valor: string) => void };
 
-/** Campo de texto que grava ao sair ou com Enter (um passo no histórico), não a cada letra. */
-function TextoAoConfirmar({ rotulo, valor, onConfirmar }: PropsTexto) {
-  const [rascunho, setRascunho] = useState<string | null>(null);
-  const confirmar = () => {
-    if (rascunho !== null && rascunho !== valor) onConfirmar(rascunho);
-    setRascunho(null);
-  };
+/**
+ * Campo de texto que grava ao sair, com Enter ou se o painel trocar (um passo no histórico), não a
+ * cada letra. `obrigatorio`: texto vazio volta ao valor anterior (o nome vira o Nickname no TTS).
+ */
+function TextoAoConfirmar({ rotulo, valor, obrigatorio = false, onConfirmar }: PropsTexto) {
+  const { rascunho, mudar, confirmar, descartar } = useRascunho((texto) => {
+    const limpo = obrigatorio ? texto.trim() : texto;
+    if (obrigatorio && limpo === '') return;
+    if (limpo !== valor) onConfirmar(limpo);
+  });
   return (
     <Input
       rotulo={rotulo}
       value={rascunho ?? valor}
-      onChange={(evento) => setRascunho(evento.target.value)}
-      onBlur={confirmar}
+      onChange={(evento) => mudar(evento.target.value)}
+      onBlur={() => confirmar()}
       onKeyDown={(evento) => {
         if (evento.key === 'Enter') confirmar();
         // Esc com texto digitado só desfaz o texto (sem limpar a seleção).
         if (evento.key === 'Escape' && rascunho !== null) {
           evento.stopPropagation();
-          setRascunho(null);
+          descartar();
         }
       }}
     />

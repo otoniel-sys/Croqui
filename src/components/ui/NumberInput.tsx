@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { Campo } from './Campo';
 import { interpretarNumero, type LimitesNumero } from './numero';
 import css from './ui.module.css';
+import { useRascunho } from './useRascunho';
 
 type Props = LimitesNumero & {
   rotulo: string;
@@ -11,14 +11,11 @@ type Props = LimitesNumero & {
 };
 
 export function NumberInput({ rotulo, valor, passo = 1, onChange, ...limites }: Props) {
-  // Enquanto o usuário digita, guarda o texto; só aplica no Enter ou ao sair do campo.
-  const [rascunho, setRascunho] = useState<string | null>(null);
-
-  const aplicar = (texto: string) => {
+  // Enquanto o usuário digita, guarda o texto; só aplica no Enter, ao sair do campo ou se ele sumir.
+  const { rascunho, mudar, confirmar, descartar } = useRascunho((texto) => {
     const novo = interpretarNumero(texto, limites);
     if (novo !== null && novo !== valor) onChange(novo);
-    setRascunho(null);
-  };
+  });
 
   const texto = rascunho ?? String(valor).replace('.', ',');
 
@@ -28,23 +25,21 @@ export function NumberInput({ rotulo, valor, passo = 1, onChange, ...limites }: 
         className={css.entrada}
         inputMode="decimal"
         value={texto}
-        onChange={(evento) => setRascunho(evento.target.value)}
-        onBlur={() => {
-          if (rascunho !== null) aplicar(rascunho);
-        }}
+        onChange={(evento) => mudar(evento.target.value)}
+        onBlur={() => confirmar()}
         onKeyDown={(evento) => {
-          if (evento.key === 'Enter') aplicar(texto);
+          if (evento.key === 'Enter') confirmar(texto);
           // Esc com texto digitado só desfaz o texto; sem isso, fecharia a janela inteira.
           if (evento.key === 'Escape' && rascunho !== null) {
             evento.preventDefault();
             evento.stopPropagation();
-            setRascunho(null);
+            descartar();
           }
           if (evento.key === 'ArrowUp' || evento.key === 'ArrowDown') {
             evento.preventDefault();
             const base = interpretarNumero(texto, limites) ?? valor;
             const soma = base + (evento.key === 'ArrowUp' ? passo : -passo);
-            aplicar(String(Number(soma.toFixed(4))));
+            confirmar(String(Number(soma.toFixed(4))));
           }
         }}
       />

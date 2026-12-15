@@ -2,15 +2,22 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-04)
+## Onde paramos (atualizado em 2026-12-15)
 
 **As Etapas 1 a 5 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 **Próximo passo, ao voltar:**
-1. **Fechar a Etapa 5 no Git:** ela está no ramo `etapa-5-objetos` (já no GitHub), testada no app pelo usuário em 2026-12-04. Falta a revisão final do ramo por um revisor novo (como na Etapa 4), corrigir o que ele achar e, com o OK do usuário, juntar no `main`.
+1. **Juntar a Etapa 5 no `main`, com o OK do usuário.** Em 2026-12-15, três revisores (geral, testes e falhas silenciosas) revisaram o ramo `etapa-5-objetos`. Todas as correções foram feitas e o usuário as testou no app no mesmo dia (9 de 9 itens passaram). Depois, entraram em commit no ramo e foram enviadas ao GitHub.
 2. **Etapa 6 (Salvar e abrir):** antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
+
+**Ficou para depois (da revisão, não atrapalha o uso):**
+- botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
+- aviso visual quando o `NumberInput` corta um número;
+- marcar "(oculta)" ou "(travada)" na lista de camadas de Propriedades;
+- segurar Alt ao redimensionar também redimensiona a partir do centro (é do Konva);
+- conferir no app se Esc ao renomear camada grava o nome mesmo assim.
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou.
 
@@ -22,7 +29,7 @@
 | 2. Modelo e histórico | Formato do mapa, operações, desfazer/refazer | Pronta |
 | 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
-| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (falta revisão final e juntar no `main`) |
+| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (revisada e testada; falta juntar no `main`) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
@@ -52,7 +59,7 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 160 de 160 (TypeScript) e 13 de 13 (Rust) |
+| Testes automáticos | 195 de 195 (TypeScript, em 2026-12-15) e 13 de 13 (Rust) |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
 | Git | Etapas 1 a 4 em `main`; Etapa 5 no ramo `etapa-5-objetos`; tudo em https://github.com/otoniel-sys/Croqui |
 
@@ -359,7 +366,8 @@ src-tauri/src/
 - [x] Selecionar um ou vários, mover com encaixe, girar, redimensionar, duplicar e excluir
 - [x] Painel Propriedades
 - [x] Painel Camadas: criar, renomear, ordenar, ocultar, travar e excluir
-- [ ] Revisão final do ramo e juntar no `main`
+- [x] Revisão final do ramo (2026-12-15) e correções
+- [ ] Testar as correções no app e juntar no `main`
 
 **Pronto quando:** cada uma dessas ações pode ser desfeita e refeita. **Conferido no app pelo usuário em 2026-12-04.** O passo a passo está em `docs/superpowers/plans/2026-12-04-objetos-no-mapa.md`.
 

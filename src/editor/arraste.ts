@@ -15,19 +15,29 @@ const esquemaArraste = z.object({
 
 export type ArrasteImagem = z.infer<typeof esquemaArraste>;
 
+/**
+ * O que veio num arraste. `ausente`: não veio da biblioteca (ignorar). `invalido`: veio com o tipo
+ * do Croqui, mas os dados não batem; é erro de programação entre a biblioteca e o canvas.
+ */
+export type LeituraArraste =
+  | { tipo: 'ausente' }
+  | { tipo: 'invalido'; motivo: unknown }
+  | { tipo: 'ok'; imagem: ArrasteImagem };
+
 export function escreverArraste(dados: DataTransfer, imagem: ArrasteImagem): void {
   dados.setData(TIPO_ARRASTE, JSON.stringify(imagem));
   dados.effectAllowed = 'copy';
 }
 
-/** A imagem arrastada, ou `null` se o arraste não veio da biblioteca. */
-export function lerArraste(dados: DataTransfer): ArrasteImagem | null {
+export function lerArraste(dados: DataTransfer): LeituraArraste {
   const texto = dados.getData(TIPO_ARRASTE);
-  if (!texto) return null;
+  if (!texto) return { tipo: 'ausente' };
+  let json: unknown;
   try {
-    const resultado = esquemaArraste.safeParse(JSON.parse(texto));
-    return resultado.success ? resultado.data : null;
-  } catch {
-    return null;
+    json = JSON.parse(texto);
+  } catch (erro) {
+    return { tipo: 'invalido', motivo: erro };
   }
+  const resultado = esquemaArraste.safeParse(json);
+  return resultado.success ? { tipo: 'ok', imagem: resultado.data } : { tipo: 'invalido', motivo: resultado.error };
 }

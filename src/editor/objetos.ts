@@ -1,7 +1,7 @@
 /** Regras puras dos objetos no editor: seleção, arraste, transformação e ordem de desenho. */
 import { encaixar, normalizarRotacao } from '../model/encaixe';
 import type { Mapa, Prop } from '../model/esquema';
-import type { MudancaObjeto } from '../model/operacoes';
+import { atualizarObjetos, girarObjetos, type MudancaObjeto } from '../model/operacoes';
 import type { Ponto } from './camera';
 
 /** Posição (centro), tamanho e rotação de um objeto, em quadrados e graus. */
@@ -52,6 +52,43 @@ export function mudancaDaTransformacao(
     rotacao: normalizarRotacao(no.rotacao),
   };
   return encaixarNaGrade ? { ...caixa, ...encaixar(caixa) } : caixa;
+}
+
+const quase = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+
+const estaEncaixado = (caixa: Caixa) => {
+  const encaixado = encaixar(caixa);
+  return quase(encaixado.x, caixa.x) && quase(encaixado.y, caixa.y);
+};
+
+const deLado = (rotacao: number) => {
+  const resto = normalizarRotacao(rotacao) % 180;
+  return resto > 45 && resto < 135;
+};
+
+/**
+ * Gira os objetos (R, Shift+R). Quem estava encaixado na grade continua encaixado: um 2×1 de lado
+ * ocupa outros quadrados, então o centro anda meio quadrado. De lado ele vai para baixo e para a
+ * direita; de pé, volta. Assim girar e desgirar devolve o objeto ao mesmo lugar. Quem estava fora
+ * da grade (solto com Alt) só gira.
+ */
+export function girarMantendoEncaixe(mapa: Mapa, ids: readonly string[], graus: number): Mapa {
+  const selecionados = new Set(ids);
+  const encaixadosAntes = new Set(
+    [...mapa.props, ...mapa.tokens].filter((o) => selecionados.has(o.id) && estaEncaixado(o)).map((o) => o.id),
+  );
+  const girado = girarObjetos(mapa, ids, graus);
+  const mudancas: Record<string, MudancaObjeto> = {};
+  for (const objeto of [...girado.props, ...girado.tokens]) {
+    if (!encaixadosAntes.has(objeto.id) || estaEncaixado(objeto)) continue;
+    const passo = deLado(objeto.rotacao) ? 0.5 : -0.5;
+    const encaixado = encaixar(objeto);
+    mudancas[objeto.id] = {
+      x: quase(encaixado.x, objeto.x) ? objeto.x : objeto.x + passo,
+      y: quase(encaixado.y, objeto.y) ? objeto.y : objeto.y + passo,
+    };
+  }
+  return Object.keys(mudancas).length ? atualizarObjetos(girado, mudancas) : girado;
 }
 
 /** Props na ordem de desenho: camadas visíveis de baixo para cima, e a ordem da lista em cada uma. */

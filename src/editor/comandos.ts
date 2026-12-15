@@ -4,12 +4,12 @@ import {
   BringToFront, SendToBack, X, type LucideIcon,
 } from 'lucide-react';
 import type { Mapa } from '../model/esquema';
-import { duplicar, enviarParaTras, excluir, girarObjetos, trazerParaFrente } from '../model/operacoes';
+import { duplicar, enviarParaTras, excluir, trazerParaFrente } from '../model/operacoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
 import { useUiStore } from '../store/uiStore';
-import { selecaoValida } from './objetos';
+import { girarMantendoEncaixe, selecaoValida } from './objetos';
 
 /** Mapa aberto e seleção sem ids sumidos; `null` sem mapa ou sem nada selecionado. */
 function selecaoAtual(): { mapa: Mapa; ids: string[] } | null {
@@ -93,13 +93,13 @@ export const COMANDOS = {
     rotulo: 'Girar para a direita',
     atalho: 'R',
     icone: RotateCw,
-    executar: () => naSelecao((mapa, ids) => girarObjetos(mapa, ids, 90)),
+    executar: () => naSelecao((mapa, ids) => girarMantendoEncaixe(mapa, ids, 90)),
   },
   girarEsquerda: {
     rotulo: 'Girar para a esquerda',
     atalho: 'Shift+R',
     icone: RotateCcw,
-    executar: () => naSelecao((mapa, ids) => girarObjetos(mapa, ids, -90)),
+    executar: () => naSelecao((mapa, ids) => girarMantendoEncaixe(mapa, ids, -90)),
   },
   paraTras: { rotulo: 'Enviar para trás', atalho: '[', icone: SendToBack, executar: () => naSelecao(enviarParaTras) },
   paraFrente: {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { mapaDeExemplo } from '../model/mapaDeExemplo';
-import { atualizarCamada, moverCamada } from '../model/operacoes';
+import { atualizarCamada, atualizarObjetos, moverCamada } from '../model/operacoes';
 import {
   camadaAtivaValida,
   nomeDaNovaCamada,
   clicarObjeto,
   deslocamentoDoArraste,
+  girarMantendoEncaixe,
   mudancaDaTransformacao,
   propsEmOrdem,
   selecaoValida,
@@ -91,5 +92,58 @@ describe('nomeDaNovaCamada', () => {
     expect(nomeDaNovaCamada(mapaDeExemplo())).toBe('Camada 3');
     const comCamada3 = atualizarCamada(mapaDeExemplo(), 'c1', { nome: 'Camada 3' });
     expect(nomeDaNovaCamada(comCamada3)).toBe('Camada 4');
+  });
+});
+
+describe('girarMantendoEncaixe', () => {
+  const mesa = (m: ReturnType<typeof mapaDeExemplo>) => m.props.find((p) => p.id === 'p2');
+
+  it('um 2×1 encaixado continua encaixado depois de girar 90°', () => {
+    expect(mesa(girarMantendoEncaixe(mapaDeExemplo(), ['p2'], 90))).toMatchObject({ rotacao: 90, x: 4.5, y: 4 });
+  });
+
+  it('girar e desgirar devolve o objeto ao mesmo lugar', () => {
+    const ida = girarMantendoEncaixe(mapaDeExemplo(), ['p2'], 90);
+    expect(mesa(girarMantendoEncaixe(ida, ['p2'], -90))).toMatchObject({ rotacao: 0, x: 4, y: 3.5 });
+  });
+
+  it('quatro giros de 90° voltam ao início', () => {
+    let mapa = mapaDeExemplo();
+    for (let i = 0; i < 4; i++) mapa = girarMantendoEncaixe(mapa, ['p2'], 90);
+    expect(mesa(mapa)).toMatchObject({ rotacao: 0, x: 4, y: 3.5 });
+  });
+
+  it('um objeto fora da grade (solto com Alt) só gira', () => {
+    const solto = atualizarObjetos(mapaDeExemplo(), { p2: { x: 4.2, y: 3.3 } });
+    expect(mesa(girarMantendoEncaixe(solto, ['p2'], 90))).toMatchObject({ rotacao: 90, x: 4.2, y: 3.3 });
+  });
+
+  it('1×1 não sai do lugar, e quem não está na seleção não muda', () => {
+    const girado = girarMantendoEncaixe(mapaDeExemplo(), ['t1'], 90);
+    expect(girado.tokens.find((t) => t.id === 't1')).toMatchObject({ rotacao: 90, x: 5.5, y: 5.5 });
+    expect(mesa(girado)).toMatchObject({ rotacao: 0, x: 4, y: 3.5 });
+  });
+});
+
+describe('mudancaDaTransformacao com encaixe', () => {
+  it('usa a rotação nova: um 2×1 a 90° troca os eixos', () => {
+    const mesa = { x: 4, y: 3.5, w: 2, h: 1, rotacao: 0 };
+    const no = { x: 4 * 140, y: 3.5 * 140, rotacao: 90, escalaX: 1, escalaY: 1 };
+    expect(mudancaDaTransformacao(mesa, no, 140, true)).toMatchObject({ x: 4.5, y: 4, rotacao: 90 });
+  });
+
+  it('redimensionar para 1,5 encaixa como 2 quadrados', () => {
+    const barril = { x: 1.5, y: 1.5, w: 1, h: 1, rotacao: 0 };
+    const no = { x: 1.6 * 140, y: 1.6 * 140, rotacao: 0, escalaX: 1.5, escalaY: 1.5 };
+    expect(mudancaDaTransformacao(barril, no, 140, true)).toMatchObject({ w: 1.5, h: 1.5, x: 2, y: 2 });
+  });
+});
+
+describe('deslocamentoDoArraste com objeto girado', () => {
+  it('a rotação chega ao encaixe: 2×1 de lado tem x no meio do quadrado e y na linha', () => {
+    expect(deslocamentoDoArraste({ x: 4.5, y: 4, w: 2, h: 1, rotacao: 90 }, { x: 6.3, y: 4.2 }, true)).toEqual({
+      dx: 2,
+      dy: 0,
+    });
   });
 });
