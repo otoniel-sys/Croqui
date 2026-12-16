@@ -9,8 +9,7 @@
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 **Próximo passo, ao voltar:**
-1. **Juntar a Etapa 5 no `main`, com o OK do usuário.** Em 2026-12-15, três revisores (geral, testes e falhas silenciosas) revisaram o ramo `etapa-5-objetos`. Todas as correções foram feitas e o usuário as testou no app no mesmo dia (9 de 9 itens passaram). Depois, entraram em commit no ramo e foram enviadas ao GitHub.
-2. **Etapa 6 (Salvar e abrir):** antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
+1. **Etapa 6 (Salvar e abrir):** antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -29,7 +28,7 @@
 | 2. Modelo e histórico | Formato do mapa, operações, desfazer/refazer | Pronta |
 | 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
-| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (revisada e testada; falta juntar no `main`) |
+| 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
@@ -61,7 +60,7 @@
 | Tipos e lint | Passaram |
 | Testes automáticos | 195 de 195 (TypeScript, em 2026-12-15) e 13 de 13 (Rust) |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 4 em `main`; Etapa 5 no ramo `etapa-5-objetos`; tudo em https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 5 em `main`; tudo em https://github.com/otoniel-sys/Croqui |
 
 Os botões de abrir, salvar e névoa continuam apagados de propósito: ganham função nas Etapas 6 e 11. Ainda não existe salvar: fechar o app perde o mapa aberto.
 
