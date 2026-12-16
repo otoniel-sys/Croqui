@@ -9,7 +9,12 @@
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 **Próximo passo, ao voltar:**
-1. **Etapa 6 (Salvar e abrir):** antes de começar, escrever o passo a passo dela em `docs/superpowers/plans/` e mostrar ao usuário.
+1. **Etapa 6 (Salvar e abrir): o usuário aprova o plano.** O passo a passo foi escrito em 2026-12-15 e está em `docs/superpowers/plans/2026-12-15-salvar-e-abrir.md`, com 6 tarefas. O usuário encerrou antes de aprovar. Ao voltar, perguntar se o plano está bom, incluindo as 4 decisões abaixo, que ele pode mudar:
+   1. Meus mapas fica como 4ª aba da Biblioteca, não como janela separada.
+   2. Um mapa recém-criado só pede para salvar depois da primeira mudança.
+   3. Meus mapas fica sem miniatura por enquanto (ela depende de achatar o mapa em PNG, que vem na Etapa 9).
+   4. Se uma imagem sumiu do disco, salvar não dá erro: ela fica marcada como faltando, e um aviso diz quais são.
+2. **Executar:** a recomendação é o Claude fazer as 6 tarefas em sequência, sozinho (superpowers:executing-plans), num ramo novo `etapa-6-salvar-abrir` criado a partir do `main`, com um revisor do ramo inteiro no fim. Depois, abrir o app e passar a lista de testes da Tarefa 6.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -29,7 +34,7 @@
 | 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
-| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** |
+| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** (plano escrito; falta aprovar) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
