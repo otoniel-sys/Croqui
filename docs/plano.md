@@ -20,7 +20,9 @@
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
    Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
-3. **Etapa 7 (Conectar a IA e ler o banco):** plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, revisado em 2026-12-19 para o banco organizado. Agora um local é uma pasta, separada por andar (inclusive "Térreo", "1 Andar" e "Porão") e por proporção; o tamanho exato em pixels não separa mais. Saíram o esconder versões e as pastas de estrutura. Conferido nos dados reais: `mapas/battlemaps` dá 52 locais. O usuário aprovou a revisão e pediu para continuar.
+3. **Etapa 7 (Conectar a IA e ler o banco): programada, falta o teste no app.** Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas estão no ramo `etapa-7-ia-e-banco` (ainda não juntado no `main`): chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 301 testes TS e 78 Rust passando. **Próximo passo:** o usuário testa no app com a lista numerada do fim do plano; depois, juntar no `main` (só com o OK dele) e seguir para a Etapa 8.
+   - O commit a39cb0e (plano revisado) está no `main` local e ainda não foi enviado.
+   - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -51,7 +53,7 @@
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
-| 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | **Próxima** |
+| 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | **Feita no ramo `etapa-7-ia-e-banco`; falta o teste no app** |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
@@ -169,6 +171,15 @@ O botão de névoa continua apagado de propósito: ganha função na Etapa 11. A
 | Não salvo | Um mapa novo só conta como não salvo depois da primeira mudança; desfazer até o ponto salvo tira a marca | Nada a perder antes de mexer |
 | Imagem faltando ao salvar | Não impede salvar; vira "faltando" com um aviso. Se a origem sumiu depois de um salvamento, usa a cópia já feita | O mapa não se perde por uma imagem |
 | Salvar como por cima | Se o app acrescentou `.mapa.json` e esse arquivo já existe, pergunta antes de substituir | A janela do Windows só confere o nome digitado |
+| Chave da IA | Só no Gerenciador de Credenciais do Windows (serviço `Croqui`); todas as chamadas saem do Rust; nenhum comando devolve a chave; o Gemini recebe a chave no cabeçalho, nunca na URL | A chave não passa pelo JS nem fica em arquivo ou log |
+| Modelo da IA | Claude já vem com `claude-opus-5-5`; Gemini e GPT o usuário escolhe da lista do botão Testar | Os nomes desses modelos mudam rápido |
+| Recusa do Claude | O pedido leva `fallbacks: "default"` nos modelos que aceitam | A própria API tenta outro modelo, sem outra chamada |
+| Configuração da IA | Provedor e modelos ficam em `biblioteca.json` (campo `ia`); as leituras ficam em `banco.json`, na mesma pasta, pelo id do local | Aproveita a fila de gravação da biblioteca; o id é o que a Etapa 8 cita |
+| Local do banco | Mesma pasta, mesmo andar (`1A`, `1 Andar`, `Térreo`, `Porão`, `Subsolo`) e mesma proporção (até 2%); a IA lê a variação sem grade quando houver | O mesmo mapa vem em resoluções diferentes; erro conhecido: no `Avião`, dentro e fora ficam juntos (separar à mão na Etapa 8) |
+| Imagem para a IA | Reduzida ao limite do Claude (lado até 2.576 px, até 4.784 blocos de 28 px), com grade magenta de 1 px e números das colunas e linhas numa margem de 32 px; JPEG 85 | A IA conta os quadrados pelos números, e a mesma imagem serve aos três provedores |
+| Resposta da IA | Sempre conferida com `zod`; ocupação com até 2 linhas ou colunas a mais ou a menos é corrigida com aviso; mais que isso deixa o local "não lido" | Uma resposta ruim não entra no banco nem trava a leitura |
+| Ordem da leitura | Um local por vez; Parar espera o local atual; chave recusada ou limite de uso param a fila na hora | Não bate no limite de uso nem erra 30 vezes seguidas |
+| Gasto da IA | Ler o banco sempre passa pela janela de confirmação, que diz quantos locais e imagens, o provedor e o modelo | Nada gasta da conta do usuário sem ele ver antes |
 
 ## Dependências
 
@@ -407,13 +418,14 @@ src-tauri/src/
 **Pronto quando:** salvar, mover a pasta para outro lugar e abrir devolve o mesmo mapa. Há um teste Rust que faz exatamente isso (`salvar_mover_a_pasta_e_abrir_devolve_o_mesmo_mapa`). O passo a passo está em `docs/superpowers/plans/2026-12-15-salvar-e-abrir.md`.
 
 ### Etapa 7 — Conectar a IA e ler o banco
-- [ ] Configurações → IA: Claude, Gemini e GPT; chave no cofre do Windows; botão Testar
-- [ ] Ler o banco: descrição, etiquetas, cômodos, ocupação e passagens de cada mapa, com confirmação, progresso e botão de parar
-- [ ] Um adaptador por provedor, testado com respostas gravadas
-- [ ] **Banco real (pack ARSENAL PARANORMAL), decidido em 2026-12-19:**
+- [x] Configurações → IA: Claude, Gemini e GPT; chave no cofre do Windows; botão Testar
+- [x] Ler o banco: descrição, etiquetas, cômodos, ocupação e passagens de cada mapa, com confirmação, progresso e botão de parar
+- [x] Um adaptador por provedor, testado com respostas gravadas
+- [x] **Banco real (pack ARSENAL PARANORMAL), decidido em 2026-12-19:**
   - ler o tamanho da grade também pelo nome da pasta (`Base da Ordem 36x22`, `Igreja (13x26)`), e não só pelo nome do arquivo;
-  - esconder da aba Mapas as versões com grade (pasta `Com Grid`, prefixo `G_`) quando existir a versão sem grade, e as partes para Roll20 (`ROLL 20`, `_P1`/`_P2`);
+  - ~~esconder da aba Mapas as versões com grade e as partes para Roll20~~: deixou de ser preciso, porque o banco foi organizado e essas versões foram para `descartes/`;
   - agrupar as variações do mesmo local (Dia, Noite, Chuva, Sangue, Luz, porta aberta ou fechada, andares), para a IA ler o local uma vez e o gerador escolher a variação pedida.
+- [ ] Teste no app pelo usuário (lista no fim do plano da Etapa 7)
 
 **Pronto quando:** ler 10 mapas guarda as leituras, e reabrir o app não lê de novo.
 
