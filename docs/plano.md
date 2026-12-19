@@ -2,19 +2,25 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-15)
+## Onde paramos (atualizado em 2026-12-19)
 
-**As Etapas 1 a 5 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer.
+**As Etapas 1 a 5 estão concluídas, e a Etapa 6 está feita e revisada, esperando o teste no app.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. No ramo `etapa-6-salvar-abrir`: salvar, salvar como, abrir, aviso de alterações não salvas, Meus mapas e recentes.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 **Próximo passo, ao voltar:**
-1. **Etapa 6 (Salvar e abrir): o usuário aprova o plano.** O passo a passo foi escrito em 2026-12-15 e está em `docs/superpowers/plans/2026-12-15-salvar-e-abrir.md`, com 6 tarefas. O usuário encerrou antes de aprovar. Ao voltar, perguntar se o plano está bom, incluindo as 4 decisões abaixo, que ele pode mudar:
-   1. Meus mapas fica como 4ª aba da Biblioteca, não como janela separada.
-   2. Um mapa recém-criado só pede para salvar depois da primeira mudança.
-   3. Meus mapas fica sem miniatura por enquanto (ela depende de achatar o mapa em PNG, que vem na Etapa 9).
-   4. Se uma imagem sumiu do disco, salvar não dá erro: ela fica marcada como faltando, e um aviso diz quais são.
-2. **Executar:** a recomendação é o Claude fazer as 6 tarefas em sequência, sozinho (superpowers:executing-plans), num ramo novo `etapa-6-salvar-abrir` criado a partir do `main`, com um revisor do ramo inteiro no fim. Depois, abrir o app e passar a lista de testes da Tarefa 6.
+1. **Testar a Etapa 6 no app.** O plano foi aprovado em 2026-12-19, as 5 tarefas foram feitas no ramo `etapa-6-salvar-abrir` e um revisor conferiu o ramo inteiro. Ele achou dois problemas importantes, já corrigidos com teste: salvar de novo depois que a imagem original some e "Salvar como" substituir outro mapa sem perguntar. A mensagem ao abrir um JSON qualquer também ficou clara. Tipos, lint e testes passam (248 TS e 29 Rust). Lista do que testar:
+   1. Criar um mapa com battlemap, tokens e props e apertar Ctrl+S. A janela sugere o nome do mapa, e o aviso de salvo aparece.
+   2. Mover a pasta do mapa (o `.mapa.json` e a pasta `_arquivos`) para outro lugar, abrir pelo Ctrl+O e conferir que tudo volta igual.
+   3. Mexer num objeto: aparece `Não salvo` na barra de baixo e `•` no título. Ctrl+Z até o começo faz a marca sumir.
+   4. Mexer e clicar em Novo mapa: o aviso aparece. Testar Cancelar, Descartar e Salvar.
+   5. Mexer e fechar a janela pelo X: o aviso aparece.
+   6. Apagar uma imagem da pasta `_arquivos` e abrir o mapa: ele abre com um aviso só e um marcador no lugar.
+   7. Abrir um `.json` qualquer (por exemplo, o `package.json`): aparece "Este arquivo não é um mapa do Croqui", e o mapa aberto continua.
+   8. Ver o mapa em Meus mapas, favoritar, buscar e remover da lista. Sem mapa aberto, conferir os recentes na tela inicial.
+   9. Salvar como digitando só `Casa`, numa pasta onde já existe `Casa.mapa.json`: o app pergunta antes de substituir.
+2. Se passar: enviar o ramo ao GitHub e, **com o OK do usuário**, juntar no `main`.
+3. **Etapa 7 (Conectar a IA e ler o banco):** antes de começar, escrever o passo a passo em `docs/superpowers/plans/` e mostrar ao usuário.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -22,6 +28,16 @@
 - marcar "(oculta)" ou "(travada)" na lista de camadas de Propriedades;
 - segurar Alt ao redimensionar também redimensiona a partir do centro (é do Konva);
 - conferir no app se Esc ao renomear camada grava o nome mesmo assim.
+
+**Ficou para depois (da revisão da Etapa 6, não atrapalha o uso):**
+- gravar com `fsync` antes de renomear e apagar o `.tmp` se a gravação falhar no meio;
+- Ctrl+S com o mapa aberto depois de mover a pasta dele recria a pasta antiga só com o JSON (o certo seria cair em "Salvar como");
+- a estrela de um mapa em Meus mapas depende da caixa de letras do caminho;
+- fechar pelo X com a janela Novo mapa aberta troca a janela pelo aviso, e Cancelar perde o que foi preenchido;
+- uma imagem de origem sem permissão de leitura impede salvar o mapa inteiro (poderia virar "faltando");
+- um mapa salvo dentro de uma pasta da biblioteca faz as cópias de `X_arquivos` aparecerem na biblioteca;
+- cada Ctrl+S relê e recalcula o hash de todas as imagens de origem (lento com battlemaps grandes);
+- miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou.
 
@@ -34,7 +50,7 @@
 | 3. Novo mapa, grade e câmera | Criar mapa por cor, textura ou battlemap; zoom e câmera | Pronta |
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
-| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | **Próxima** (plano escrito; falta aprovar) |
+| 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Feita e revisada (falta testar no app e juntar no `main`) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | A fazer |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
@@ -63,11 +79,11 @@
 | Rust, Build Tools (C++), Node e WebView2 | Instalados |
 | Código em Rust (`cargo check`) | Passou sem erros |
 | Tipos e lint | Passaram |
-| Testes automáticos | 195 de 195 (TypeScript, em 2026-12-15) e 13 de 13 (Rust) |
+| Testes automáticos | 248 de 248 (TypeScript) e 29 de 29 (Rust), em 2026-12-19 |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 5 em `main`; tudo em https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 5 em `main`; Etapa 6 no ramo `etapa-6-salvar-abrir`; tudo em https://github.com/otoniel-sys/Croqui |
 
-Os botões de abrir, salvar e névoa continuam apagados de propósito: ganham função nas Etapas 6 e 11. Ainda não existe salvar: fechar o app perde o mapa aberto.
+O botão de névoa continua apagado de propósito: ganha função na Etapa 11. Abrir e salvar funcionam a partir da Etapa 6.
 
 ### O que falta
 
@@ -149,6 +165,10 @@ Os botões de abrir, salvar e névoa continuam apagados de propósito: ganham fu
 | Prop em camada travada ou oculta | Aviso e nada entra | Evita objeto que não dá para ver ou selecionar |
 | Confirmação | Nenhuma ação de objetos ou camadas pergunta antes; tudo tem desfazer | Regra da skill design-system |
 | Seleção de vários | Shift+clique (sem retângulo de seleção, por enquanto) | Suficiente para a Etapa 5; o retângulo pode vir depois |
+| Meus mapas | Quarta aba da Biblioteca, numa linha própria; favoritos de mapa no mesmo conjunto das imagens; os 5 mais recentes na tela inicial | Painel estreito não cabe quatro abas lado a lado; caminhos de mapa e de imagem nunca coincidem |
+| Não salvo | Um mapa novo só conta como não salvo depois da primeira mudança; desfazer até o ponto salvo tira a marca | Nada a perder antes de mexer |
+| Imagem faltando ao salvar | Não impede salvar; vira "faltando" com um aviso. Se a origem sumiu depois de um salvamento, usa a cópia já feita | O mapa não se perde por uma imagem |
+| Salvar como por cima | Se o app acrescentou `.mapa.json` e esse arquivo já existe, pergunta antes de substituir | A janela do Windows só confere o nome digitado |
 
 ## Dependências
 
@@ -376,13 +396,15 @@ src-tauri/src/
 **Pronto quando:** cada uma dessas ações pode ser desfeita e refeita. **Conferido no app pelo usuário em 2026-12-04.** O passo a passo está em `docs/superpowers/plans/2026-12-04-objetos-no-mapa.md`.
 
 ### Etapa 6 — Salvar e abrir
-- [ ] Comandos Rust com testes
-- [ ] Salvar, salvar como, abrir e mapas recentes
-- [ ] **Meus mapas:** lista dos mapas salvos, com favoritos
-- [ ] Aviso de mudanças não salvas
-- [ ] Mensagens de erro claras
+- [x] Comandos Rust com testes
+- [x] Salvar, salvar como, abrir e mapas recentes
+- [x] **Meus mapas:** lista dos mapas salvos, com favoritos
+- [x] Aviso de mudanças não salvas
+- [x] Mensagens de erro claras
+- [x] Revisão final do ramo (2026-12-19) e correções
+- [ ] Testar no app e juntar no `main`
 
-**Pronto quando:** salvar, mover a pasta para outro lugar e abrir devolve o mesmo mapa.
+**Pronto quando:** salvar, mover a pasta para outro lugar e abrir devolve o mesmo mapa. Há um teste Rust que faz exatamente isso (`salvar_mover_a_pasta_e_abrir_devolve_o_mesmo_mapa`). O passo a passo está em `docs/superpowers/plans/2026-12-15-salvar-e-abrir.md`.
 
 ### Etapa 7 — Conectar a IA e ler o banco
 - [ ] Configurações → IA: Claude, Gemini e GPT; chave no cofre do Windows; botão Testar
