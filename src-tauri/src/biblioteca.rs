@@ -14,7 +14,7 @@ const FORMATOS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 /// Lado maior da miniatura, em pixels.
 const LADO_MINIATURA: u32 = 256;
 /// Memória máxima para abrir uma imagem: um battlemap de 14.000 px cabe.
-const MEMORIA_MAXIMA: u64 = 1 << 30;
+pub(crate) const MEMORIA_MAXIMA: u64 = 1 << 30;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,14 +130,14 @@ pub fn listar_imagens_em(pasta: &Path) -> Result<Vec<ImagemDaPasta>, String> {
 const MEMORIA_IMAGEM_GRANDE: u64 = 128 << 20;
 
 /// Só uma imagem grande aberta por vez.
-static VEZ_DAS_GRANDES: Mutex<()> = Mutex::new(());
+pub(crate) static VEZ_DAS_GRANDES: Mutex<()> = Mutex::new(());
 
-fn precisa_esperar_a_vez(largura: u32, altura: u32) -> bool {
+pub(crate) fn precisa_esperar_a_vez(largura: u32, altura: u32) -> bool {
     u64::from(largura) * u64::from(altura) * 4 > MEMORIA_IMAGEM_GRANDE
 }
 
 /// Abre a imagem pelo conteúdo, não pela extensão: um PNG salvo como `.jpg` também serve.
-fn abrir_leitor(caminho: &Path) -> std::io::Result<image::ImageReader<std::io::BufReader<fs::File>>> {
+pub(crate) fn abrir_leitor(caminho: &Path) -> std::io::Result<image::ImageReader<std::io::BufReader<fs::File>>> {
     image::ImageReader::open(caminho)?.with_guessed_format()
 }
 

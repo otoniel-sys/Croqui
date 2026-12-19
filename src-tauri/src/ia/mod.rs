@@ -2,6 +2,7 @@
 //! Toda chamada sai daqui; a chave nunca volta para a interface.
 
 pub mod cofre;
+pub mod imagem;
 
 use serde::{Deserialize, Serialize};
 
