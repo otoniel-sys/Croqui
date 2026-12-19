@@ -2,7 +2,7 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-19)
+## Onde paramos (atualizado em 2026-12-19, fim do dia)
 
 **As Etapas 1 a 6 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
@@ -20,14 +20,17 @@
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
    Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
-3. **Etapa 7 (Conectar a IA e ler o banco): testada no app pelo usuário em 2026-12-19, com o Gemini (`gemini-3.8-flash`).** Leu Cemitério, Igreja 13x26 e Igreja 13x26 - Porão (cerca de 1,5 min por local), o Parar funcionou, e ao reabrir nada foi lido de novo. Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas foram feitas no ramo `etapa-7-ia-e-banco`: chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). Juntada no `main` e enviada em 2026-12-19. **Próximo passo:** escrever o plano da Etapa 8 (Gerar do banco e povoar).
+3. **Etapa 7 (Conectar a IA e ler o banco): testada no app pelo usuário em 2026-12-19, com o Gemini (`gemini-3.8-flash`).** Leu Cemitério, Igreja 13x26 e Igreja 13x26 - Porão (cerca de 1,5 min por local), o Parar funcionou, e ao reabrir nada foi lido de novo. Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas foram feitas no ramo `etapa-7-ia-e-banco`: chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). Juntada no `main` e enviada em 2026-12-19.
    - Do teste no app, para corrigir depois:
      - o botão "Importar pasta" some quando a aba já tem uma pasta; deixar "Importar outra pasta" sempre visível;
      - mostrar há quanto tempo o local atual está sendo lido, para não parecer travado;
      - pasta com o tamanho de outro mapa no nome (`Igreja 13x26 - Porão`) dá grade errada (50×60 pelos pixels); renomear com o tamanho do porão e avisar quando o tamanho do nome não serve para a imagem;
      - Cemitério ficou com grade estimada (32×21): conferir e pôr o tamanho no nome da pasta;
-     - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
+     - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
+4. **IA pelas assinaturas e leitura mais barata (proposta em revisão, 2026-12-19).** Depois do teste, o usuário concluiu que pagar tokens de API não compensa. Ele assina o Claude Pro e o Google AI Pro e gostaria de usar também o ChatGPT Plus. Escolheu o **caminho misto**: as assinaturas são o caminho principal, pelos programas oficiais (`claude -p`, `codex exec` e, se o teste der certo, `agy -p`); a API fica de reserva, com padrões baratos (Haiku 5.5 e imagem menor); a Etapa 8 faz uma só chamada de texto, sem imagem. A proposta está em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md`. Um revisor já a leu.
+   - **Próximo passo, ao voltar:** o usuário responde as 3 perguntas da seção "Perguntas em aberto" da proposta (ver lá as sugestões do Claude). Depois disso, atualizar a proposta, pedir a aprovação e escrever o plano. Só então vem o plano da Etapa 8 (Gerar do banco e povoar), já seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
+   - Nesta máquina, só o Claude Code está instalado (`C:\Users\Usuario\.local\bin\claude.exe`). Codex e Antigravity não estão, e não há chave de API nas variáveis do sistema.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);

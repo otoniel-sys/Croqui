@@ -177,3 +177,16 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 - O tempo limite das chamadas pela assinatura (deve ser maior que o da API, por causa da abertura do programa).
 - Como testar a ponte sem os programas reais (por exemplo, saídas gravadas de cada programa, como as respostas gravadas da Etapa 7).
 - Como a ponte se encaixa no código da Etapa 7 (`ia/mod.rs`, adaptadores), desde que a interface continue mandando o mesmo `PedidoIa`.
+
+## Perguntas em aberto (do revisor, esperando o usuário)
+
+O revisor conferiu a máquina do usuário: dos programas oficiais, só o Claude Code está instalado. Codex e Antigravity não estão, e não há chave de API nas variáveis do sistema.
+
+1. **O GPT entra pela assinatura nesta etapa?** O usuário ainda não assina o ChatGPT Plus, e o Codex não está instalado. Sem o programa, não dá para conferir os flags nem gravar saídas reais para os testes.
+   *Sugestão do Claude:* nesta etapa entra só o Claude pela assinatura, com a estrutura pronta para receber o Codex; o GPT continua por chave de API. A ponte do Codex vira uma etapa pequena quando o usuário assinar e instalar.
+2. **Programa logado numa conta cobrada por uso, e não no plano** (por exemplo, o Claude Code com uma conta do Console ou um `apiKeyHelper`, ou o Codex logado por chave). Isso não aparece nas variáveis de ambiente. Recusar ou avisar?
+   *Sugestão do Claude:* se o Croqui confirmar que o login é por API, recusa e explica como entrar com o plano; se não conseguir saber o tipo de login, avisa uma vez e só segue com o OK do usuário.
+3. **Gemini pela assinatura (Antigravity):** o teste da seção 3 precisa que o usuário instale o `agy` e entre com a conta Google AI Pro.
+   *Sugestão do Claude:* fica para depois, anotado como pendência; o Gemini segue pela chave gratuita. Se o usuário instalar agora, o teste vem no começo do plano.
+
+Também ficam com quem construir: isolar o `claude -p` das configurações globais do usuário (plugins, hooks, conectores MCP), mandar o pedido pela entrada padrão em vez da linha de comando, e decidir se a pendência "parar a fila depois de 2 ou 3 erros seguidos" entra junto.
