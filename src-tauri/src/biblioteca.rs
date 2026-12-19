@@ -58,7 +58,7 @@ pub struct ConfigLida {
     pub aviso: Option<String>,
 }
 
-fn com_barras(caminho: &Path) -> String {
+pub(crate) fn com_barras(caminho: &Path) -> String {
     caminho.to_string_lossy().replace('\\', "/")
 }
 
@@ -116,7 +116,7 @@ fn abrir_leitor(caminho: &Path) -> std::io::Result<image::ImageReader<std::io::B
 }
 
 /// FNV-1a de 64 bits: nome estável para o arquivo da miniatura.
-fn fnv1a(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
     })

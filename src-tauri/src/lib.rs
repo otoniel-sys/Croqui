@@ -1,4 +1,5 @@
 mod biblioteca;
+mod projeto;
 
 use biblioteca::{Config, ConfigLida, ImagemDaPasta};
 use std::path::{Path, PathBuf};
@@ -58,6 +59,20 @@ async fn salvar_config(app: AppHandle, config: Config) -> Result<(), String> {
     em_segundo_plano(move || biblioteca::salvar_config_em(&arquivo, &config)).await
 }
 
+#[tauri::command]
+async fn salvar_projeto(caminho: String, mapa: serde_json::Value) -> Result<projeto::Salvo, String> {
+    em_segundo_plano(move || projeto::salvar_projeto_em(Path::new(&caminho), mapa)).await
+}
+
+#[tauri::command]
+async fn ler_projeto(app: AppHandle, caminho: String) -> Result<projeto::ProjetoLido, String> {
+    let lido = em_segundo_plano(move || projeto::ler_projeto_de(Path::new(&caminho))).await?;
+    for arquivo in projeto::imagens_encontradas(&lido) {
+        app.asset_protocol_scope().allow_file(&arquivo).map_err(|e| e.to_string())?;
+    }
+    Ok(lido)
+}
+
 pub fn run() {
     tauri::Builder::default()
         // O arquivo escolhido na janela de abrir é liberado para o protocolo de imagens.
@@ -68,7 +83,14 @@ pub fn run() {
             app.asset_protocol_scope().allow_directory(&cache, true)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![listar_imagens, miniatura, ler_config, salvar_config])
+        .invoke_handler(tauri::generate_handler![
+            listar_imagens,
+            miniatura,
+            ler_config,
+            salvar_config,
+            ler_projeto,
+            salvar_projeto
+        ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Croqui");
 }
