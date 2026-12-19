@@ -1,3 +1,4 @@
+mod banco;
 mod biblioteca;
 mod ia;
 mod projeto;
@@ -12,6 +13,10 @@ use tauri::{AppHandle, Manager};
 fn arquivo_config(app: &AppHandle) -> Result<PathBuf, String> {
     let pasta = app.path().app_config_dir().map_err(|e| e.to_string())?;
     Ok(pasta.join("biblioteca.json"))
+}
+
+fn arquivo_banco(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(arquivo_config(app)?.with_file_name("banco.json"))
 }
 
 fn pasta_miniaturas(app: &AppHandle) -> Result<PathBuf, String> {
@@ -61,6 +66,24 @@ async fn ler_config(app: AppHandle) -> Result<ConfigLida, String> {
 async fn salvar_config(app: AppHandle, config: Config) -> Result<(), String> {
     let arquivo = arquivo_config(&app)?;
     em_segundo_plano(move || biblioteca::salvar_config_em(&arquivo, &config)).await
+}
+
+#[tauri::command]
+async fn ler_banco(app: AppHandle) -> Result<banco::Banco, String> {
+    let arquivo = arquivo_banco(&app)?;
+    em_segundo_plano(move || banco::ler_banco_de(&arquivo)).await
+}
+
+#[tauri::command]
+async fn salvar_leitura(app: AppHandle, id: String, leitura: serde_json::Value) -> Result<(), String> {
+    let arquivo = arquivo_banco(&app)?;
+    em_segundo_plano(move || banco::salvar_leitura_em(&arquivo, &id, leitura)).await
+}
+
+#[tauri::command]
+async fn esquecer_leitura(app: AppHandle, id: String) -> Result<(), String> {
+    let arquivo = arquivo_banco(&app)?;
+    em_segundo_plano(move || banco::esquecer_leitura_em(&arquivo, &id)).await
 }
 
 #[tauri::command]
@@ -117,6 +140,9 @@ pub fn run() {
             miniatura,
             ler_config,
             salvar_config,
+            ler_banco,
+            salvar_leitura,
+            esquecer_leitura,
             ler_projeto,
             salvar_projeto,
             existe_arquivo,

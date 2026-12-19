@@ -12,6 +12,7 @@ import { Camadas } from './panels/Camadas';
 import { PainelLateral } from './panels/PainelLateral';
 import { Propriedades } from './panels/Propriedades';
 import { useJanelaDoMapa } from './projeto/useJanelaDoMapa';
+import { useBancoStore } from './store/bancoStore';
 import { useBibliotecaStore } from './store/bibliotecaStore';
 import { useMapa, useMapaStore } from './store/mapaStore';
 import { useUiStore } from './store/uiStore';
@@ -22,6 +23,7 @@ export function App() {
   useJanelaDoMapa();
   useEffect(() => {
     void useBibliotecaStore.getState().iniciar();
+    void useBancoStore.getState().carregar();
   }, []);
   const mapa = useMapa();
   const aberturas = useMapaStore((estado) => estado.aberturas);
