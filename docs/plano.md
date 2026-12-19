@@ -10,7 +10,7 @@
 
 **Próximo passo, ao voltar:**
 1. **Etapa 6 concluída.** Testada no app pelo usuário em 2026-12-19 (9 de 9 itens passaram) e juntada no `main`.
-2. **Etapa 7 (Conectar a IA e ler o banco):** antes de começar, escrever o passo a passo em `docs/superpowers/plans/` e mostrar ao usuário.
+2. **Etapa 7 (Conectar a IA e ler o banco):** plano escrito em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, esperando a aprovação do usuário.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
