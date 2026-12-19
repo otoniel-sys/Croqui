@@ -29,7 +29,7 @@
 - cada Ctrl+S relê e recalcula o hash de todas as imagens de origem (lento com battlemaps grandes);
 - miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
 
-**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou.
+**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps e props reais já existem: o pack ARSENAL PARANORMAL, na pasta do projeto (ignorada no Git), com mapas em `ARSENAL PARANORMAL/Mapas` e props em `Mapmaking e Assets/Todos os Assets` e `Separados Por Pack`. Tokens de personagem ainda não: o usuário vai comprar um pack.
 
 ### Roteiro
 
@@ -400,8 +400,14 @@ src-tauri/src/
 - [ ] Configurações → IA: Claude, Gemini e GPT; chave no cofre do Windows; botão Testar
 - [ ] Ler o banco: descrição, etiquetas, cômodos, ocupação e passagens de cada mapa, com confirmação, progresso e botão de parar
 - [ ] Um adaptador por provedor, testado com respostas gravadas
+- [ ] **Banco real (pack ARSENAL PARANORMAL), decidido em 2026-12-19:**
+  - ler o tamanho da grade também pelo nome da pasta (`Base da Ordem 36x22`, `Igreja (13x26)`), e não só pelo nome do arquivo;
+  - esconder da aba Mapas as versões com grade (pasta `Com Grid`, prefixo `G_`) quando existir a versão sem grade, e as partes para Roll20 (`ROLL 20`, `_P1`/`_P2`);
+  - agrupar as variações do mesmo local (Dia, Noite, Chuva, Sangue, Luz, porta aberta ou fechada, andares), para a IA ler o local uma vez e o gerador escolher a variação pedida.
 
 **Pronto quando:** ler 10 mapas guarda as leituras, e reabrir o app não lê de novo.
+
+**Tokens de personagem:** o pack ARSENAL PARANORMAL não traz tokens de jogadores, NPCs nem criaturas (os "Corpo_…" são corpos caídos, ou seja, props). O usuário vai comprar um pack de tokens depois. Até lá, a Etapa 8 usa o token genérico (círculo com a cor da categoria e a inicial do nome).
 
 ### Etapa 8 — Gerar do banco e povoar
 - [ ] Janela Gerar mapa (Ctrl+G); plano da IA conferido com `zod`
