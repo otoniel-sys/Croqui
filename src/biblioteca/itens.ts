@@ -29,7 +29,7 @@ export function normalizar(texto: string): string {
  * Caminho comparável como o Windows compara: minúsculo, com `/` e sem barra no fim.
  * Mantém os acentos: `Porão` e `Porao` são pastas diferentes.
  */
-function chaveDoCaminho(caminho: string): string {
+export function chaveDoCaminho(caminho: string): string {
   return caminho.replaceAll('\\', '/').toLowerCase().replace(/\/+$/, '');
 }
 

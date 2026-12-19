@@ -3,6 +3,7 @@ import { esquecerAvisadas, marcarAvisadas } from '../editor/imagensAvisadas';
 import { validarMapa } from '../model/esquema';
 import { escolherArquivoParaAbrir, escolherOndeSalvar, lerProjeto, salvarProjeto } from '../platform/projeto';
 import { mensagemDe, useAvisoStore } from '../store/avisoStore';
+import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { temAlteracoes, useMapaStore } from '../store/mapaStore';
 import { useUiStore } from '../store/uiStore';
 import {
@@ -28,6 +29,7 @@ async function salvarEm(caminho: string): Promise<boolean> {
   try {
     const { faltando } = await salvarProjeto(caminho, mapa);
     useMapaStore.getState().marcarSalvo(caminho, mapa);
+    useBibliotecaStore.getState().registrarMapa(caminho, mapa.nome);
     avisar('sucesso', `Mapa salvo em ${nomeComExtensao(caminho)}`);
     if (faltando.length > 0) avisar('erro', textoFaltando(faltando));
     return true;
@@ -82,6 +84,7 @@ export async function abrirArquivo(caminho: string): Promise<void> {
     esquecerAvisadas();
     marcarAvisadas(faltando);
     useMapaStore.getState().abrirMapa(mapa, caminho);
+    useBibliotecaStore.getState().registrarMapa(caminho, mapa.nome);
     if (faltando.length > 0) avisar('erro', textoFaltando(faltando));
   });
 }

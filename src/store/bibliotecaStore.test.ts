@@ -57,3 +57,51 @@ describe('guardar a biblioteca', () => {
     expect(gravacoes[1]?.config.favoritos).toEqual(['C:/Mapas/a.png', 'C:/Mapas/b.png']);
   });
 });
+
+describe('Meus mapas', () => {
+  const configVazia = { versao: 1, pastas: [], favoritos: [], mapas: [] };
+
+  it('registrar um mapa grava a configuração com ele', async () => {
+    plataforma.lerConfig.mockResolvedValue({ config: configVazia, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    store.getState().registrarMapa('C:/m/Mansao.mapa.json', 'Mansão');
+    await esperarTarefas();
+
+    const gravada = plataforma.salvarConfig.mock.calls.at(-1)?.[0] as ConfigBiblioteca;
+    expect(gravada.mapas).toEqual([
+      { caminho: 'C:/m/Mansao.mapa.json', nome: 'Mansão', abertoEm: expect.any(Number) as number },
+    ]);
+  });
+
+  it('configuração antiga sem mapas começa com a lista vazia', async () => {
+    plataforma.lerConfig.mockResolvedValue({ config: { versao: 1, pastas: [], favoritos: [] }, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+    expect(store.getState().mapas).toEqual([]);
+  });
+
+  it('esquecer um mapa também tira dos favoritos', async () => {
+    const mapa = { caminho: 'C:/m/Mansao.mapa.json', nome: 'Mansão', abertoEm: 1 };
+    plataforma.lerConfig.mockResolvedValue({
+      config: { ...configVazia, mapas: [mapa], favoritos: [mapa.caminho] },
+      aviso: null,
+    });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    store.getState().esquecerMapa(mapa.caminho);
+
+    expect(store.getState().mapas).toEqual([]);
+    expect(store.getState().favoritos.has(mapa.caminho)).toBe(false);
+  });
+
+  it('a aba de Meus mapas não muda a categoria; uma aba de imagem muda', async () => {
+    const store = await novoStore();
+    store.getState().definirAba('tokens');
+    store.getState().definirAba('meusMapas');
+    expect(store.getState().aba).toBe('meusMapas');
+    expect(store.getState().filtro.categoria).toBe('tokens');
+  });
+});

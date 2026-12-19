@@ -1,4 +1,8 @@
+import { useMemo } from 'react';
+import { pastaDoMapa, recentes } from '../biblioteca/meusMapas';
 import { Button } from '../components/ui/Button';
+import { abrirArquivo } from '../projeto/acoes';
+import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { comando } from './comandos';
 import css from './CanvasVazio.module.css';
 
@@ -28,6 +32,8 @@ function Planta() {
 export function CanvasVazio() {
   const novo = comando('novo');
   const abrir = comando('abrir');
+  const mapas = useBibliotecaStore((estado) => estado.mapas);
+  const ultimos = useMemo(() => recentes(mapas), [mapas]);
 
   return (
     <div className={css.canvas}>
@@ -41,6 +47,26 @@ export function CanvasVazio() {
           {abrir.rotulo}
         </Button>
       </div>
+      {ultimos.length > 0 && (
+        <section className={css.recentes} aria-label="Mapas recentes">
+          <h2 className={css.subtitulo}>Recentes</h2>
+          <ul className={css.lista}>
+            {ultimos.map((mapa) => (
+              <li key={mapa.caminho}>
+                <button
+                  type="button"
+                  className={css.recente}
+                  title={mapa.caminho}
+                  onClick={() => void abrirArquivo(mapa.caminho)}
+                >
+                  <span className={css.recenteNome}>{mapa.nome}</span>
+                  <span className={css.recentePasta}>{pastaDoMapa(mapa.caminho)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

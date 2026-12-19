@@ -5,9 +5,19 @@ import { open } from '@tauri-apps/plugin-dialog';
 export type Categoria = 'mapas' | 'tokens' | 'props';
 export type ImagemDaPasta = { caminho: string; larguraPx: number; alturaPx: number };
 export type PastaBiblioteca = { caminho: string; categoria: Categoria };
-export type ConfigBiblioteca = { versao: number; pastas: PastaBiblioteca[]; favoritos: string[] };
+/** Um mapa de Meus mapas. `abertoEm`: última vez que foi salvo ou aberto, em milissegundos. */
+export type MapaSalvo = { caminho: string; nome: string; abertoEm: number };
+export type ConfigBiblioteca = {
+  versao: number;
+  pastas: PastaBiblioteca[];
+  /** Caminhos das imagens e dos mapas favoritos. */
+  favoritos: string[];
+  mapas: MapaSalvo[];
+};
+/** Configurações gravadas antes de Meus mapas não têm `mapas`. */
+export type ConfigLida = Omit<ConfigBiblioteca, 'mapas'> & { mapas?: MapaSalvo[] };
 
-const CONFIG_VAZIA: ConfigBiblioteca = { versao: 1, pastas: [], favoritos: [] };
+const CONFIG_VAZIA: ConfigBiblioteca = { versao: 1, pastas: [], favoritos: [], mapas: [] };
 
 /** Fora do app (no navegador, durante o desenvolvimento) não há Rust para chamar. */
 export function dentroDoApp(): boolean {
@@ -45,9 +55,9 @@ export function esquecerMiniaturas(pasta: string): void {
   }
 }
 
-export async function lerConfig(): Promise<{ config: ConfigBiblioteca; aviso: string | null }> {
+export async function lerConfig(): Promise<{ config: ConfigLida; aviso: string | null }> {
   if (!dentroDoApp()) return { config: CONFIG_VAZIA, aviso: null };
-  const lida = await invoke<{ config: ConfigBiblioteca; aviso: string | null }>('ler_config');
+  const lida = await invoke<{ config: ConfigLida; aviso: string | null }>('ler_config');
   return { config: lida.config, aviso: lida.aviso ?? null };
 }
 

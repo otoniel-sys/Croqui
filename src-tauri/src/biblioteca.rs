@@ -41,13 +41,26 @@ pub struct PastaBiblioteca {
 pub struct Config {
     pub versao: u32,
     pub pastas: Vec<PastaBiblioteca>,
-    /// Caminhos das imagens favoritas.
+    /// Caminhos das imagens e dos mapas favoritos.
     pub favoritos: Vec<String>,
+    /// Meus mapas: os que o usuário salvou ou abriu. Configurações antigas não têm este campo.
+    #[serde(default)]
+    pub mapas: Vec<MapaSalvo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MapaSalvo {
+    /// Caminho do `.mapa.json`, sempre com `/`.
+    pub caminho: String,
+    pub nome: String,
+    /// Última vez que foi salvo ou aberto, em milissegundos desde 1970.
+    pub aberto_em: u64,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { versao: 1, pastas: Vec::new(), favoritos: Vec::new() }
+        Config { versao: 1, pastas: Vec::new(), favoritos: Vec::new(), mapas: Vec::new() }
     }
 }
 
@@ -277,6 +290,26 @@ mod testes {
     }
 
     #[test]
+    fn config_sem_mapas_le_lista_vazia() {
+        let raiz = tempfile::tempdir().unwrap();
+        let arquivo = raiz.path().join("biblioteca.json");
+        fs::write(&arquivo, r#"{ "versao": 1, "pastas": [], "favoritos": ["C:/a.png"] }"#).unwrap();
+
+        let lida = ler_config_de(&arquivo).unwrap();
+
+        assert_eq!(lida.aviso, None);
+        assert!(lida.config.mapas.is_empty());
+        assert_eq!(lida.config.favoritos, vec!["C:/a.png".to_string()]);
+    }
+
+    #[test]
+    fn mapa_salvo_usa_camel_case_no_json() {
+        let mapa = MapaSalvo { caminho: "C:/m/a.mapa.json".into(), nome: "A".into(), aberto_em: 5 };
+        let texto = serde_json::to_string(&mapa).unwrap();
+        assert!(texto.contains("\"abertoEm\":5"), "{texto}");
+    }
+
+    #[test]
     fn config_ida_e_volta() {
         let raiz = tempfile::tempdir().unwrap();
         let arquivo = raiz.path().join("config").join("biblioteca.json");
@@ -284,6 +317,7 @@ mod testes {
             versao: 1,
             pastas: vec![PastaBiblioteca { caminho: "C:/Mapas".into(), categoria: Categoria::Mapas }],
             favoritos: vec!["C:/Mapas/porao.png".into()],
+            mapas: vec![MapaSalvo { caminho: "C:/m/Mansao.mapa.json".into(), nome: "Mansão".into(), aberto_em: 1_700_000_000_000 }],
         };
 
         salvar_config_em(&arquivo, &config).unwrap();

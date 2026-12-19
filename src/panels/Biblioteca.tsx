@@ -11,6 +11,7 @@ import type { Categoria, PastaBiblioteca } from '../platform/biblioteca';
 import { protegerAlteracoes } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useUiStore } from '../store/uiStore';
+import { MeusMapas } from './MeusMapas';
 import { Miniatura } from './Miniatura';
 import css from './Biblioteca.module.css';
 
@@ -27,7 +28,8 @@ export function Biblioteca() {
   const conteudo = useBibliotecaStore((estado) => estado.conteudo);
   const favoritos = useBibliotecaStore((estado) => estado.favoritos);
   const filtro = useBibliotecaStore((estado) => estado.filtro);
-  const { importarPasta, carregarPasta, alternarFavorito, definirFiltro } = useBibliotecaStore.getState();
+  const aba = useBibliotecaStore((estado) => estado.aba);
+  const { importarPasta, carregarPasta, alternarFavorito, definirFiltro, definirAba } = useBibliotecaStore.getState();
   const abrirNovoMapa = useUiStore((estado) => estado.abrirNovoMapa);
   const [removendo, setRemovendo] = useState<PastaBiblioteca | null>(null);
 
@@ -56,22 +58,33 @@ export function Biblioteca() {
         />
       }
     >
-      <div className={css.abas} role="tablist" aria-label="Tipo de imagem">
+      <div className={css.abas} role="tablist" aria-label="O que mostrar">
         {CATEGORIAS.map((opcao) => (
           <button
             key={opcao}
             type="button"
             role="tab"
-            aria-selected={opcao === categoria}
+            aria-selected={opcao === aba}
             className={css.aba}
-            onClick={() => definirFiltro({ categoria: opcao })}
+            onClick={() => definirAba(opcao)}
           >
             {ROTULO_CATEGORIA[opcao]}
           </button>
         ))}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={aba === 'meusMapas'}
+          className={`${css.aba} ${css.abaLarga}`}
+          onClick={() => definirAba('meusMapas')}
+        >
+          Meus mapas
+        </button>
       </div>
 
-      {pastasDaAba.length === 0 ? (
+      {aba === 'meusMapas' ? (
+        <MeusMapas />
+      ) : pastasDaAba.length === 0 ? (
         <EmptyState
           titulo={`Nenhuma pasta de ${rotulo.toLowerCase()}`}
           texto={CONVITE[categoria]}

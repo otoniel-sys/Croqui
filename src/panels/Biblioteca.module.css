@@ -136,3 +136,42 @@ button.miniatura:hover {
 .miniatura[data-arrastavel] {
   cursor: grab;
 }
+/* "Meus mapas" fica numa linha só, abaixo das abas de imagem: quatro abas não cabem no painel estreito. */
+.abaLarga {
+  grid-column: 1 / -1;
+}
+.mapas {
+  display: grid;
+  gap: var(--espaco-4);
+}
+.mapa {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-4);
+}
+.mapaAbrir {
+  display: grid;
+  flex: 1;
+  gap: var(--espaco-4);
+  min-width: 0;
+  padding: var(--espaco-8);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-4);
+  background: var(--cor-controle);
+  color: var(--cor-texto);
+  text-align: left;
+}
+.mapaAbrir:hover {
+  border-color: var(--cor-borda-controle);
+  background: var(--cor-controle-hover);
+}
+.mapaNome,
+.mapaPasta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapaPasta {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+}

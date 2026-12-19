@@ -7,8 +7,10 @@ import {
   listarImagens,
   salvarConfig,
   type Categoria,
+  type MapaSalvo,
   type PastaBiblioteca,
 } from '../platform/biblioteca';
+import { esquecerMapa, registrarMapa } from '../biblioteca/meusMapas';
 import { criarFila } from '../biblioteca/fila';
 import { mensagemDe, useAvisoStore } from './avisoStore';
 
@@ -17,6 +19,9 @@ export type EstadoPasta =
   | { estado: 'pronta'; itens: ItemBiblioteca[] }
   | { estado: 'erro'; mensagem: string };
 
+/** Abas da biblioteca: uma por categoria de imagem, e Meus mapas. */
+export type AbaBiblioteca = Categoria | 'meusMapas';
+
 type BibliotecaStore = {
   pastas: PastaBiblioteca[];
   /** Conteúdo de cada pasta, pelo caminho dela. */
@@ -24,6 +29,9 @@ type BibliotecaStore = {
   /** Caminhos das imagens favoritas. */
   favoritos: ReadonlySet<string>;
   filtro: Filtro;
+  aba: AbaBiblioteca;
+  /** Meus mapas, do mais recente para o mais antigo. */
+  mapas: MapaSalvo[];
   /** Lê a configuração e carrega as pastas. Chamar de novo não faz nada. */
   iniciar: () => Promise<void>;
   importarPasta: (categoria: Categoria) => Promise<void>;
@@ -31,6 +39,12 @@ type BibliotecaStore = {
   removerPasta: (caminho: string) => void;
   alternarFavorito: (caminho: string) => void;
   definirFiltro: (mudanca: Partial<Filtro>) => void;
+  /** Uma aba de imagem também vira a categoria do filtro. */
+  definirAba: (aba: AbaBiblioteca) => void;
+  /** Põe o mapa no topo de Meus mapas (ao salvar ou abrir). */
+  registrarMapa: (caminho: string, nome: string) => void;
+  /** Tira o mapa de Meus mapas e dos favoritos. O arquivo continua no PC. */
+  esquecerMapa: (caminho: string) => void;
 };
 
 const avisarErro = (texto: string) => useAvisoStore.getState().avisar('erro', texto);
@@ -49,8 +63,8 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
     }
     // O estado é lido na hora de gravar, então a última gravação sempre leva o mais novo.
     gravar(() => {
-      const { pastas, favoritos } = get();
-      return salvarConfig({ versao: 1, pastas, favoritos: [...favoritos] });
+      const { pastas, favoritos, mapas } = get();
+      return salvarConfig({ versao: 1, pastas, favoritos: [...favoritos], mapas });
     }).catch((erro: unknown) => avisarErro(`Não foi possível guardar a biblioteca. ${mensagemDe(erro)}`));
   };
 
@@ -62,6 +76,8 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
     conteudo: {},
     favoritos: new Set(),
     filtro: { categoria: 'mapas', busca: '', soFavoritos: false },
+    aba: 'mapas',
+    mapas: [],
 
     iniciar: async () => {
       if (iniciada) return;
@@ -70,7 +86,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         const { config, aviso } = await lerConfig();
         if (aviso) avisarErro(aviso);
         podeGuardar = true;
-        set({ pastas: config.pastas, favoritos: new Set(config.favoritos) });
+        set({ pastas: config.pastas, favoritos: new Set(config.favoritos), mapas: config.mapas ?? [] });
         await Promise.all(config.pastas.map((pasta) => get().carregarPasta(pasta.caminho)));
       } catch (erro) {
         avisarErro(`Não foi possível abrir a biblioteca. ${mensagemDe(erro)}`);
@@ -92,7 +108,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         avisarErro(resultado.erro);
         return;
       }
-      set(({ filtro }) => ({ pastas: resultado.pastas, filtro: { ...filtro, categoria } }));
+      set(({ filtro }) => ({ pastas: resultado.pastas, filtro: { ...filtro, categoria }, aba: categoria }));
       guardar();
       await get().carregarPasta(caminho);
     },
@@ -131,5 +147,22 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
     },
 
     definirFiltro: (mudanca) => set(({ filtro }) => ({ filtro: { ...filtro, ...mudanca } })),
+
+    definirAba: (aba) =>
+      set(({ filtro }) => (aba === 'meusMapas' ? { aba } : { aba, filtro: { ...filtro, categoria: aba } })),
+
+    registrarMapa: (caminho, nome) => {
+      set(({ mapas }) => ({ mapas: registrarMapa(mapas, { caminho, nome }, Date.now()) }));
+      guardar();
+    },
+
+    esquecerMapa: (caminho) => {
+      set(({ mapas, favoritos }) => {
+        const novos = new Set(favoritos);
+        novos.delete(caminho);
+        return { mapas: esquecerMapa(mapas, caminho), favoritos: novos };
+      });
+      guardar();
+    },
   };
 });

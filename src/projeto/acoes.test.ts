@@ -14,7 +14,20 @@ const plataforma = vi.hoisted(() => ({
 }));
 vi.mock('../platform/projeto', () => plataforma);
 
+// Meus mapas grava na configuração da biblioteca: aqui ela fica só na memória.
+vi.mock('../platform/biblioteca', () => ({
+  lerConfig: vi.fn().mockResolvedValue({ config: { versao: 1, pastas: [], favoritos: [], mapas: [] }, aviso: null }),
+  salvarConfig: vi.fn().mockResolvedValue(undefined),
+  listarImagens: vi.fn(),
+  escolherPasta: vi.fn(),
+  esquecerMiniaturas: vi.fn(),
+}));
+
 const { abrirArquivo, protegerAlteracoes, salvar } = await import('./acoes');
+const { useBibliotecaStore } = await import('../store/bibliotecaStore');
+await useBibliotecaStore.getState().iniciar();
+
+const meusMapas = () => useBibliotecaStore.getState().mapas.map(({ caminho, nome }) => ({ caminho, nome }));
 
 const avisos = () => useAvisoStore.getState().avisos;
 const pendente = () => temAlteracoes(useMapaStore.getState());
@@ -32,6 +45,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useAvisoStore.setState({ avisos: [] });
   useUiStore.setState({ dialogo: null });
+  useBibliotecaStore.setState({ mapas: [] });
   useMapaStore.getState().abrirMapa(mapaDeExemplo());
   plataforma.salvarProjeto.mockResolvedValue({ faltando: [] });
 });
@@ -189,5 +203,26 @@ describe('protegerAlteracoes', () => {
     if (aviso?.tipo !== 'alteracoesNaoSalvas') throw new Error('o aviso deveria estar aberto');
     aviso.continuar();
     expect(presente()?.nome).toBe('Casa');
+  });
+});
+
+describe('Meus mapas', () => {
+  it('salvar põe o mapa em Meus mapas', async () => {
+    plataforma.escolherOndeSalvar.mockResolvedValue('C:/m/Mansao.mapa.json');
+    await salvar();
+    expect(meusMapas()).toEqual([{ caminho: 'C:/m/Mansao.mapa.json', nome: 'Mansão' }]);
+  });
+
+  it('abrir põe o mapa em Meus mapas', async () => {
+    plataforma.lerProjeto.mockResolvedValue({ mapa: { ...mapaDeExemplo(), nome: 'Casa' }, faltando: [] });
+    await abrirArquivo('C:/m/Casa.mapa.json');
+    expect(meusMapas()).toEqual([{ caminho: 'C:/m/Casa.mapa.json', nome: 'Casa' }]);
+  });
+
+  it('falha ao salvar não põe nada em Meus mapas', async () => {
+    plataforma.escolherOndeSalvar.mockResolvedValue('C:/m/Mansao.mapa.json');
+    plataforma.salvarProjeto.mockRejectedValue('disco cheio');
+    await salvar();
+    expect(meusMapas()).toEqual([]);
   });
 });

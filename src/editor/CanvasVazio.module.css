@@ -37,3 +37,46 @@
   display: flex;
   gap: var(--espaco-8);
 }
+.recentes {
+  display: grid;
+  gap: var(--espaco-8);
+  width: 100%;
+  max-width: var(--largura-texto);
+  margin-top: var(--espaco-8);
+}
+.subtitulo {
+  color: var(--cor-texto-suave);
+  font: var(--peso-600) var(--texto-12) / 1 var(--fonte-titulo);
+}
+.lista {
+  display: grid;
+  gap: var(--espaco-4);
+}
+.recente {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-8);
+  width: 100%;
+  min-height: var(--altura-md);
+  padding: var(--espaco-4) var(--espaco-8);
+  border: var(--borda-fina) solid transparent;
+  border-radius: var(--raio-4);
+  background: transparent;
+  color: var(--cor-texto);
+  text-align: left;
+}
+.recente:hover {
+  border-color: var(--cor-borda);
+  background: var(--cor-painel);
+}
+.recenteNome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recentePasta {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+}
