@@ -109,3 +109,17 @@ describe('versão do arquivo', () => {
     ]);
   });
 });
+
+describe('arquivo que não é mapa', () => {
+  it('um JSON de outra coisa dá uma mensagem só, sem nomes de campos', () => {
+    expect(errosDe({ name: 'croqui', version: '0.1.0', scripts: {} })).toEqual([
+      'Este arquivo não é um mapa do Croqui.',
+    ]);
+    expect(errosDe([1, 2, 3])).toEqual(['Este arquivo não é um mapa do Croqui.']);
+  });
+
+  it('um mapa estragado continua dizendo onde está o problema', () => {
+    const { versao: _versao, ...semVersao } = mapaDeExemplo();
+    expect(algumErroEm(errosDe(semVersao), 'versao')).toBe(true);
+  });
+});

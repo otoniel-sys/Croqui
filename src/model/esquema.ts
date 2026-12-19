@@ -148,6 +148,7 @@ export type ResultadoValidacao = { ok: true; mapa: Mapa } | { ok: false; erros: 
 
 /** Confere um mapa lido de arquivo. Os erros dizem onde está o problema, como `props[2].w: ...`. */
 export function validarMapa(dados: unknown): ResultadoValidacao {
+  if (!pareceMapa(dados)) return { ok: false, erros: ['Este arquivo não é um mapa do Croqui.'] };
   if (deVersaoMaisNova(dados)) {
     return { ok: false, erros: ['Este mapa foi salvo por uma versão mais nova do Croqui.'] };
   }
@@ -157,6 +158,12 @@ export function validarMapa(dados: unknown): ResultadoValidacao {
     ok: false,
     erros: resultado.error.issues.map((issue) => `${caminhoLegivel(issue.path)}: ${issue.message}`),
   };
+}
+
+/** Sem `versao` nem `grid`, é outro tipo de JSON: listar campos internos só confundiria. */
+function pareceMapa(dados: unknown): boolean {
+  if (typeof dados !== 'object' || dados === null || Array.isArray(dados)) return false;
+  return 'versao' in dados || 'grid' in dados;
 }
 
 function deVersaoMaisNova(dados: unknown): boolean {
