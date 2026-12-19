@@ -20,7 +20,13 @@
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
    Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
-3. **Etapa 7 (Conectar a IA e ler o banco): programada, falta o teste no app.** Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas estão no ramo `etapa-7-ia-e-banco` (ainda não juntado no `main`): chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). **Próximo passo:** o usuário testa no app com a lista numerada do fim do plano; depois, juntar no `main` (só com o OK dele) e seguir para a Etapa 8.
+3. **Etapa 7 (Conectar a IA e ler o banco): testada no app pelo usuário em 2026-12-19, com o Gemini (`gemini-3.8-flash`).** Leu Cemitério, Igreja 13x26 e Igreja 13x26 - Porão (cerca de 1,5 min por local), o Parar funcionou, e ao reabrir nada foi lido de novo. Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas estão no ramo `etapa-7-ia-e-banco` (ainda não juntado no `main`): chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). **Próximo passo:** juntar no `main` (só com o OK do usuário) e seguir para a Etapa 8.
+   - Do teste no app, para corrigir depois:
+     - o botão "Importar pasta" some quando a aba já tem uma pasta; deixar "Importar outra pasta" sempre visível;
+     - mostrar há quanto tempo o local atual está sendo lido, para não parecer travado;
+     - pasta com o tamanho de outro mapa no nome (`Igreja 13x26 - Porão`) dá grade errada (50×60 pelos pixels); renomear com o tamanho do porão e avisar quando o tamanho do nome não serve para a imagem;
+     - Cemitério ficou com grade estimada (32×21): conferir e pôr o tamanho no nome da pasta;
+     - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
    - O commit a39cb0e (plano revisado) está no `main` local e ainda não foi enviado.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
 
@@ -62,7 +68,7 @@
 | 4. Biblioteca | Banco de mapas, tokens e props com miniaturas, busca e favoritos | Pronta |
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
-| 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | **Feita no ramo `etapa-7-ia-e-banco`; falta o teste no app** |
+| 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta e testada (ramo `etapa-7-ia-e-banco`, falta juntar no `main`) |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | A fazer |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
@@ -434,7 +440,7 @@ src-tauri/src/
   - ler o tamanho da grade também pelo nome da pasta (`Base da Ordem 36x22`, `Igreja (13x26)`), e não só pelo nome do arquivo;
   - ~~esconder da aba Mapas as versões com grade e as partes para Roll20~~: deixou de ser preciso, porque o banco foi organizado e essas versões foram para `descartes/`;
   - agrupar as variações do mesmo local (Dia, Noite, Chuva, Sangue, Luz, porta aberta ou fechada, andares), para a IA ler o local uma vez e o gerador escolher a variação pedida.
-- [ ] Teste no app pelo usuário (lista no fim do plano da Etapa 7)
+- [x] Teste no app pelo usuário (2026-12-19, com o Gemini)
 
 **Pronto quando:** ler 10 mapas guarda as leituras, e reabrir o app não lê de novo.
 
