@@ -20,7 +20,7 @@
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
    Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
-3. **Etapa 7 (Conectar a IA e ler o banco): programada, falta o teste no app.** Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas estão no ramo `etapa-7-ia-e-banco` (ainda não juntado no `main`): chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 301 testes TS e 78 Rust passando. **Próximo passo:** o usuário testa no app com a lista numerada do fim do plano; depois, juntar no `main` (só com o OK dele) e seguir para a Etapa 8.
+3. **Etapa 7 (Conectar a IA e ler o banco): programada, falta o teste no app.** Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas estão no ramo `etapa-7-ia-e-banco` (ainda não juntado no `main`): chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). **Próximo passo:** o usuário testa no app com a lista numerada do fim do plano; depois, juntar no `main` (só com o OK dele) e seguir para a Etapa 8.
    - O commit a39cb0e (plano revisado) está no `main` local e ainda não foi enviado.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
 
@@ -40,6 +40,15 @@
 - um mapa salvo dentro de uma pasta da biblioteca faz as cópias de `X_arquivos` aparecerem na biblioteca;
 - cada Ctrl+S relê e recalcula o hash de todas as imagens de origem (lento com battlemaps grandes);
 - miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
+
+**Ficou para depois (da revisão da Etapa 7, não atrapalha o uso):**
+- erros que valem para todos os locais (sem crédito, modelo inexistente, sem internet) não param a fila; parar depois de 2 ou 3 erros seguidos;
+- reduzir o battlemap para a IA com `thumbnail_exact` em vez de `resize_exact` (pico de ~650 MB num mapa de 12.000 px);
+- `limpar_mensagem` troca "sk-" no meio de palavras ("task-type");
+- `Requisicao` tem `Debug` automático com a chave nos cabeçalhos (esconder num `Debug` próprio);
+- a tela de resultado de Ler o banco não cita os locais que nem foram tentados depois de uma interrupção;
+- `banco.corrompido.json` é sobrescrito se o banco se danificar de novo;
+- um arquivo novo de outra proporção na mesma pasta muda o id de um local já lido, e a leitura fica órfã (resolver na Etapa 8).
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem e estão organizados nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git). Para testar, importe `mapas/battlemaps` como Mapas, `mapas/props` como Props e `tokens/prontos` como Tokens.
 
@@ -171,7 +180,7 @@ O botão de névoa continua apagado de propósito: ganha função na Etapa 11. A
 | Não salvo | Um mapa novo só conta como não salvo depois da primeira mudança; desfazer até o ponto salvo tira a marca | Nada a perder antes de mexer |
 | Imagem faltando ao salvar | Não impede salvar; vira "faltando" com um aviso. Se a origem sumiu depois de um salvamento, usa a cópia já feita | O mapa não se perde por uma imagem |
 | Salvar como por cima | Se o app acrescentou `.mapa.json` e esse arquivo já existe, pergunta antes de substituir | A janela do Windows só confere o nome digitado |
-| Chave da IA | Só no Gerenciador de Credenciais do Windows (serviço `Croqui`); todas as chamadas saem do Rust; nenhum comando devolve a chave; o Gemini recebe a chave no cabeçalho, nunca na URL | A chave não passa pelo JS nem fica em arquivo ou log |
+| Chave da IA | Só no Gerenciador de Credenciais do Windows (serviço `Croqui`); todas as chamadas saem do Rust; nenhum comando devolve a chave; o Gemini recebe a chave no cabeçalho, nunca na URL | O JS só envia a chave uma vez, ao guardar, e limpa o campo; ela não fica em arquivo nem em log |
 | Modelo da IA | Claude já vem com `claude-opus-5-5`; Gemini e GPT o usuário escolhe da lista do botão Testar | Os nomes desses modelos mudam rápido |
 | Recusa do Claude | O pedido leva `fallbacks: "default"` nos modelos que aceitam | A própria API tenta outro modelo, sem outra chamada |
 | Configuração da IA | Provedor e modelos ficam em `biblioteca.json` (campo `ia`); as leituras ficam em `banco.json`, na mesma pasta, pelo id do local | Aproveita a fila de gravação da biblioteca; o id é o que a Etapa 8 cita |
