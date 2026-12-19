@@ -19,3 +19,7 @@
 .zoom {
   margin-left: auto;
 }
+.naoSalvo {
+  margin-left: calc(-1 * var(--espaco-16));
+  color: var(--cor-selecao);
+}

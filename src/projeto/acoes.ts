@@ -1,9 +1,10 @@
-/** Salvar, salvar como e abrir o mapa. Comandos, biblioteca e janela usam estas funções. */
+/** Salvar, salvar como, abrir e proteger alterações. Comandos, biblioteca e janela usam estas funções. */
 import { esquecerAvisadas, marcarAvisadas } from '../editor/imagensAvisadas';
 import { validarMapa } from '../model/esquema';
 import { escolherArquivoParaAbrir, escolherOndeSalvar, lerProjeto, salvarProjeto } from '../platform/projeto';
 import { mensagemDe, useAvisoStore } from '../store/avisoStore';
-import { useMapaStore } from '../store/mapaStore';
+import { temAlteracoes, useMapaStore } from '../store/mapaStore';
+import { useUiStore } from '../store/uiStore';
 import {
   EXTENSAO_MAPA,
   garantirExtensao,
@@ -75,10 +76,14 @@ export async function abrirArquivo(caminho: string): Promise<void> {
     return;
   }
 
-  esquecerAvisadas();
-  marcarAvisadas(lido.faltando);
-  useMapaStore.getState().abrirMapa(resultado.mapa, caminho);
-  if (lido.faltando.length > 0) avisar('erro', textoFaltando(lido.faltando));
+  const { mapa } = resultado;
+  const { faltando } = lido;
+  protegerAlteracoes(() => {
+    esquecerAvisadas();
+    marcarAvisadas(faltando);
+    useMapaStore.getState().abrirMapa(mapa, caminho);
+    if (faltando.length > 0) avisar('erro', textoFaltando(faltando));
+  });
 }
 
 /** Janela do Windows para escolher o mapa e, depois, abre. */
@@ -91,4 +96,13 @@ export async function escolherEAbrir(): Promise<void> {
     return;
   }
   if (caminho) await abrirArquivo(caminho);
+}
+
+/**
+ * Executa `acao` se não houver alterações pendentes. Com alterações, abre o aviso (Salvar,
+ * Descartar ou Cancelar), e a ação só acontece depois de salvar ou descartar.
+ */
+export function protegerAlteracoes(acao: () => void): void {
+  if (temAlteracoes(useMapaStore.getState())) useUiStore.getState().abrirAlteracoesNaoSalvas(acao);
+  else acao();
 }

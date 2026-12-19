@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { garantirExtensao, nomeDeArquivoSeguro, nomeDoMapa, resumirErros, textoFaltando } from './arquivo';
+import {
+  garantirExtensao,
+  nomeDeArquivoSeguro,
+  nomeDoMapa,
+  resumirErros,
+  textoFaltando,
+  tituloDaJanela,
+} from './arquivo';
 
 describe('garantirExtensao', () => {
   it('acrescenta .mapa.json quando falta', () => {
@@ -56,5 +63,16 @@ describe('textoFaltando', () => {
   it('várias imagens, com no máximo 3 nomes', () => {
     const caminhos = ['a/1.png', 'a/2.png', 'a/3.png', 'a/4.png', 'a/5.png'];
     expect(textoFaltando(caminhos)).toBe('5 imagens não foram encontradas: 1.png, 2.png, 3.png e mais 2');
+  });
+});
+
+describe('tituloDaJanela', () => {
+  it('mostra o nome do mapa e marca alterações com •', () => {
+    expect(tituloDaJanela('Mansão', false)).toBe('Mansão — Croqui');
+    expect(tituloDaJanela('Mansão', true)).toBe('Mansão • — Croqui');
+  });
+
+  it('sem mapa aberto, só Croqui', () => {
+    expect(tituloDaJanela(null, false)).toBe('Croqui');
   });
 });

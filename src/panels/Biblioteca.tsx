@@ -8,6 +8,7 @@ import { Modal } from '../components/ui/Modal';
 import { Panel } from '../components/ui/Panel';
 import { ROTULO_CATEGORIA, filtrarItens, nomeDaPasta } from '../biblioteca/itens';
 import type { Categoria, PastaBiblioteca } from '../platform/biblioteca';
+import { protegerAlteracoes } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useUiStore } from '../store/uiStore';
 import { Miniatura } from './Miniatura';
@@ -118,7 +119,11 @@ export function Biblioteca() {
                     favorito={favoritos.has(item.caminho)}
                     onFavoritar={() => alternarFavorito(item.caminho)}
                     // Mapas abrem o Novo mapa; tokens e props vão para o mapa arrastando.
-                    onAbrir={categoria === 'mapas' ? () => abrirNovoMapa(item.caminho) : undefined}
+                    onAbrir={
+                      categoria === 'mapas'
+                        ? () => protegerAlteracoes(() => abrirNovoMapa(item.caminho))
+                        : undefined
+                    }
                     arrastavel={categoria !== 'mapas'}
                   />
                 </li>

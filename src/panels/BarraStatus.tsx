@@ -1,17 +1,19 @@
 import { useEditorStore } from '../store/editorStore';
-import { useMapa } from '../store/mapaStore';
+import { useMapa, useTemAlteracoes } from '../store/mapaStore';
 import css from './BarraStatus.module.css';
 
 export function BarraStatus() {
   const mapa = useMapa();
   const zoom = useEditorStore((estado) => estado.camera.zoom);
   const quadrado = useEditorStore((estado) => estado.quadradoMouse);
+  const pendente = useTemAlteracoes();
 
   if (!mapa) return <footer className={css.status}>Nenhum mapa aberto</footer>;
 
   return (
     <footer className={css.status}>
       <span className={css.nome}>{mapa.nome}</span>
+      {pendente && <span className={css.naoSalvo}>Não salvo</span>}
       <span>
         {mapa.grid.colunas} × {mapa.grid.linhas} quadrados
       </span>

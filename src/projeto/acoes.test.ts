@@ -4,6 +4,7 @@ import { moverObjetos } from '../model/operacoes';
 import { jaAvisada } from '../editor/imagensAvisadas';
 import { useAvisoStore } from '../store/avisoStore';
 import { temAlteracoes, useMapaStore } from '../store/mapaStore';
+import { useUiStore } from '../store/uiStore';
 
 const plataforma = vi.hoisted(() => ({
   salvarProjeto: vi.fn(),
@@ -13,7 +14,7 @@ const plataforma = vi.hoisted(() => ({
 }));
 vi.mock('../platform/projeto', () => plataforma);
 
-const { abrirArquivo, salvar } = await import('./acoes');
+const { abrirArquivo, protegerAlteracoes, salvar } = await import('./acoes');
 
 const avisos = () => useAvisoStore.getState().avisos;
 const pendente = () => temAlteracoes(useMapaStore.getState());
@@ -30,6 +31,7 @@ function adiada<T>() {
 beforeEach(() => {
   vi.clearAllMocks();
   useAvisoStore.setState({ avisos: [] });
+  useUiStore.setState({ dialogo: null });
   useMapaStore.getState().abrirMapa(mapaDeExemplo());
   plataforma.salvarProjeto.mockResolvedValue({ faltando: [] });
 });
@@ -147,5 +149,45 @@ describe('abrirArquivo', () => {
     expect(avisos()[0]?.texto).toBe(
       'Não foi possível abrir Mansao.mapa.json. Arquivo não encontrado: C:/m/Mansao.mapa.json',
     );
+  });
+});
+
+describe('protegerAlteracoes', () => {
+  const dialogo = () => useUiStore.getState().dialogo;
+
+  it('sem alterações, executa na hora e não abre o aviso', () => {
+    const acao = vi.fn();
+    protegerAlteracoes(acao);
+    expect(acao).toHaveBeenCalledOnce();
+    expect(dialogo()).toBeNull();
+  });
+
+  it('com alterações, abre o aviso e não executa', () => {
+    mexer();
+    const acao = vi.fn();
+    protegerAlteracoes(acao);
+    expect(acao).not.toHaveBeenCalled();
+    expect(dialogo()).toEqual({ tipo: 'alteracoesNaoSalvas', continuar: acao });
+  });
+
+  it('abrir um arquivo inválido com alterações pendentes não abre o aviso', async () => {
+    mexer();
+    plataforma.lerProjeto.mockResolvedValue({ mapa: { nome: 'qualquer' }, faltando: [] });
+    await abrirArquivo('C:/m/Mansao.mapa.json');
+    expect(dialogo()).toBeNull();
+  });
+
+  it('abrir um arquivo válido com alterações pendentes só troca o mapa ao continuar', async () => {
+    mexer();
+    const antes = presente();
+    plataforma.lerProjeto.mockResolvedValue({ mapa: { ...mapaDeExemplo(), nome: 'Casa' }, faltando: [] });
+
+    await abrirArquivo('C:/m/Casa.mapa.json');
+    expect(presente()).toBe(antes);
+
+    const aviso = dialogo();
+    if (aviso?.tipo !== 'alteracoesNaoSalvas') throw new Error('o aviso deveria estar aberto');
+    aviso.continuar();
+    expect(presente()?.nome).toBe('Casa');
   });
 });

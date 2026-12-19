@@ -52,3 +52,9 @@ export function textoFaltando(caminhos: readonly string[]): string {
     ? `1 imagem não foi encontrada: ${nomes}`
     : `${caminhos.length} imagens não foram encontradas: ${nomes}`;
 }
+
+/** Título da janela: `Mansão • — Croqui` com alterações pendentes, `Croqui` sem mapa. */
+export function tituloDaJanela(nome: string | null, pendente: boolean): string {
+  if (nome === null) return 'Croqui';
+  return `${nome}${pendente ? ' •' : ''} — Croqui`;
+}

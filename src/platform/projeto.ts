@@ -1,5 +1,6 @@
 /** Arquivo do mapa (`.mapa.json`), pelo lado Rust. */
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import type { Mapa } from '../model/esquema';
 
@@ -27,4 +28,28 @@ export async function escolherArquivoParaAbrir(): Promise<string | null> {
 export async function escolherOndeSalvar(sugestao: string): Promise<string | null> {
   const caminho = await save({ title: 'Salvar mapa', defaultPath: sugestao, filters: FILTROS });
   return caminho ? comBarras(caminho) : null;
+}
+
+/** Fora do app (no navegador, durante o desenvolvimento) não há janela do Tauri. */
+const janela = () => (isTauri() ? getCurrentWindow() : null);
+
+export async function definirTituloJanela(titulo: string): Promise<void> {
+  await janela()?.setTitle(titulo);
+}
+
+/**
+ * Chama `antes` quando o usuário pede para fechar a janela; se ela devolver `false`, a janela
+ * continua aberta. Devolve a função que desliga o aviso.
+ */
+export async function aoPedirFechar(antes: () => boolean): Promise<() => void> {
+  const atual = janela();
+  if (!atual) return () => {};
+  return atual.onCloseRequested((evento) => {
+    if (!antes()) evento.preventDefault();
+  });
+}
+
+/** Fecha sem perguntar de novo (depois de salvar ou descartar). */
+export async function fecharJanelaDeVez(): Promise<void> {
+  await janela()?.destroy();
 }

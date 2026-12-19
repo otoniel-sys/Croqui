@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import type { Mapa } from '../model/esquema';
 import { duplicar, enviarParaTras, excluir, trazerParaFrente } from '../model/operacoes';
-import { escolherEAbrir, salvar, salvarComo } from '../projeto/acoes';
+import { escolherEAbrir, protegerAlteracoes, salvar, salvarComo } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
@@ -42,7 +42,7 @@ export const COMANDOS = {
     rotulo: 'Novo mapa',
     atalho: 'Ctrl+N',
     icone: FilePlus2,
-    executar: () => useUiStore.getState().abrirNovoMapa(),
+    executar: () => protegerAlteracoes(() => useUiStore.getState().abrirNovoMapa()),
   },
   abrir: {
     rotulo: 'Abrir mapa',

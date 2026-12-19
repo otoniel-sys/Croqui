@@ -3,8 +3,14 @@ import { LARGURA_PADRAO, limitarLargura } from './paineis';
 
 export type Lado = 'esquerdo' | 'direito';
 type EstadoPainel = { aberto: boolean; largura: number };
-/** `imagem`: caminho de um mapa da biblioteca que já entra como fundo. */
-export type Dialogo = { tipo: 'novoMapa'; imagem: string | null };
+/**
+ * Janela aberta por cima do editor.
+ * - `novoMapa`: `imagem` é o caminho de um mapa da biblioteca que já entra como fundo.
+ * - `alteracoesNaoSalvas`: `continuar` é o que o usuário pediu (abrir, criar, fechar).
+ */
+export type Dialogo =
+  | { tipo: 'novoMapa'; imagem: string | null }
+  | { tipo: 'alteracoesNaoSalvas'; continuar: () => void };
 
 type UiStore = {
   paineis: Record<Lado, EstadoPainel>;
@@ -13,6 +19,7 @@ type UiStore = {
   alternarPainel: (lado: Lado) => void;
   redimensionarPainel: (lado: Lado, largura: number) => void;
   abrirNovoMapa: (imagem?: string) => void;
+  abrirAlteracoesNaoSalvas: (continuar: () => void) => void;
   fecharDialogo: () => void;
 };
 
@@ -29,6 +36,7 @@ export const useUiStore = create<UiStore>()((set) => {
     },
     dialogo: null,
     abrirNovoMapa: (imagem) => set({ dialogo: { tipo: 'novoMapa', imagem: imagem ?? null } }),
+    abrirAlteracoesNaoSalvas: (continuar) => set({ dialogo: { tipo: 'alteracoesNaoSalvas', continuar } }),
     fecharDialogo: () => set({ dialogo: null }),
     alternarPainel: (lado) => atualizar(lado, (painel) => ({ aberto: !painel.aberto })),
     redimensionarPainel: (lado, largura) =>
