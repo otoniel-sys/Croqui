@@ -4,6 +4,7 @@
 use crate::biblioteca::{com_barras, fnv1a};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,9 @@ const EXTENSAO_MAPA: &str = ".mapa.json";
 pub struct Salvo {
     /// Imagens que não existem mais no disco (caminho como estava no mapa).
     pub faltando: Vec<String>,
+    /// Para cada imagem gravada: caminho no mapa → cópia na pasta do mapa (completo, com `/`).
+    /// A interface devolve isto no salvamento seguinte, para achar a cópia se a origem sumir.
+    pub copias: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -57,6 +61,9 @@ fn copiar_imagem(origem: &Path, pasta: &Path) -> std::io::Result<String> {
     let bytes = fs::read(origem)?;
     let hash = format!("{:016x}", fnv1a(&bytes));
     let base = origem.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    // Uma cópia já tem o hash no nome (`barril-3f2a9c1d`): Salvar como não repete.
+    let sufixo = format!("-{}", &hash[..8]);
+    let base = base.strip_suffix(&sufixo).unwrap_or(&base).to_owned();
     let nome = match origem.extension() {
         Some(ext) => format!("{base}-{}.{}", &hash[..8], ext.to_string_lossy().to_lowercase()),
         None => format!("{base}-{}", &hash[..8]),
@@ -70,29 +77,42 @@ fn copiar_imagem(origem: &Path, pasta: &Path) -> std::io::Result<String> {
 }
 
 /// Copia as imagens para `Nome_arquivos/`, troca os caminhos por relativos e grava o mapa.
-/// Imagem que não existe mais é gravada como `Nome_arquivos/<nome>` e volta em `faltando`.
+/// Se a origem sumiu, usa a cópia de um salvamento anterior (`copias`). Sem origem nem cópia,
+/// a imagem é gravada como `Nome_arquivos/<nome>` e volta em `faltando`.
 /// Salvar não apaga imagens antigas da pasta.
-pub fn salvar_projeto_em(caminho: &Path, mut mapa: Value) -> Result<Salvo, String> {
+pub fn salvar_projeto_em(
+    caminho: &Path,
+    mut mapa: Value,
+    copias: &HashMap<String, String>,
+) -> Result<Salvo, String> {
     let erro = |e: std::io::Error| format!("Não foi possível salvar o mapa: {e}");
     let pasta_arquivos = pasta_de_arquivos(caminho);
     let prefixo = nome_do_arquivo(&pasta_arquivos);
     let mut faltando = Vec::new();
+    let mut novas_copias = HashMap::new();
 
     if let Some(imagens) = mapa.get_mut("imagens").and_then(Value::as_object_mut) {
         for imagem in imagens.values_mut() {
             let Some(arquivo) = imagem.get("arquivo").and_then(Value::as_str) else { continue };
             let origem = PathBuf::from(arquivo);
-            let ja_na_pasta = origem.parent() == Some(pasta_arquivos.as_path());
-            let nome = if !origem.is_file() {
-                faltando.push(arquivo.to_owned());
-                nome_do_arquivo(&origem)
-            } else if ja_na_pasta {
-                nome_do_arquivo(&origem)
+            let fonte = if origem.is_file() {
+                Some(origem.clone())
             } else {
-                copiar_imagem(&origem, &pasta_arquivos).map_err(|e| {
-                    format!("Não foi possível copiar a imagem {}: {e}", com_barras(&origem))
-                })?
+                copias.get(arquivo).map(PathBuf::from).filter(|copia| copia.is_file())
             };
+            let nome = match &fonte {
+                None => {
+                    faltando.push(arquivo.to_owned());
+                    nome_do_arquivo(&origem)
+                }
+                Some(fonte) if fonte.parent() == Some(pasta_arquivos.as_path()) => nome_do_arquivo(fonte),
+                Some(fonte) => copiar_imagem(fonte, &pasta_arquivos).map_err(|e| {
+                    format!("Não foi possível copiar a imagem {}: {e}", com_barras(fonte))
+                })?,
+            };
+            if fonte.is_some() {
+                novas_copias.insert(arquivo.to_owned(), com_barras(&pasta_arquivos.join(&nome)));
+            }
             imagem["arquivo"] = Value::String(format!("{prefixo}/{nome}"));
         }
     }
@@ -102,7 +122,7 @@ pub fn salvar_projeto_em(caminho: &Path, mut mapa: Value) -> Result<Salvo, Strin
     }
     let texto = serde_json::to_string_pretty(&mapa).map_err(|e| e.to_string())?;
     gravar_com_seguranca(caminho, texto.as_bytes()).map_err(erro)?;
-    Ok(Salvo { faltando })
+    Ok(Salvo { faltando, copias: novas_copias })
 }
 
 /// Caminho relativo que não sai da pasta do mapa: sem disco, sem barra no começo e sem `..`.
@@ -165,6 +185,7 @@ mod testes {
     use image::RgbaImage;
     use serde_json::{Value, json};
     use std::fs;
+    use std::collections::HashMap;
     use std::path::Path;
 
     fn criar_png(caminho: &Path, cor: u8) {
@@ -204,7 +225,7 @@ mod testes {
         let caminho = raiz.path().join("mapas").join("Mansao.mapa.json");
         fs::create_dir_all(caminho.parent().unwrap()).unwrap();
 
-        let salvo = salvar_projeto_em(&caminho, mapa_com(&barras(&origem))).unwrap();
+        let salvo = salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
 
         assert!(salvo.faltando.is_empty());
         let gravado: Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
@@ -224,8 +245,8 @@ mod testes {
         criar_png(&origem, 10);
         let caminho = raiz.path().join("Mansao.mapa.json");
 
-        salvar_projeto_em(&caminho, mapa_com(&barras(&origem))).unwrap();
-        salvar_projeto_em(&caminho, mapa_com(&barras(&origem))).unwrap();
+        salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
+        salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
 
         assert_eq!(fs::read_dir(raiz.path().join("Mansao_arquivos")).unwrap().count(), 1);
     }
@@ -237,7 +258,7 @@ mod testes {
         criar_png(&ja_copiada, 20);
         let caminho = raiz.path().join("Mansao.mapa.json");
 
-        salvar_projeto_em(&caminho, mapa_com(&barras(&ja_copiada))).unwrap();
+        salvar_projeto_em(&caminho, mapa_com(&barras(&ja_copiada)), &HashMap::new()).unwrap();
 
         let gravado: Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
         assert_eq!(arquivo_da_imagem(&gravado), "Mansao_arquivos/mesa-00000000.png");
@@ -251,7 +272,7 @@ mod testes {
         criar_png(&origem, 10);
         let caminho = raiz.path().join("Mansao.mapa.json");
 
-        salvar_projeto_em(&caminho, mapa_com(&barras(&origem))).unwrap();
+        salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
 
         let tem_tmp = |pasta: &Path| {
             fs::read_dir(pasta).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
@@ -266,7 +287,7 @@ mod testes {
         let sumida = barras(&raiz.path().join("sumiu.png"));
         let caminho = raiz.path().join("Mansao.mapa.json");
 
-        let salvo = salvar_projeto_em(&caminho, mapa_com(&sumida)).unwrap();
+        let salvo = salvar_projeto_em(&caminho, mapa_com(&sumida), &HashMap::new()).unwrap();
 
         assert_eq!(salvo.faltando, vec![sumida]);
         let gravado: Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
@@ -281,7 +302,7 @@ mod testes {
         let pasta_a = raiz.path().join("a");
         fs::create_dir_all(&pasta_a).unwrap();
         let mapa = mapa_com(&barras(&origem));
-        salvar_projeto_em(&pasta_a.join("Mansao.mapa.json"), mapa.clone()).unwrap();
+        salvar_projeto_em(&pasta_a.join("Mansao.mapa.json"), mapa.clone(), &HashMap::new()).unwrap();
 
         let pasta_b = raiz.path().join("b");
         fs::rename(&pasta_a, &pasta_b).unwrap();
@@ -295,6 +316,62 @@ mod testes {
         let mut esperado = mapa;
         esperado["imagens"]["i1"]["arquivo"] = json!(arquivo);
         assert_eq!(lido.mapa, esperado);
+    }
+
+    #[test]
+    fn salvar_de_novo_sem_a_origem_usa_a_copia_ja_feita() {
+        let raiz = tempfile::tempdir().unwrap();
+        let origem = raiz.path().join("patreon").join("zumbi.png");
+        criar_png(&origem, 30);
+        let caminho = raiz.path().join("Mansao.mapa.json");
+        let primeiro = salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
+        let copia = primeiro.copias.get(&barras(&origem)).cloned().expect("a cópia volta em copias");
+        assert!(Path::new(&copia).is_file());
+
+        fs::remove_dir_all(raiz.path().join("patreon")).unwrap();
+        let segundo = salvar_projeto_em(&caminho, mapa_com(&barras(&origem)), &primeiro.copias).unwrap();
+
+        assert!(segundo.faltando.is_empty());
+        let gravado: Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
+        let nome_copia = Path::new(&copia).file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(arquivo_da_imagem(&gravado), format!("Mansao_arquivos/{nome_copia}"));
+    }
+
+    #[test]
+    fn salvar_como_nao_repete_o_hash_no_nome() {
+        let raiz = tempfile::tempdir().unwrap();
+        let origem = raiz.path().join("barril.png");
+        criar_png(&origem, 10);
+        let velho = raiz.path().join("Velho.mapa.json");
+        let salvo = salvar_projeto_em(&velho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
+        let copia = salvo.copias.get(&barras(&origem)).cloned().unwrap();
+
+        let novo = raiz.path().join("Novo.mapa.json");
+        salvar_projeto_em(&novo, mapa_com(&copia), &HashMap::new()).unwrap();
+
+        let gravado: Value = serde_json::from_str(&fs::read_to_string(&novo).unwrap()).unwrap();
+        let nome_copia = Path::new(&copia).file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(arquivo_da_imagem(&gravado), format!("Novo_arquivos/{nome_copia}"));
+    }
+
+    #[test]
+    fn salvar_como_sem_a_origem_copia_a_copia_para_a_pasta_nova() {
+        let raiz = tempfile::tempdir().unwrap();
+        let origem = raiz.path().join("patreon").join("zumbi.png");
+        criar_png(&origem, 30);
+        let velho = raiz.path().join("Velho.mapa.json");
+        let salvo = salvar_projeto_em(&velho, mapa_com(&barras(&origem)), &HashMap::new()).unwrap();
+        fs::remove_dir_all(raiz.path().join("patreon")).unwrap();
+
+        let novo = raiz.path().join("outra").join("Novo.mapa.json");
+        let resultado = salvar_projeto_em(&novo, mapa_com(&barras(&origem)), &salvo.copias).unwrap();
+
+        assert!(resultado.faltando.is_empty());
+        let gravado: Value = serde_json::from_str(&fs::read_to_string(&novo).unwrap()).unwrap();
+        let relativo = arquivo_da_imagem(&gravado).to_owned();
+        assert!(relativo.starts_with("Novo_arquivos/zumbi-"), "{relativo}");
+        assert!(novo.parent().unwrap().join(&relativo).is_file());
+        assert_eq!(resultado.copias.get(&barras(&origem)), Some(&barras(&novo.parent().unwrap().join(&relativo))));
     }
 
     #[test]

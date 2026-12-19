@@ -47,7 +47,7 @@ beforeEach(() => {
   useUiStore.setState({ dialogo: null });
   useBibliotecaStore.setState({ mapas: [] });
   useMapaStore.getState().abrirMapa(mapaDeExemplo());
-  plataforma.salvarProjeto.mockResolvedValue({ faltando: [] });
+  plataforma.salvarProjeto.mockResolvedValue({ faltando: [], copias: {} });
 });
 
 describe('salvar', () => {
@@ -59,7 +59,7 @@ describe('salvar', () => {
     expect(await salvar()).toBe(true);
 
     expect(plataforma.escolherOndeSalvar).toHaveBeenCalledWith('Mansão.mapa.json');
-    expect(plataforma.salvarProjeto).toHaveBeenCalledWith('C:/m/Mansao.mapa.json', mapa);
+    expect(plataforma.salvarProjeto).toHaveBeenCalledWith('C:/m/Mansao.mapa.json', mapa, expect.any(Object));
     expect(useMapaStore.getState().arquivo).toBe('C:/m/Mansao.mapa.json');
     expect(pendente()).toBe(false);
     expect(avisos()).toEqual([expect.objectContaining({ tipo: 'sucesso', texto: 'Mapa salvo em Mansao.mapa.json' })]);
@@ -69,7 +69,7 @@ describe('salvar', () => {
     useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Casa.mapa.json');
     expect(await salvar()).toBe(true);
     expect(plataforma.escolherOndeSalvar).not.toHaveBeenCalled();
-    expect(plataforma.salvarProjeto).toHaveBeenCalledWith('C:/m/Casa.mapa.json', presente());
+    expect(plataforma.salvarProjeto).toHaveBeenCalledWith('C:/m/Casa.mapa.json', presente(), expect.any(Object));
   });
 
   it('cancelar a janela não grava nada', async () => {
@@ -80,12 +80,12 @@ describe('salvar', () => {
 
   it('um segundo salvar enquanto o primeiro roda é ignorado', async () => {
     useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Casa.mapa.json');
-    const gravacao = adiada<{ faltando: string[] }>();
+    const gravacao = adiada<{ faltando: string[]; copias: Record<string, string> }>();
     plataforma.salvarProjeto.mockReturnValue(gravacao.promessa);
 
     const primeiro = salvar();
     expect(await salvar()).toBe(false);
-    gravacao.resolver({ faltando: [] });
+    gravacao.resolver({ faltando: [], copias: {} });
 
     expect(await primeiro).toBe(true);
     expect(plataforma.salvarProjeto).toHaveBeenCalledTimes(1);
@@ -93,12 +93,12 @@ describe('salvar', () => {
 
   it('mudança feita durante o salvamento continua pendente', async () => {
     useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Casa.mapa.json');
-    const gravacao = adiada<{ faltando: string[] }>();
+    const gravacao = adiada<{ faltando: string[]; copias: Record<string, string> }>();
     plataforma.salvarProjeto.mockReturnValue(gravacao.promessa);
 
     const salvando = salvar();
     mexer();
-    gravacao.resolver({ faltando: [] });
+    gravacao.resolver({ faltando: [], copias: {} });
     await salvando;
 
     expect(pendente()).toBe(true);
@@ -117,9 +117,18 @@ describe('salvar', () => {
     ]);
   });
 
+  it('o salvamento seguinte manda as cópias feitas no anterior', async () => {
+    useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Casa.mapa.json');
+    const copias = { 'C:/patreon/zumbi.png': 'C:/m/Casa_arquivos/zumbi-3f2a9c1d.png' };
+    plataforma.salvarProjeto.mockResolvedValueOnce({ faltando: [], copias });
+    await salvar();
+    await salvar();
+    expect(plataforma.salvarProjeto).toHaveBeenLastCalledWith('C:/m/Casa.mapa.json', presente(), copias);
+  });
+
   it('imagens faltando ao salvar dão um aviso a mais', async () => {
     useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Casa.mapa.json');
-    plataforma.salvarProjeto.mockResolvedValue({ faltando: ['C:/x/barril.png'] });
+    plataforma.salvarProjeto.mockResolvedValue({ faltando: ['C:/x/barril.png'], copias: {} });
     await salvar();
     expect(avisos().map((a) => a.texto)).toContain('1 imagem não foi encontrada: barril.png');
   });

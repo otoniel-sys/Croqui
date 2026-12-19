@@ -2,6 +2,7 @@ mod biblioteca;
 mod projeto;
 
 use biblioteca::{Config, ConfigLida, ImagemDaPasta};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
@@ -60,8 +61,12 @@ async fn salvar_config(app: AppHandle, config: Config) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn salvar_projeto(caminho: String, mapa: serde_json::Value) -> Result<projeto::Salvo, String> {
-    em_segundo_plano(move || projeto::salvar_projeto_em(Path::new(&caminho), mapa)).await
+async fn salvar_projeto(
+    caminho: String,
+    mapa: serde_json::Value,
+    copias: HashMap<String, String>,
+) -> Result<projeto::Salvo, String> {
+    em_segundo_plano(move || projeto::salvar_projeto_em(Path::new(&caminho), mapa, &copias)).await
 }
 
 #[tauri::command]

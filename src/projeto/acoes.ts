@@ -1,7 +1,13 @@
 /** Salvar, salvar como, abrir e proteger alterações. Comandos, biblioteca e janela usam estas funções. */
 import { esquecerAvisadas, marcarAvisadas } from '../editor/imagensAvisadas';
 import { validarMapa } from '../model/esquema';
-import { escolherArquivoParaAbrir, escolherOndeSalvar, lerProjeto, salvarProjeto } from '../platform/projeto';
+import {
+  escolherArquivoParaAbrir,
+  escolherOndeSalvar,
+  lerProjeto,
+  salvarProjeto,
+  type Copias,
+} from '../platform/projeto';
 import { mensagemDe, useAvisoStore } from '../store/avisoStore';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { temAlteracoes, useMapaStore } from '../store/mapaStore';
@@ -20,6 +26,11 @@ const SEM_JANELA = 'Não foi possível abrir a janela de arquivos. Ela só funci
 
 /** Um salvamento por vez: dois juntos gravariam o mesmo arquivo temporário. */
 let salvando = false;
+/**
+ * Cópias feitas nos salvamentos desta sessão. O mapa na memória continua apontando para a origem
+ * (pasta da biblioteca); se ela sumir, o próximo salvamento usa a cópia em vez de perder a imagem.
+ */
+let copias: Copias = {};
 
 async function salvarEm(caminho: string): Promise<boolean> {
   // O mapa lido aqui é o que vai para o disco: mudanças feitas enquanto grava continuam pendentes.
@@ -27,7 +38,9 @@ async function salvarEm(caminho: string): Promise<boolean> {
   if (!mapa || salvando) return false;
   salvando = true;
   try {
-    const { faltando } = await salvarProjeto(caminho, mapa);
+    const resultado = await salvarProjeto(caminho, mapa, copias);
+    const { faltando } = resultado;
+    copias = { ...copias, ...resultado.copias };
     useMapaStore.getState().marcarSalvo(caminho, mapa);
     useBibliotecaStore.getState().registrarMapa(caminho, mapa.nome);
     avisar('sucesso', `Mapa salvo em ${nomeComExtensao(caminho)}`);

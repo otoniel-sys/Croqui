@@ -8,9 +8,19 @@ const FILTROS = [{ name: 'Mapa do Croqui', extensions: ['json'] }];
 
 const comBarras = (caminho: string) => caminho.replaceAll('\\', '/');
 
-/** Copia as imagens para a pasta do mapa e grava. `faltando`: imagens que não existem mais. */
-export function salvarProjeto(caminho: string, mapa: Mapa): Promise<{ faltando: string[] }> {
-  return invoke<{ faltando: string[] }>('salvar_projeto', { caminho, mapa });
+/** Caminho no mapa → cópia na pasta do mapa. */
+export type Copias = Record<string, string>;
+
+/**
+ * Copia as imagens para a pasta do mapa e grava. `copias` (do salvamento anterior) acha a cópia de
+ * uma imagem cuja origem sumiu. Devolve as imagens que não existem mais e as cópias desta vez.
+ */
+export function salvarProjeto(
+  caminho: string,
+  mapa: Mapa,
+  copias: Copias,
+): Promise<{ faltando: string[]; copias: Copias }> {
+  return invoke<{ faltando: string[]; copias: Copias }>('salvar_projeto', { caminho, mapa, copias });
 }
 
 /** Lê o mapa com os caminhos das imagens completos. O mapa ainda precisa ser validado. */
