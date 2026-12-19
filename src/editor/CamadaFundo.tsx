@@ -4,6 +4,7 @@ import { nomeDoArquivo } from '../model/criar';
 import type { Mapa } from '../model/esquema';
 import { useAvisoStore } from '../store/avisoStore';
 import { corDoTema } from './corDoTema';
+import { jaAvisada, marcarAvisadas } from './imagensAvisadas';
 import { useImagem } from './useImagem';
 
 type Props = { mapa: Mapa };
@@ -39,7 +40,8 @@ function FundoComImagem({ caminho, largura, altura, ladoTextura }: PropsImagem) 
   const avisar = useAvisoStore((estado) => estado.avisar);
 
   useEffect(() => {
-    if (carga.estado === 'erro') {
+    if (carga.estado === 'erro' && !jaAvisada(caminho)) {
+      marcarAvisadas([caminho]);
       avisar('erro', `Não foi possível abrir a imagem do fundo "${nomeDoArquivo(caminho)}".`);
     }
   }, [carga.estado, caminho, avisar]);

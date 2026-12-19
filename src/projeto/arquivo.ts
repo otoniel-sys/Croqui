@@ -11,8 +11,8 @@ export function garantirExtensao(caminho: string): string {
   return `${caminho}${EXTENSAO_MAPA}`;
 }
 
-/** Nome do arquivo sem a pasta. */
-function nomeComExtensao(caminho: string): string {
+/** Nome do arquivo sem a pasta: `C:/m/Mansao.mapa.json` → `Mansao.mapa.json`. */
+export function nomeComExtensao(caminho: string): string {
   return caminho.split(/[\\/]/).pop() ?? caminho;
 }
 

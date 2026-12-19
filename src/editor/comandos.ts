@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { Mapa } from '../model/esquema';
 import { duplicar, enviarParaTras, excluir, trazerParaFrente } from '../model/operacoes';
+import { escolherEAbrir, salvar, salvarComo } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
@@ -43,7 +44,12 @@ export const COMANDOS = {
     icone: FilePlus2,
     executar: () => useUiStore.getState().abrirNovoMapa(),
   },
-  abrir: { rotulo: 'Abrir mapa', atalho: 'Ctrl+O', icone: FolderOpen },
+  abrir: {
+    rotulo: 'Abrir mapa',
+    atalho: 'Ctrl+O',
+    icone: FolderOpen,
+    executar: () => void escolherEAbrir(),
+  },
   importarPasta: {
     rotulo: 'Importar pasta na biblioteca',
     atalho: 'Ctrl+I',
@@ -54,8 +60,13 @@ export const COMANDOS = {
       void biblioteca.importarPasta(biblioteca.filtro.categoria);
     },
   },
-  salvar: { rotulo: 'Salvar', atalho: 'Ctrl+S', icone: Save },
-  salvarComo: { rotulo: 'Salvar como', atalho: 'Ctrl+Shift+S', icone: SaveAll },
+  salvar: { rotulo: 'Salvar', atalho: 'Ctrl+S', icone: Save, executar: () => void salvar() },
+  salvarComo: {
+    rotulo: 'Salvar como',
+    atalho: 'Ctrl+Shift+S',
+    icone: SaveAll,
+    executar: () => void salvarComo(),
+  },
   desfazer: {
     rotulo: 'Desfazer',
     atalho: 'Ctrl+Z',

@@ -17,6 +17,7 @@ import {
   selecionaveis,
   type Caixa,
 } from './objetos';
+import { jaAvisada, marcarAvisadas } from './imagensAvisadas';
 import { useImagem } from './useImagem';
 
 const ANGULOS_RETOS = [0, 90, 180, 270];
@@ -51,7 +52,6 @@ export function CamadaObjetos({ mapa, espaco }: Props) {
   const transformador = useRef<Konva.Transformer>(null);
   const arraste = useRef<Arraste | null>(null);
   const transformacaoCancelada = useRef(false);
-  const arquivosAvisados = useRef(new Set<string>());
   const px = mapa.grid.pxPorQuadrado;
 
   const livres = useMemo(() => selecionaveis(mapa), [mapa]);
@@ -198,8 +198,8 @@ export function CamadaObjetos({ mapa, espaco }: Props) {
         console.error('Objeto aponta para uma imagem que não existe no mapa', objetoId);
         return;
       }
-      if (arquivosAvisados.current.has(arquivo)) return;
-      arquivosAvisados.current.add(arquivo);
+      if (jaAvisada(arquivo)) return;
+      marcarAvisadas([arquivo]);
       avisar('erro', `Não foi possível abrir a imagem "${nomeDoArquivo(arquivo)}". O arquivo pode ter sido movido ou apagado.`);
     },
     [avisar],

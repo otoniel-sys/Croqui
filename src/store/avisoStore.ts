@@ -16,3 +16,9 @@ export const useAvisoStore = create<AvisoStore>()((set) => ({
     set(({ avisos }) => ({ avisos: [...avisos, { id: proximoId++, tipo, texto }] })),
   fechar: (id) => set(({ avisos }) => ({ avisos: avisos.filter((aviso) => aviso.id !== id) })),
 }));
+
+/** O Rust devolve o erro como texto; o resto chega como `Error`. */
+export function mensagemDe(erro: unknown): string {
+  if (typeof erro === 'string') return erro;
+  return erro instanceof Error ? erro.message : 'Erro desconhecido.';
+}

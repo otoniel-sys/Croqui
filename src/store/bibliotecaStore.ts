@@ -10,7 +10,7 @@ import {
   type PastaBiblioteca,
 } from '../platform/biblioteca';
 import { criarFila } from '../biblioteca/fila';
-import { useAvisoStore } from './avisoStore';
+import { mensagemDe, useAvisoStore } from './avisoStore';
 
 export type EstadoPasta =
   | { estado: 'carregando' }
@@ -32,12 +32,6 @@ type BibliotecaStore = {
   alternarFavorito: (caminho: string) => void;
   definirFiltro: (mudanca: Partial<Filtro>) => void;
 };
-
-/** O Rust devolve o erro como texto; o resto chega como `Error`. */
-function mensagemDe(erro: unknown): string {
-  if (typeof erro === 'string') return erro;
-  return erro instanceof Error ? erro.message : 'Erro desconhecido.';
-}
 
 const avisarErro = (texto: string) => useAvisoStore.getState().avisar('erro', texto);
 
