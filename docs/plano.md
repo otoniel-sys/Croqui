@@ -10,8 +10,16 @@
 
 **Próximo passo, ao voltar:**
 1. **Etapa 6 concluída.** Testada no app pelo usuário em 2026-12-19 (9 de 9 itens passaram) e juntada no `main`.
-2. **Etapa 7 (Conectar a IA e ler o banco):** plano escrito em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, esperando a aprovação do usuário.
-3. **Banco de imagens em organização (2026-12-19):** o usuário juntou o pack ARSENAL PARANORMAL e outras fontes (compradas ou de uso livre) em duas pastas na raiz do projeto, `mapas/` e `tokens/` (ignoradas no Git). Estou avaliando tudo e reorganizando em pastas com nomes claros, com uma pasta `descartes/` para o usuário decidir o que apagar. A Etapa 7 depende dessa organização (o plano agrupa os locais pela pasta), então ela vem antes.
+2. **Banco de imagens organizado (2026-12-19).** O pack ARSENAL PARANORMAL e as outras fontes (compradas ou de uso livre) foram avaliados um a um (4.779 arquivos) e reorganizados em três pastas na raiz do projeto, todas ignoradas no Git, cada uma com um `LEIA-ME.md`:
+   - `mapas/battlemaps/<Local>/`: 47 locais, um por pasta, com as variações juntas (203 imagens);
+   - `mapas/props/<Categoria>/`: 1.367 props em 34 categorias;
+   - `mapas/texturas/`: 115 pisos e paredes;
+   - `tokens/prontos/`: 430 tokens;
+   - `tokens/kit-de-criacao/`: 2.297 partes para montar tokens (Em pé, Caído, Rostos), ainda sem uso;
+   - `descartes/`: 379 arquivos em 5 grupos (repetidos, com grade repetida, metades do Roll20, fora do Croqui, sem utilidade), **esperando o usuário decidir o que apagar**.
+
+   Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
+3. **Etapa 7 (Conectar a IA e ler o banco):** plano escrito em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, esperando a aprovação do usuário. **Antes de executar, revisar as tarefas 1 e 2:** elas agrupam os locais pela estrutura antiga do pack (Com/Sem Grid, ROLL 20). Agora cada local é uma pasta de `mapas/battlemaps/`, e as versões com grade e as metades do Roll20 saíram do banco. Por isso o agrupamento fica mais simples: local = pasta, e a grade vem do nome da pasta quando existe.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -30,7 +38,7 @@
 - cada Ctrl+S relê e recalcula o hash de todas as imagens de origem (lento com battlemaps grandes);
 - miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
 
-**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem, nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git), em organização.
+**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem e estão organizados nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git). Para testar, importe `mapas/battlemaps` como Mapas, `mapas/props` como Props e `tokens/prontos` como Tokens.
 
 ### Roteiro
 
