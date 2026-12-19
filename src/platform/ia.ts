@@ -31,3 +31,34 @@ export function apagarChave(provedor: Provedor): Promise<void> {
 export function chavesGuardadas(): Promise<Provedor[]> {
   return invoke<Provedor[]>('chaves_guardadas');
 }
+
+/** Pedido neutro: o Rust põe a chave, prepara a imagem e chama o provedor. */
+export type PedidoIa = {
+  provedor: Provedor;
+  modelo: string;
+  instrucoes: string;
+  texto: string;
+  imagem: { caminho: string; colunas: number; linhas: number } | null;
+  esquema: unknown;
+};
+
+/** O Rust rejeita com um `ErroIa`; qualquer outra rejeição vira `ErroIa` do tipo `outro`. */
+async function comErroIa<T>(chamada: Promise<T>): Promise<T> {
+  try {
+    return await chamada;
+  } catch (erro) {
+    if (eErroIa(erro)) throw erro;
+    const mensagem = typeof erro === 'string' ? erro : erro instanceof Error ? erro.message : 'Erro desconhecido.';
+    throw { tipo: 'outro', mensagem } satisfies ErroIa;
+  }
+}
+
+/** Modelos que a chave guardada pode usar. */
+export function testarIa(provedor: Provedor): Promise<string[]> {
+  return comErroIa(invoke<string[]>('testar_ia', { provedor }));
+}
+
+/** Texto da resposta do provedor (o JSON pedido no esquema). */
+export function pedirIa(pedido: PedidoIa): Promise<string> {
+  return comErroIa(invoke<string>('pedir_ia', { pedido }));
+}

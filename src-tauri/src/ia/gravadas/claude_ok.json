@@ -1,0 +1,13 @@
+{
+  "id": "msg_01AbCdEf",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    { "type": "thinking", "thinking": "", "signature": "EqQBCgIYAhIM1gbcDa9GJwZA" },
+    { "type": "text", "text": "{\"descricao\":\"Uma igreja pequena.\",\"etiquetas\":[\"igreja\"],\"comodos\":[],\"ocupacao\":[\"..\"],\"passagens\":[]}" }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 2048, "output_tokens": 512 }
+}

@@ -122,7 +122,9 @@ pub fn run() {
             existe_arquivo,
             guardar_chave,
             apagar_chave,
-            chaves_guardadas
+            chaves_guardadas,
+            ia::testar_ia,
+            ia::pedir_ia
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Croqui");
