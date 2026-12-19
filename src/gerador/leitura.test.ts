@@ -101,7 +101,14 @@ describe('lerRespostaLeitura', () => {
   it('três linhas a menos vira erro', () => {
     const grande = agruparLocais([item(`${B}/Salão 4x6/Salao.jpg`, 560, 840)])[0]!;
     const r = lerRespostaLeitura(resposta({ ocupacao: ['....', '....', '....'] }), grande, EXTRAS);
-    expect(r).toEqual({ erro: 'A ocupação veio com 3 linhas de até 4 caracteres; o mapa tem 6 × 4.' });
+    expect(r).toEqual({ erro: 'A ocupação veio com 3 linhas de 4 caracteres; o mapa tem 6 × 4.' });
+  });
+
+  it('uma linha muito curta vira erro, mesmo com as outras certas', () => {
+    const largo = agruparLocais([item(`${B}/Galpão 14x3/Galpao.jpg`, 1960, 420)])[0]!;
+    const ocupacao = ['..............', '....', '..............'];
+    const r = lerRespostaLeitura(resposta({ ocupacao }), largo, EXTRAS);
+    expect(r).toEqual({ erro: 'A ocupação veio com 3 linhas de 4 a 14 caracteres; o mapa tem 3 × 14.' });
   });
 
   it('caractere estranho vira parede e avisa', () => {

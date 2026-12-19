@@ -177,3 +177,22 @@ describe('ler o banco depois de importar', () => {
     expect(await importar('tokens', 'claude')).toBeNull();
   });
 });
+
+describe('ler o banco depois de importar, com outra janela aberta', () => {
+  it('não troca uma janela que o usuário abriu enquanto a pasta carregava', async () => {
+    plataforma.lerConfig.mockResolvedValue({
+      config: { versao: 1, pastas: [], favoritos: [], mapas: [], ia: { provedor: 'claude', modelos: {} } },
+      aviso: null,
+    });
+    plataforma.escolherPasta.mockResolvedValue('C:/Mapas');
+    const store = await novoStore();
+    const { useUiStore } = await import('./uiStore');
+    plataforma.listarImagens.mockImplementation(async () => {
+      useUiStore.getState().abrirNovoMapa();
+      return [{ caminho: 'C:/Mapas/Igreja 13x26/igreja.jpg', larguraPx: 1820, alturaPx: 3640 }];
+    });
+    await store.getState().iniciar();
+    await store.getState().importarPasta('mapas');
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'novoMapa', imagem: null });
+  });
+});

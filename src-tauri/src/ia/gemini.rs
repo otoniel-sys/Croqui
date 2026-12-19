@@ -37,6 +37,19 @@ pub fn montar(pedido: &PedidoIa, chave: &str, imagem_b64: Option<&str>) -> Requi
     }
 }
 
+/// O Gemini responde a uma chave inválida com 400 (`API_KEY_INVALID`), não com 401: sem isto, a
+/// leitura do banco seguiria errando em todos os locais em vez de parar no primeiro.
+fn erro_http(status: u16, corpo: &str) -> ErroIa {
+    let chave_invalida = status == 400
+        && serde_json::from_str::<Value>(corpo).is_ok_and(|valor| {
+            valor["error"]["details"]
+                .as_array()
+                .is_some_and(|detalhes| detalhes.iter().any(|d| d["reason"] == "API_KEY_INVALID"))
+        });
+    let status = if chave_invalida { 401 } else { status };
+    erro_por_status(Provedor::Gemini, status, &mensagem_do_provedor(corpo))
+}
+
 fn resposta_invalida() -> ErroIa {
     ErroIa::novo(TipoErroIa::Resposta, "O Gemini devolveu uma resposta que o Croqui não entendeu.")
 }
@@ -48,7 +61,7 @@ fn recusa() -> ErroIa {
 /// Soma os `text` do primeiro candidato, sem as partes de raciocínio (`thought: true`).
 pub fn ler(status: u16, corpo: &str) -> Result<String, ErroIa> {
     if status != 200 {
-        return Err(erro_por_status(Provedor::Gemini, status, &mensagem_do_provedor(corpo)));
+        return Err(erro_http(status, corpo));
     }
     let valor: Value = serde_json::from_str(corpo).map_err(|_| resposta_invalida())?;
     if valor["promptFeedback"]["blockReason"].is_string() {
@@ -81,7 +94,7 @@ pub fn requisicao_modelos(chave: &str) -> Requisicao {
 /// Só os `gemini-…` que geram texto, sem o prefixo `models/`.
 pub fn ler_modelos(status: u16, corpo: &str) -> Result<Vec<String>, ErroIa> {
     if status != 200 {
-        return Err(erro_por_status(Provedor::Gemini, status, &mensagem_do_provedor(corpo)));
+        return Err(erro_http(status, corpo));
     }
     let valor: Value = serde_json::from_str(corpo).map_err(|_| resposta_invalida())?;
     let modelos = valor["models"].as_array().ok_or_else(resposta_invalida)?;
@@ -166,6 +179,15 @@ mod tests {
     fn ler_401_vira_erro_de_chave() {
         let corpo = r#"{"error":{"code":403,"message":"API key not valid.","status":"PERMISSION_DENIED"}}"#;
         assert_eq!(ler(403, corpo).unwrap_err().tipo, TipoErroIa::Chave);
+    }
+
+    #[test]
+    fn chave_invalida_vem_como_400_e_vira_erro_de_chave() {
+        let corpo = include_str!("gravadas/gemini_400_chave.json");
+        assert_eq!(ler(400, corpo).unwrap_err().tipo, TipoErroIa::Chave);
+        assert_eq!(ler_modelos(400, corpo).unwrap_err().tipo, TipoErroIa::Chave);
+        let outro_400 = r#"{"error":{"code":400,"message":"Invalid JSON payload.","status":"INVALID_ARGUMENT"}}"#;
+        assert_eq!(ler(400, outro_400).unwrap_err().tipo, TipoErroIa::Resposta);
     }
 
     #[test]

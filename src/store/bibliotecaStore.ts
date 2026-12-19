@@ -89,6 +89,8 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
   const oferecerLeitura = (caminho: string) => {
     const estado = get().conteudo[caminho];
     if (!get().ia.provedor || estado?.estado !== 'pronta') return;
+    // A pasta pode demorar a carregar: não troca uma janela que o usuário abriu nesse meio-tempo.
+    if (useUiStore.getState().dialogo) return;
     const novos = naoLidos(agruparLocais(estado.itens), useBancoStore.getState().leituras);
     if (novos.length > 0) useUiStore.getState().abrirLerBanco();
   };

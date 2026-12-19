@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui/Button';
-import { EmptyState, Loading } from '../components/ui/Estados';
+import { EmptyState, ErrorState, Loading } from '../components/ui/Estados';
 import { Modal } from '../components/ui/Modal';
 import type { Local } from '../biblioteca/locais';
 import { useLocais } from '../biblioteca/useLocais';
@@ -24,7 +24,7 @@ export function LerBanco() {
   );
   const provedor = useBibliotecaStore((estado) => estado.ia.provedor);
   const modelo = useBibliotecaStore((estado) => (estado.ia.provedor ? estado.modeloDe(estado.ia.provedor) : null));
-  const { leituras, erros, progresso, lerLocais, parar } = useBancoStore();
+  const { leituras, carregado, erroAoCarregar, erros, progresso, lerLocais, parar, carregar } = useBancoStore();
   /** Locais da última leitura pedida nesta janela, para mostrar o resultado quando ela termina. */
   const [ultima, setUltima] = useState<Local[] | null>(null);
 
@@ -99,6 +99,19 @@ export function LerBanco() {
         </Button>
       </>,
       <p>Conecte uma IA para ler o banco.</p>,
+    );
+  }
+
+  // Sem as leituras feitas, os locais já lidos apareceriam para ler (e pagar) de novo.
+  if (!carregado) return janela(botaoFechar, <Loading texto="Abrindo as leituras já feitas…" />);
+  if (erroAoCarregar !== null) {
+    return janela(
+      botaoFechar,
+      <ErrorState
+        titulo="Não foi possível abrir as leituras já feitas"
+        texto={erroAoCarregar}
+        onTentarDeNovo={() => void carregar()}
+      />,
     );
   }
 

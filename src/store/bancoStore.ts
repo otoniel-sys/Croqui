@@ -16,6 +16,8 @@ type BancoStore = {
   /** Só as leituras válidas pelo `esquemaLeitura`, pelo id do local. */
   leituras: Record<string, LeituraMapa>;
   carregado: boolean;
+  /** Mensagem, se `banco.json` existe mas não abriu. Enquanto houver, nada é lido: as leituras feitas seriam pagas de novo. */
+  erroAoCarregar: string | null;
   /** Id do local → mensagem do último erro. Só na memória. */
   erros: Record<string, string>;
   /** `null` quando nenhuma leitura está rodando. */
@@ -42,7 +44,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
   const mudarProgresso = (mudanca: Partial<ProgressoLeitura>) =>
     set(({ progresso }) => ({ progresso: progresso && { ...progresso, ...mudanca } }));
 
-  /** Lê um local. Devolve `true` se a fila deve parar (chave recusada ou limite de uso). */
+  /** Lê um local. `interromper`: a fila deve parar (chave recusada, limite de uso ou não deu para gravar). */
   async function lerUm(local: Local, provedor: Provedor, modelo: string) {
     try {
       const texto = await pedirIa(montarPedidoLeitura(local, provedor, modelo));
@@ -51,7 +53,15 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         registrarErro(local.id, resultado.erro);
         return { lido: false, interromper: false };
       }
-      await salvarLeitura(local.id, resultado.leitura);
+      try {
+        await salvarLeitura(local.id, resultado.leitura);
+      } catch (erro) {
+        // Se não grava, cada local seguinte seria pago e perdido.
+        const mensagem = mensagemDe(erro);
+        registrarErro(local.id, mensagem);
+        avisar('erro', mensagem);
+        return { lido: false, interromper: true };
+      }
       set(({ leituras, erros }) => ({
         leituras: { ...leituras, [local.id]: resultado.leitura },
         erros: semChave(erros, local.id),
@@ -69,6 +79,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
   return {
     leituras: {},
     carregado: false,
+    erroAoCarregar: null,
     erros: {},
     progresso: null,
 
@@ -80,10 +91,11 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
           const lida = esquemaLeitura.safeParse(valor);
           if (lida.success) leituras[id] = lida.data;
         }
-        set({ leituras, carregado: true });
+        set({ leituras, carregado: true, erroAoCarregar: null });
       } catch (erro) {
-        avisar('erro', `Não foi possível ler as leituras do banco. ${mensagemDe(erro)}`);
-        set({ carregado: true });
+        const mensagem = mensagemDe(erro);
+        avisar('erro', `Não foi possível ler as leituras do banco. ${mensagem}`);
+        set({ carregado: true, erroAoCarregar: mensagem });
       }
     },
 
@@ -96,6 +108,10 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         return;
       }
       if (get().progresso) return;
+      if (!get().carregado || get().erroAoCarregar !== null) {
+        avisar('erro', 'As leituras já feitas ainda não abriram. Tente de novo em Ler o banco.');
+        return;
+      }
 
       set({ progresso: { total: locais.length, feitos: 0, atual: null, parando: false } });
       let lidos = 0;

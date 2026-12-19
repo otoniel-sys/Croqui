@@ -29,12 +29,14 @@ const RESPOSTA = JSON.stringify({
   passagens: [],
 });
 
-async function novosStores() {
+/** Stores novos, com o banco já carregado (vazio) e o Claude escolhido. */
+async function novosStores({ carregado = true } = {}) {
   vi.resetModules();
   const { useBancoStore, naoLidos } = await import('./bancoStore');
   const { useBibliotecaStore } = await import('./bibliotecaStore');
   const { useAvisoStore } = await import('./avisoStore');
   useBibliotecaStore.setState({ ia: { provedor: 'claude', modelos: {} } });
+  if (carregado) await useBancoStore.getState().carregar();
   return { useBancoStore, naoLidos, useBibliotecaStore, useAvisoStore };
 }
 
@@ -55,7 +57,6 @@ describe('bancoStore', () => {
     banco.lerBanco.mockResolvedValue({ versao: 1, leituras: { [valida!.id]: valida, Velha: { descricao: 'sem id' } } });
 
     const { useBancoStore: outro } = await novosStores();
-    await outro.getState().carregar();
 
     expect(Object.keys(outro.getState().leituras)).toEqual([valida!.id]);
     expect(outro.getState().carregado).toBe(true);
@@ -163,5 +164,38 @@ describe('bancoStore', () => {
     const lista = locais();
     await useBancoStore.getState().lerLocais(lista.slice(1, 2));
     expect(naoLidos(lista, useBancoStore.getState().leituras)).toEqual([lista[0], lista[2]]);
+  });
+});
+
+describe('bancoStore: banco que não abriu ou não grava', () => {
+  it('falha ao gravar para a fila, para não pagar leituras que se perdem', async () => {
+    const { useBancoStore, useAvisoStore } = await novosStores();
+    banco.salvarLeitura.mockRejectedValue('Não foi possível guardar a leitura do banco: disco cheio');
+
+    await useBancoStore.getState().lerLocais(locais());
+
+    expect(ia.pedirIa).toHaveBeenCalledTimes(1);
+    expect(useBancoStore.getState().leituras).toEqual({});
+    expect(textosDosAvisos(useAvisoStore.getState().avisos)).toContain(
+      'Não foi possível guardar a leitura do banco: disco cheio',
+    );
+  });
+
+  it('antes de carregar as leituras feitas, não lê nada', async () => {
+    const { useBancoStore } = await novosStores({ carregado: false });
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).not.toHaveBeenCalled();
+  });
+
+  it('banco que não abriu guarda o erro e não deixa ler; carregar de novo resolve', async () => {
+    banco.lerBanco.mockRejectedValueOnce('Não foi possível ler as leituras do banco: acesso negado');
+    const { useBancoStore } = await novosStores();
+    expect(useBancoStore.getState().erroAoCarregar).toBe('Não foi possível ler as leituras do banco: acesso negado');
+
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).not.toHaveBeenCalled();
+
+    await useBancoStore.getState().carregar();
+    expect(useBancoStore.getState().erroAoCarregar).toBeNull();
   });
 });

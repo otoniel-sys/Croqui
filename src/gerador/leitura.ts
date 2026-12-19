@@ -88,10 +88,15 @@ function conferirOcupacao(
   colunas: number,
   linhas: number,
 ): { linhas: string[]; avisos: string[] } | { erro: string } {
-  const maisLonga = ocupacao.reduce((maior, linha) => Math.max(maior, linha.length), 0);
-  if (Math.abs(ocupacao.length - linhas) > FOLGA_DA_OCUPACAO || Math.abs(maisLonga - colunas) > FOLGA_DA_OCUPACAO) {
+  // Toda linha conta: uma só muito curta viraria uma faixa inteira de parede.
+  const tamanhos = ocupacao.map((linha) => linha.length);
+  const menor = tamanhos.length > 0 ? Math.min(...tamanhos) : 0;
+  const maior = tamanhos.length > 0 ? Math.max(...tamanhos) : 0;
+  const longe = (valor: number, certo: number) => Math.abs(valor - certo) > FOLGA_DA_OCUPACAO;
+  if (longe(ocupacao.length, linhas) || longe(menor, colunas) || longe(maior, colunas)) {
+    const faixa = menor === maior ? `${maior}` : `${menor} a ${maior}`;
     return {
-      erro: `A ocupação veio com ${ocupacao.length} linhas de até ${maisLonga} caracteres; o mapa tem ${linhas} × ${colunas}.`,
+      erro: `A ocupação veio com ${ocupacao.length} linhas de ${faixa} caracteres; o mapa tem ${linhas} × ${colunas}.`,
     };
   }
   const avisos: string[] = [];
