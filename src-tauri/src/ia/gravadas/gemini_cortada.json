@@ -1,0 +1,6 @@
+{
+  "candidates": [
+    { "content": { "role": "model", "parts": [ { "text": "{\"descricao\":\"Uma igr" } ] }, "finishReason": "MAX_TOKENS", "index": 0 }
+  ],
+  "modelVersion": "gemini-x"
+}

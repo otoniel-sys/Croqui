@@ -6,7 +6,9 @@
 
 pub mod claude;
 pub mod cofre;
+pub mod gemini;
 pub mod imagem;
+pub mod openai;
 
 use base64::Engine;
 use cofre::{Cofre, CofreWindows};
@@ -198,35 +200,35 @@ async fn enviar(req: Requisicao, provedor: Provedor) -> Result<(u16, String), Er
     Ok((status, texto))
 }
 
-fn ainda_nao_disponivel() -> ErroIa {
-    ErroIa::novo(TipoErroIa::Outro, "Ainda não disponível.")
-}
-
-fn montar_para(pedido: &PedidoIa, chave: &str, imagem_b64: Option<&str>) -> Result<Requisicao, ErroIa> {
+fn montar_para(pedido: &PedidoIa, chave: &str, imagem_b64: Option<&str>) -> Requisicao {
     match pedido.provedor {
-        Provedor::Claude => Ok(claude::montar(pedido, chave, imagem_b64)),
-        Provedor::Gemini | Provedor::Openai => Err(ainda_nao_disponivel()),
+        Provedor::Claude => claude::montar(pedido, chave, imagem_b64),
+        Provedor::Gemini => gemini::montar(pedido, chave, imagem_b64),
+        Provedor::Openai => openai::montar(pedido, chave, imagem_b64),
     }
 }
 
 fn ler_para(provedor: Provedor, status: u16, corpo: &str) -> Result<String, ErroIa> {
     match provedor {
         Provedor::Claude => claude::ler(status, corpo),
-        Provedor::Gemini | Provedor::Openai => Err(ainda_nao_disponivel()),
+        Provedor::Gemini => gemini::ler(status, corpo),
+        Provedor::Openai => openai::ler(status, corpo),
     }
 }
 
-fn requisicao_modelos_para(provedor: Provedor, chave: &str) -> Result<Requisicao, ErroIa> {
+fn requisicao_modelos_para(provedor: Provedor, chave: &str) -> Requisicao {
     match provedor {
-        Provedor::Claude => Ok(claude::requisicao_modelos(chave)),
-        Provedor::Gemini | Provedor::Openai => Err(ainda_nao_disponivel()),
+        Provedor::Claude => claude::requisicao_modelos(chave),
+        Provedor::Gemini => gemini::requisicao_modelos(chave),
+        Provedor::Openai => openai::requisicao_modelos(chave),
     }
 }
 
 fn ler_modelos_para(provedor: Provedor, status: u16, corpo: &str) -> Result<Vec<String>, ErroIa> {
     match provedor {
         Provedor::Claude => claude::ler_modelos(status, corpo),
-        Provedor::Gemini | Provedor::Openai => Err(ainda_nao_disponivel()),
+        Provedor::Gemini => gemini::ler_modelos(status, corpo),
+        Provedor::Openai => openai::ler_modelos(status, corpo),
     }
 }
 
@@ -258,7 +260,7 @@ fn imagem_valida(caminho: &str) -> bool {
 #[tauri::command]
 pub async fn testar_ia(provedor: Provedor) -> Result<Vec<String>, ErroIa> {
     let chave = chave_de(provedor, format!("Guarde a chave do {} antes de testar.", provedor.nome())).await?;
-    let req = requisicao_modelos_para(provedor, &chave)?;
+    let req = requisicao_modelos_para(provedor, &chave);
     let (status, corpo) = enviar(req, provedor).await?;
     ler_modelos_para(provedor, status, &corpo)
 }
@@ -283,7 +285,7 @@ pub async fn pedir_ia(pedido: PedidoIa) -> Result<String, ErroIa> {
             Some(base64::engine::general_purpose::STANDARD.encode(jpeg))
         }
     };
-    let req = montar_para(&pedido, &chave, imagem_b64.as_deref())?;
+    let req = montar_para(&pedido, &chave, imagem_b64.as_deref());
     let (status, corpo) = enviar(req, provedor).await?;
     ler_para(provedor, status, &corpo)
 }

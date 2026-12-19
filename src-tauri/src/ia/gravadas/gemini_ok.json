@@ -1,0 +1,18 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          { "text": "pensando no mapa", "thought": true },
+          { "text": "{\"descricao\":\"Uma igreja pequena.\",\"etiquetas\":[\"igreja\"]," },
+          { "text": "\"comodos\":[],\"ocupacao\":[\"..\"],\"passagens\":[]}" }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 1290, "candidatesTokenCount": 80, "totalTokenCount": 1370 },
+  "modelVersion": "gemini-x"
+}

@@ -1,0 +1,9 @@
+{
+  "models": [
+    { "name": "models/gemini-x-pro", "displayName": "Gemini X Pro", "supportedGenerationMethods": ["generateContent", "countTokens"] },
+    { "name": "models/embedding-001", "displayName": "Embedding", "supportedGenerationMethods": ["embedContent"] },
+    { "name": "models/gemini-x-flash", "displayName": "Gemini X Flash", "supportedGenerationMethods": ["generateContent"] },
+    { "name": "models/gemini-x-embedding", "displayName": "Gemini Embedding", "supportedGenerationMethods": ["embedContent"] },
+    { "name": "models/imagen-x", "displayName": "Imagen", "supportedGenerationMethods": ["predict"] }
+  ]
+}

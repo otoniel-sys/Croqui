@@ -1,0 +1,15 @@
+{
+  "object": "list",
+  "data": [
+    { "id": "gpt-x-mini", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x-audio-preview", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "dall-e-3", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x-realtime", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-y", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-image-1", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x-search-preview", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x-transcribe", "object": "model", "created": 1, "owned_by": "openai" },
+    { "id": "gpt-x-mini-tts", "object": "model", "created": 1, "owned_by": "openai" }
+  ]
+}
