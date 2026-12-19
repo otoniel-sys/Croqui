@@ -78,6 +78,11 @@ async fn ler_projeto(app: AppHandle, caminho: String) -> Result<projeto::Projeto
     Ok(lido)
 }
 
+#[tauri::command]
+fn existe_arquivo(caminho: String) -> bool {
+    Path::new(&caminho).is_file()
+}
+
 pub fn run() {
     tauri::Builder::default()
         // O arquivo escolhido na janela de abrir é liberado para o protocolo de imagens.
@@ -94,7 +99,8 @@ pub fn run() {
             ler_config,
             salvar_config,
             ler_projeto,
-            salvar_projeto
+            salvar_projeto,
+            existe_arquivo
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Croqui");

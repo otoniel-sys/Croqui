@@ -11,6 +11,8 @@ const plataforma = vi.hoisted(() => ({
   lerProjeto: vi.fn(),
   escolherArquivoParaAbrir: vi.fn(),
   escolherOndeSalvar: vi.fn(),
+  existeArquivo: vi.fn(),
+  confirmarSubstituir: vi.fn(),
 }));
 vi.mock('../platform/projeto', () => plataforma);
 
@@ -48,6 +50,7 @@ beforeEach(() => {
   useBibliotecaStore.setState({ mapas: [] });
   useMapaStore.getState().abrirMapa(mapaDeExemplo());
   plataforma.salvarProjeto.mockResolvedValue({ faltando: [], copias: {} });
+  plataforma.existeArquivo.mockResolvedValue(false);
 });
 
 describe('salvar', () => {
@@ -233,5 +236,36 @@ describe('Meus mapas', () => {
     plataforma.salvarProjeto.mockRejectedValue('disco cheio');
     await salvar();
     expect(meusMapas()).toEqual([]);
+  });
+});
+
+describe('Salvar como por cima de outro mapa', () => {
+  it('nome sem .mapa.json que já existe pergunta antes; recusar não grava', async () => {
+    plataforma.escolherOndeSalvar.mockResolvedValue('C:/m/Casa.json');
+    plataforma.existeArquivo.mockResolvedValue(true);
+    plataforma.confirmarSubstituir.mockResolvedValue(false);
+
+    expect(await salvar()).toBe(false);
+
+    expect(plataforma.existeArquivo).toHaveBeenCalledWith('C:/m/Casa.mapa.json');
+    expect(plataforma.confirmarSubstituir).toHaveBeenCalledWith('Casa.mapa.json');
+    expect(plataforma.salvarProjeto).not.toHaveBeenCalled();
+  });
+
+  it('aceitar substitui', async () => {
+    plataforma.escolherOndeSalvar.mockResolvedValue('C:/m/Casa');
+    plataforma.existeArquivo.mockResolvedValue(true);
+    plataforma.confirmarSubstituir.mockResolvedValue(true);
+
+    expect(await salvar()).toBe(true);
+    expect(plataforma.salvarProjeto).toHaveBeenCalledWith('C:/m/Casa.mapa.json', presente(), expect.any(Object));
+  });
+
+  it('nome que já termina em .mapa.json não pergunta de novo (o Windows já perguntou)', async () => {
+    plataforma.escolherOndeSalvar.mockResolvedValue('C:/m/Casa.mapa.json');
+    plataforma.existeArquivo.mockResolvedValue(true);
+
+    expect(await salvar()).toBe(true);
+    expect(plataforma.confirmarSubstituir).not.toHaveBeenCalled();
   });
 });

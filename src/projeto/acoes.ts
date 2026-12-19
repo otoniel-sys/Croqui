@@ -2,8 +2,10 @@
 import { esquecerAvisadas, marcarAvisadas } from '../editor/imagensAvisadas';
 import { validarMapa } from '../model/esquema';
 import {
+  confirmarSubstituir,
   escolherArquivoParaAbrir,
   escolherOndeSalvar,
+  existeArquivo,
   lerProjeto,
   salvarProjeto,
   type Copias,
@@ -66,7 +68,19 @@ export async function salvarComo(): Promise<boolean> {
     avisar('erro', SEM_JANELA);
     return false;
   }
-  return escolhido ? salvarEm(garantirExtensao(escolhido)) : false;
+  if (!escolhido) return false;
+  const final = garantirExtensao(escolhido);
+  // A janela do Windows só confere o nome digitado (`Casa.json`). Se a extensão mudou e o
+  // `.mapa.json` já existe, o Windows não perguntou: pergunta aqui.
+  if (final !== escolhido) {
+    try {
+      if ((await existeArquivo(final)) && !(await confirmarSubstituir(nomeComExtensao(final)))) return false;
+    } catch (erro) {
+      avisar('erro', `Não foi possível salvar o mapa. ${mensagemDe(erro)}`);
+      return false;
+    }
+  }
+  return salvarEm(final);
 }
 
 /** Grava no arquivo aberto; um mapa nunca salvo pergunta onde, como "Salvar como". */

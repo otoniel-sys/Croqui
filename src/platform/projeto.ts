@@ -1,7 +1,7 @@
 /** Arquivo do mapa (`.mapa.json`), pelo lado Rust. */
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { open, save } from '@tauri-apps/plugin-dialog';
+import { ask, open, save } from '@tauri-apps/plugin-dialog';
 import type { Mapa } from '../model/esquema';
 
 const FILTROS = [{ name: 'Mapa do Croqui', extensions: ['json'] }];
@@ -38,6 +38,20 @@ export async function escolherArquivoParaAbrir(): Promise<string | null> {
 export async function escolherOndeSalvar(sugestao: string): Promise<string | null> {
   const caminho = await save({ title: 'Salvar mapa', defaultPath: sugestao, filters: FILTROS });
   return caminho ? comBarras(caminho) : null;
+}
+
+export function existeArquivo(caminho: string): Promise<boolean> {
+  return invoke<boolean>('existe_arquivo', { caminho });
+}
+
+/** Pergunta do Windows antes de gravar por cima de outro mapa. */
+export function confirmarSubstituir(nome: string): Promise<boolean> {
+  return ask(`Já existe um mapa chamado "${nome}" nesta pasta. Quer substituí-lo?`, {
+    title: 'Substituir mapa?',
+    kind: 'warning',
+    okLabel: 'Substituir',
+    cancelLabel: 'Cancelar',
+  });
 }
 
 /** Fora do app (no navegador, durante o desenvolvimento) não há janela do Tauri. */
