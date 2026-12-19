@@ -119,7 +119,8 @@ describe('arquivo que não é mapa', () => {
   });
 
   it('um mapa estragado continua dizendo onde está o problema', () => {
-    const { versao: _versao, ...semVersao } = mapaDeExemplo();
+    const semVersao: Record<string, unknown> = { ...mapaDeExemplo() };
+    delete semVersao.versao;
     expect(algumErroEm(errosDe(semVersao), 'versao')).toBe(true);
   });
 });
