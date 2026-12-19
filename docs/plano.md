@@ -11,6 +11,7 @@
 **Próximo passo, ao voltar:**
 1. **Etapa 6 concluída.** Testada no app pelo usuário em 2026-12-19 (9 de 9 itens passaram) e juntada no `main`.
 2. **Etapa 7 (Conectar a IA e ler o banco):** plano escrito em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, esperando a aprovação do usuário.
+3. **Banco de imagens em organização (2026-12-19):** o usuário juntou o pack ARSENAL PARANORMAL e outras fontes (compradas ou de uso livre) em duas pastas na raiz do projeto, `mapas/` e `tokens/` (ignoradas no Git). Estou avaliando tudo e reorganizando em pastas com nomes claros, com uma pasta `descartes/` para o usuário decidir o que apagar. A Etapa 7 depende dessa organização (o plano agrupa os locais pela pasta), então ela vem antes.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -29,7 +30,7 @@
 - cada Ctrl+S relê e recalcula o hash de todas as imagens de origem (lento com battlemaps grandes);
 - miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
 
-**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps e props reais já existem: o pack ARSENAL PARANORMAL, na pasta do projeto (ignorada no Git), com mapas em `ARSENAL PARANORMAL/Mapas` e props em `Mapmaking e Assets/Todos os Assets` e `Separados Por Pack`. Tokens de personagem ainda não: o usuário vai comprar um pack.
+**Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem, nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git), em organização.
 
 ### Roteiro
 
