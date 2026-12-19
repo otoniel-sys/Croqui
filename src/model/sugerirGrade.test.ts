@@ -18,6 +18,41 @@ describe('sugerirGrade', () => {
     expect(sugerirGrade(3000, 2000, 'Mapa 10x10.png')).toEqual({ colunas: 30, linhas: 20, origem: 'pixels' });
   });
 
+  describe('pelo nome da pasta', () => {
+    const B = 'C:/Croqui/mapas/battlemaps';
+
+    it('lê a grade do nome da pasta quando o arquivo não tem', () => {
+      // Base da Ordem 36x22: 8000 × 4980 px, ~222 px por quadrado
+      expect(sugerirGrade(8000, 4980, `${B}/Base da Ordem 36x22/GL_BaseOrdem_Outono.jpg`)).toEqual({
+        colunas: 36, linhas: 22, origem: 'nome',
+      });
+    });
+
+    it('pasta com a grade invertida também vale (imagem deitada)', () => {
+      // Casa Dupla 14x18: a imagem é 4454 × 3435, então são 18 colunas e 14 linhas
+      expect(sugerirGrade(4454, 3435, `${B}/Casa Dupla 14x18/G_InteriorCasaDupla_Noite.jpg`)).toEqual({
+        colunas: 18, linhas: 14, origem: 'nome',
+      });
+    });
+
+    it('o nome do arquivo vale mais que o da pasta', () => {
+      expect(sugerirGrade(3000, 2000, 'C:/Mapas/Taverna 30x20/Porão 15x10.jpg')).toEqual({
+        colunas: 15, linhas: 10, origem: 'nome',
+      });
+    });
+
+    it('pasta com tamanho que deformaria a imagem é ignorada', () => {
+      // Base da Ordem 50x22: 7594 × 4782 não tem a proporção de 50 × 22
+      expect(sugerirGrade(7594, 4782, `${B}/Base da Ordem 50x22/BaseOrdem.jpg`).origem).not.toBe('nome');
+    });
+
+    it('aceita barras invertidas do Windows', () => {
+      expect(sugerirGrade(8000, 4980, 'C:\\Croqui\\Base da Ordem 36x22\\GL_BaseOrdem_Outono.jpg')).toMatchObject({
+        colunas: 36, linhas: 22, origem: 'nome',
+      });
+    });
+  });
+
   it('procura um tamanho de quadrado comum que divida a imagem certinho', () => {
     expect(sugerirGrade(2800, 2100, 'porao.png')).toEqual({ colunas: 20, linhas: 15, origem: 'pixels' });
     expect(sugerirGrade(3000, 2000, 'porao.png')).toEqual({ colunas: 30, linhas: 20, origem: 'pixels' });

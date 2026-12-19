@@ -1,7 +1,8 @@
 /**
- * Sugere quantos quadrados um battlemap pronto tem, para a janela Novo mapa.
- * Ordem das pistas: tamanho escrito no nome do arquivo ("Taverna 30x20.jpg"), depois um tamanho
- * de quadrado comum que divida a imagem sem sobra, e por fim uma estimativa com 140 px.
+ * Sugere quantos quadrados um battlemap pronto tem, para a janela Novo mapa e para a leitura do banco.
+ * Ordem das pistas: tamanho escrito no nome do arquivo ("Taverna 30x20.jpg") ou, se não houver, no
+ * nome das pastas, da mais próxima para a raiz ("Igreja 13x26/igreja_noite.jpg"); depois um tamanho
+ * de quadrado comum que divida a imagem sem sobra; e por fim uma estimativa com 140 px.
  */
 import { nomeDoArquivo } from './criar';
 import { GRADE_MAX, GRADE_MIN, PX_POR_QUADRADO_PADRAO } from './esquema';
@@ -32,8 +33,22 @@ export function distorcao(larguraPx: number, alturaPx: number, colunas: number, 
 
 const dentroDoLimite = (n: number) => Number.isInteger(n) && n >= GRADE_MIN && n <= GRADE_MAX;
 
+/** O nome do arquivo e depois cada pasta do caminho, da mais próxima para a raiz. */
+function nomesCandidatos(arquivo: string): string[] {
+  const pastas = arquivo.split(/[\\/]/).slice(0, -1).reverse();
+  return [nomeDoArquivo(arquivo), ...pastas];
+}
+
 function peloNome(larguraPx: number, alturaPx: number, arquivo: string): SugestaoGrade | null {
-  const encontrados = [...nomeDoArquivo(arquivo).matchAll(TAMANHO_NO_NOME)].reverse();
+  for (const nome of nomesCandidatos(arquivo)) {
+    const achado = peloTexto(larguraPx, alturaPx, nome);
+    if (achado) return achado;
+  }
+  return null;
+}
+
+function peloTexto(larguraPx: number, alturaPx: number, texto: string): SugestaoGrade | null {
+  const encontrados = [...texto.matchAll(TAMANHO_NO_NOME)].reverse();
   for (const [, a, b] of encontrados) {
     for (const [colunas, linhas] of [
       [Number(a), Number(b)],
