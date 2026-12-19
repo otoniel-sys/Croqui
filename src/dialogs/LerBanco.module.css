@@ -1,0 +1,31 @@
+.destaque {
+  font-size: var(--texto-14);
+  font-weight: var(--peso-500);
+}
+.nota,
+.atual {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+  line-height: 1.45;
+}
+.atual {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.erros {
+  display: grid;
+  gap: var(--espaco-4);
+  max-height: calc(var(--altura-md) * 6);
+  overflow-y: auto;
+  padding: var(--espaco-8) var(--espaco-12);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-6);
+  color: var(--cor-perigo);
+  font-size: var(--texto-12);
+  list-style: none;
+}
+.nomeLocal {
+  color: var(--cor-texto);
+  font-weight: var(--peso-500);
+}

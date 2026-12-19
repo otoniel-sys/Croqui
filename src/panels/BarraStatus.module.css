@@ -23,3 +23,21 @@
   margin-left: calc(-1 * var(--espaco-16));
   color: var(--cor-selecao);
 }
+/* Botão sem moldura: a barra de status é mais baixa que um botão comum. */
+.leitura {
+  height: 100%;
+  padding: 0 var(--espaco-8);
+  border: none;
+  border-radius: var(--raio-4);
+  background: none;
+  color: var(--cor-selecao);
+  font: inherit;
+  cursor: pointer;
+}
+.leitura:hover {
+  background: var(--cor-controle-hover);
+}
+.leitura:focus-visible {
+  outline: var(--borda-foco) solid var(--cor-selecao);
+  outline-offset: calc(-1 * var(--borda-foco));
+}

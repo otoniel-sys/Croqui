@@ -15,6 +15,10 @@ import { esquecerMapa, registrarMapa } from '../biblioteca/meusMapas';
 import { criarFila } from '../biblioteca/fila';
 import { mensagemDe, useAvisoStore } from './avisoStore';
 import { MODELO_PADRAO, type Provedor } from '../platform/ia';
+import { agruparLocais } from '../biblioteca/locais';
+// Os dois stores se usam só dentro das ações, nunca ao carregar o módulo.
+import { naoLidos, useBancoStore } from './bancoStore';
+import { useUiStore } from './uiStore';
 
 export type EstadoPasta =
   | { estado: 'carregando' }
@@ -81,6 +85,14 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
   const mudarConteudo = (caminho: string, estado: EstadoPasta) =>
     set(({ conteudo }) => ({ conteudo: { ...conteudo, [caminho]: estado } }));
 
+  /** Depois de importar mapas: com uma IA escolhida e algo novo para ler, abre Ler o banco. */
+  const oferecerLeitura = (caminho: string) => {
+    const estado = get().conteudo[caminho];
+    if (!get().ia.provedor || estado?.estado !== 'pronta') return;
+    const novos = naoLidos(agruparLocais(estado.itens), useBancoStore.getState().leituras);
+    if (novos.length > 0) useUiStore.getState().abrirLerBanco();
+  };
+
   return {
     pastas: [],
     conteudo: {},
@@ -127,6 +139,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
       set(({ filtro }) => ({ pastas: resultado.pastas, filtro: { ...filtro, categoria }, aba: categoria }));
       guardar();
       await get().carregarPasta(caminho);
+      if (categoria === 'mapas') oferecerLeitura(caminho);
     },
 
     carregarPasta: async (caminho) => {

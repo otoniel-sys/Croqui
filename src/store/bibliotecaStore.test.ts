@@ -149,3 +149,31 @@ describe('configuração da IA', () => {
     expect(store.getState().modeloDe('gemini')).toBeNull();
   });
 });
+
+describe('ler o banco depois de importar', () => {
+  const configVazia = { versao: 1, pastas: [], favoritos: [], mapas: [] };
+  const IMAGENS = [{ caminho: 'C:/Mapas/Igreja 13x26/igreja.jpg', larguraPx: 1820, alturaPx: 3640 }];
+
+  async function importar(categoria: 'mapas' | 'tokens', provedor: 'claude' | null) {
+    plataforma.lerConfig.mockResolvedValue({ config: { ...configVazia, ia: { provedor, modelos: {} } }, aviso: null });
+    plataforma.escolherPasta.mockResolvedValue('C:/Mapas');
+    plataforma.listarImagens.mockResolvedValue(IMAGENS);
+    const store = await novoStore();
+    const { useUiStore } = await import('./uiStore');
+    await store.getState().iniciar();
+    await store.getState().importarPasta(categoria);
+    return useUiStore.getState().dialogo;
+  }
+
+  it('importar pasta de mapas com provedor configurado abre Ler o banco', async () => {
+    expect(await importar('mapas', 'claude')).toEqual({ tipo: 'lerBanco' });
+  });
+
+  it('sem provedor não abre', async () => {
+    expect(await importar('mapas', null)).toBeNull();
+  });
+
+  it('pasta de tokens não abre', async () => {
+    expect(await importar('tokens', 'claude')).toBeNull();
+  });
+});

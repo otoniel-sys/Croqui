@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Toasts } from './components/ui/Toast';
 import { AlteracoesNaoSalvas } from './dialogs/AlteracoesNaoSalvas';
 import { ConfiguracoesIa } from './dialogs/ConfiguracoesIa';
+import { LerBanco } from './dialogs/LerBanco';
 import { NovoMapa } from './dialogs/NovoMapa';
 import { Canvas } from './editor/Canvas';
 import { CanvasVazio } from './editor/CanvasVazio';
@@ -51,6 +52,7 @@ export function App() {
       {dialogo?.tipo === 'novoMapa' && <NovoMapa key={dialogo.imagem ?? ''} imagemInicial={dialogo.imagem} />}
       {dialogo?.tipo === 'alteracoesNaoSalvas' && <AlteracoesNaoSalvas continuar={dialogo.continuar} />}
       {dialogo?.tipo === 'configuracoesIa' && <ConfiguracoesIa />}
+      {dialogo?.tipo === 'lerBanco' && <LerBanco />}
     </div>
   );
 }

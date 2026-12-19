@@ -1,6 +1,19 @@
+import { useBancoStore } from '../store/bancoStore';
 import { useEditorStore } from '../store/editorStore';
 import { useMapa, useTemAlteracoes } from '../store/mapaStore';
+import { useUiStore } from '../store/uiStore';
 import css from './BarraStatus.module.css';
+
+/** Enquanto a IA lê o banco, mesmo com a janela fechada: clicar abre a janela de novo. */
+function LeituraEmAndamento() {
+  const progresso = useBancoStore((estado) => estado.progresso);
+  if (!progresso) return null;
+  return (
+    <button type="button" className={css.leitura} onClick={() => useUiStore.getState().abrirLerBanco()}>
+      Lendo o banco {progresso.feitos}/{progresso.total}
+    </button>
+  );
+}
 
 export function BarraStatus() {
   const mapa = useMapa();
@@ -8,7 +21,14 @@ export function BarraStatus() {
   const quadrado = useEditorStore((estado) => estado.quadradoMouse);
   const pendente = useTemAlteracoes();
 
-  if (!mapa) return <footer className={css.status}>Nenhum mapa aberto</footer>;
+  if (!mapa) {
+    return (
+      <footer className={css.status}>
+        Nenhum mapa aberto
+        <LeituraEmAndamento />
+      </footer>
+    );
+  }
 
   return (
     <footer className={css.status}>
@@ -23,6 +43,7 @@ export function BarraStatus() {
           Coluna {quadrado.coluna + 1}, linha {quadrado.linha + 1}
         </span>
       )}
+      <LeituraEmAndamento />
       <span className={css.zoom} title="Zoom (Ctrl+0 enquadra o mapa)">
         {Math.round(zoom * 100)}%
       </span>
