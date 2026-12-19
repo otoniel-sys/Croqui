@@ -19,7 +19,8 @@
    - `descartes/`: 379 arquivos em 5 grupos (repetidos, com grade repetida, metades do Roll20, fora do Croqui, sem utilidade), **esperando o usuário decidir o que apagar**.
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
-3. **Etapa 7 (Conectar a IA e ler o banco):** plano escrito em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, esperando a aprovação do usuário. **Antes de executar, revisar as tarefas 1 e 2:** elas agrupam os locais pela estrutura antiga do pack (Com/Sem Grid, ROLL 20). Agora cada local é uma pasta de `mapas/battlemaps/`, e as versões com grade e as metades do Roll20 saíram do banco. Por isso o agrupamento fica mais simples: local = pasta, e a grade vem do nome da pasta quando existe.
+   Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
+3. **Etapa 7 (Conectar a IA e ler o banco):** plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`, revisado em 2026-12-19 para o banco organizado. Agora um local é uma pasta, separada por andar (inclusive "Térreo", "1 Andar" e "Porão") e por proporção; o tamanho exato em pixels não separa mais. Saíram o esconder versões e as pastas de estrutura. Conferido nos dados reais: `mapas/battlemaps` dá 52 locais. O usuário aprovou a revisão e pediu para continuar.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);

@@ -5,7 +5,7 @@
 **Goal:** O usuário guarda a chave do Claude, do Gemini ou do GPT no cofre do Windows, testa a conexão e manda a IA ler os mapas do banco (um local por vez, com as variações agrupadas). As leituras ficam em `banco.json` e não são feitas de novo ao reabrir o app.
 
 **Architecture:**
-- **Regras puras em TS, testadas:** agrupar variações, esconder versões repetidas, grade pelo nome da pasta, montar o pedido e conferir a resposta com `zod`.
+- **Regras puras em TS, testadas:** agrupar as variações de cada pasta de local, grade pelo nome da pasta, montar o pedido e conferir a resposta com `zod`.
 - **Rust:**
   - o cofre de chaves;
   - a imagem reduzida com a grade numerada;
@@ -17,6 +17,11 @@
 **Tech Stack:** Tauri 2, Rust (`keyring`, `reqwest`, `base64`, `image`), React 19, TypeScript strict, Zustand, zod 4, Vitest, cargo test.
 
 **Spec:** `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md` (seção 2, "Ler o banco"; "Onde fica cada parte"). Itens do banco real: `docs/plano.md`, Etapa 7.
+
+**Revisado em 2026-12-19, depois da organização do banco.** O banco real agora fica em `mapas/battlemaps/<Local>/`: uma pasta por local, com as variações dentro, e a grade no nome da pasta quando se sabe. As versões com grade repetidas e as metades do Roll20 foram para `descartes/`. Por isso as Tarefas 1 e 2 ficaram mais simples:
+- saíram as pastas de estrutura (`Com Grid`, `ROLL 20`…), o esconder versões e o botão "Mostrar todas as versões";
+- o tamanho exato em pixels deixou de separar locais: o mesmo mapa aparece em resoluções diferentes (Acampamento de Verão, Base da Ordem, Rio da Peste). Agora quem separa é a proporção;
+- os andares passaram a incluir "Térreo", "1 Andar" e "Porão" (Mansão do Caos).
 
 ## Global Constraints
 
@@ -40,7 +45,7 @@
   - interface em português;
   - visual pelo design-system (`src/theme/tokens.css`, `src/components/ui/`), sem valor solto;
   - todo comando novo entra em `src/editor/comandos.ts`, com atalho, e num menu.
-- **Pack ARSENAL PARANORMAL:** nunca vai para o Git. `git add` sempre com caminhos explícitos, nunca `git add -A` / `git add .`.
+- **Banco de imagens (`mapas/`, `tokens/`, `descartes/`):** material comprado, nunca vai para o Git. `git add` sempre com caminhos explícitos, nunca `git add -A` / `git add .`.
 - **Respostas gravadas:** os testes dos adaptadores usam JSON em `src-tauri/src/ia/gravadas/`, escritos a partir dos exemplos da documentação oficial de cada provedor. Ainda não há chave para gravar respostas reais.
 - **Antes de dar uma tarefa por concluída:** `npx tsc --noEmit`, `npm run lint`, `npm test` e `cargo test` (em `src-tauri/`).
 - **Ramo:** `etapa-7-ia-e-banco`, criado a partir do `main`.
@@ -70,19 +75,17 @@
   - o botão **Testar** lista os modelos que a chave pode usar, e o usuário escolhe um;
   - o Claude já vem com `claude-opus-5-5`;
   - Gemini e GPT não têm modelo padrão: os nomes mudam rápido, então o usuário escolhe da lista;
-  - custo estimado com Opus 5.5: cerca de US$ 0,05 a 0,10 por local, ou US$ 2 a 4 para os ~40 locais do pack.
+  - custo estimado com Opus 5.5: cerca de US$ 0,05 a 0,10 por local, ou US$ 3 a 5 para os ~52 locais de `mapas/battlemaps`.
 - **Recusa do Claude:** com os modelos que aceitam, o pedido leva `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`). Se o modelo recusar ler um mapa, a própria API tenta de novo com outro modelo, sem outra chamada nossa.
 - **Configuração da IA:** provedor escolhido e modelo de cada um ficam em `biblioteca.json` (campo `ia`), para aproveitar a fila de gravação que já existe. Só as leituras vão para `banco.json`.
 - **Favoritos:** continuam em `biblioteca.json`, como hoje. A proposta falava em `banco.json`, mas mudar não traz ganho.
 - **Leituras:** guardadas pelo `id` do local (texto), em vez do `hash` da proposta. O `id` é o que o plano da Etapa 8 vai citar.
 - **Agrupar variações:**
-  - mesmo local = mesma pasta de local, mesmo tamanho em pixels e mesmo andar (`1A`, `2A`);
-  - "pasta de local" é o caminho sem as pastas de estrutura: `Com Grid`, `Sem Grid`, `grid`, `ROLL 20`, `2 Partes`, `Inteiro`, `Mapa Inteiro`;
-  - **erro conhecido:** em `Acampamento de Verão/Avião`, as versões por dentro e por fora do avião têm o mesmo tamanho e ficam juntas. Separar à mão fica para a tela Rever leitura (Etapa 8).
-- **Esconder versões:**
-  - partes de Roll20 (`ROLL 20`, `_p1`, `_p2`) somem da aba Mapas e não viram local;
-  - versões com grade (`Com Grid`, `grid`, prefixo `G_`) somem quando o local tem uma sem grade;
-  - um botão "Mostrar todas as versões" na aba Mapas mostra tudo.
+  - mesmo local = mesma pasta, mesmo andar e mesma proporção (até 2% de diferença entre largura/altura);
+  - a pasta do local é a pasta do arquivo dentro da pasta importada. Um arquivo solto na pasta importada usa o nome dela, para que importar só `battlemaps/Igreja 13x26` também funcione;
+  - andar = `1A`, `2A`, `1 Andar`, `Térreo`, `Porão` ou `Subsolo` no nome do arquivo;
+  - **erro conhecido:** no `Avião`, as versões por dentro e por fora do avião têm a mesma proporção e ficam juntas. Separar à mão fica para a tela Rever leitura (Etapa 8).
+- **Versões com grade:** nada é escondido. O banco já foi limpo, e as versões `G_` que sobraram são as únicas daquela variação. A grade só pesa na escolha da imagem que a IA lê, que é sem grade sempre que houver uma.
 - **Ocupação um pouco errada:** até 2 linhas ou colunas de diferença são corrigidas. Falta vira `#`, sobra é cortada, e o aviso fica na leitura. Mais que isso, o local fica "não lido".
 - **Ordem da leitura:** um local por vez, sem paralelismo, para não bater no limite de uso. "Parar" espera o local atual terminar.
 - **Imagem enviada:**
@@ -98,9 +101,8 @@
 | Arquivo | Papel |
 |---|---|
 | `src/model/sugerirGrade.ts` (mudar) | grade também pelo nome das pastas |
-| `src/biblioteca/locais.ts` (novo) | agrupar variações em locais; quais caminhos esconder |
+| `src/biblioteca/locais.ts` (novo) | agrupar variações em locais |
 | `src/biblioteca/useLocais.ts` (novo) | hook: locais da categoria Mapas |
-| `src/panels/Biblioteca.tsx` (mudar) | esconder versões na aba Mapas; botão "Mostrar todas as versões" |
 | `src-tauri/src/ia/mod.rs` (novo) | `Provedor`, `PedidoIa`, `Requisicao`, `ErroIa`, `enviar`, comandos |
 | `src-tauri/src/ia/cofre.rs` (novo) | trait `Cofre`, `CofreWindows` (keyring), `CofreMemoria` (testes) |
 | `src-tauri/src/ia/imagem.rs` (novo) | reduzir, desenhar grade e números, JPEG |
@@ -129,22 +131,27 @@
 
 - [ ] **Step 1: Escrever os testes que falham**
 
+Tamanhos reais de `mapas/battlemaps`:
+
 ```ts
+const B = 'C:/Croqui/mapas/battlemaps';
 it('lê a grade do nome da pasta quando o arquivo não tem', () => {
-  // Base da Ordem 36x22: 36 × 22 com ~250 px por quadrado
-  expect(sugerirGrade(9000, 5500, 'C:/Pack/Mapas/Base da Ordem 36x22/Sem Grid/GL_BaseOrdem_Outono.jpg'))
+  // Base da Ordem 36x22: 8000 × 4980 px, ~222 px por quadrado
+  expect(sugerirGrade(8000, 4980, `${B}/Base da Ordem 36x22/GL_BaseOrdem_Outono.jpg`))
     .toEqual({ colunas: 36, linhas: 22, origem: 'nome' });
 });
-it('aceita a grade entre parênteses numa pasta', () => {
-  expect(sugerirGrade(2750, 2500, 'C:/Pack/Mapas/Casa Quadrada 11x10/SEM GRID (11x10)/GL_Casa_Quadrada_Luz.jpg'))
-    .toEqual({ colunas: 11, linhas: 10, origem: 'nome' });
+it('pasta com a grade invertida também vale (imagem deitada)', () => {
+  // Casa Dupla 14x18: a imagem é 4454 × 3435, então são 18 colunas e 14 linhas
+  expect(sugerirGrade(4454, 3435, `${B}/Casa Dupla 14x18/G_InteriorCasaDupla_Noite.jpg`))
+    .toEqual({ colunas: 18, linhas: 14, origem: 'nome' });
 });
 it('o nome do arquivo vale mais que o da pasta', () => {
   expect(sugerirGrade(3000, 2000, 'C:/Mapas/Taverna 30x20/Porão 15x10.jpg'))
     .toEqual({ colunas: 15, linhas: 10, origem: 'nome' });
 });
 it('pasta com tamanho que deformaria a imagem é ignorada', () => {
-  expect(sugerirGrade(1400, 1400, 'C:/Mapas/Cidade 94x80/x.png').origem).not.toBe('nome');
+  // Base da Ordem 50x22: 7594 × 4782 não tem a proporção de 50 × 22
+  expect(sugerirGrade(7594, 4782, `${B}/Base da Ordem 50x22/BaseOrdem.jpg`).origem).not.toBe('nome');
 });
 ```
 
@@ -171,46 +178,45 @@ git commit -m "feat(grade): ler o tamanho da grade também pelo nome da pasta"
 
 ---
 
-### Task 2: Locais — agrupar variações e esconder versões repetidas
+### Task 2: Locais — agrupar as variações de cada pasta
 
 **Files:**
 - Create: `src/biblioteca/locais.ts`, `src/biblioteca/useLocais.ts`
-- Modify: `src/biblioteca/itens.ts` (parâmetro `escondidos` em `filtrarItens`), `src/panels/Biblioteca.tsx`
-- Test: `src/biblioteca/locais.test.ts`, `src/biblioteca/itens.test.ts`
+- Test: `src/biblioteca/locais.test.ts`
 
 **Interfaces:**
-- Consumes: `ItemBiblioteca` (`caminho`, `pasta`, `largura`, `altura`, `nome`), `normalizar` e `chaveDoCaminho` de `itens.ts`.
+- Consumes: `ItemBiblioteca` (`caminho`, `pasta`, `largura`, `altura`, `nome`), `normalizar` e `chaveDoCaminho` de `itens.ts`, `nomeDoArquivo` de `src/model/criar.ts`.
 - Produces:
 
 ```ts
 export type Variacao = { item: ItemBiblioteca; rotulo: string; comGrade: boolean };
 export type Local = {
-  id: string;            // chaveDoCaminho(pasta raiz) + '/' + normalizar(pasta do local) + '|' + `${largura}x${altura}` + ('|' + andar, se houver)
-  nome: string;          // última pasta do local (+ " 1A"); se outro local tiver o mesmo nome: `${nome} — ${nomeDoArquivo(representante)}`
-  larguraPx: number;
+  id: string;            // ver "id" abaixo
+  nome: string;          // última pasta do local (+ " " + andar); se outro local tiver o mesmo nome: `${nome} — ${nomeDoArquivo(representante)}`
+  larguraPx: number;     // do representante
   alturaPx: number;
   representante: ItemBiblioteca; // a imagem que a IA lê
   variacoes: Variacao[];
 };
 export function pastaDoLocal(caminho: string, pastaRaiz: string): string;
-export function eParteRoll20(caminho: string): boolean;
+export function andarDoArquivo(caminho: string): string | null;
 export function temGrade(caminho: string): boolean;
 export function agruparLocais(itens: ItemBiblioteca[]): Local[];   // ordenados por nome (localeCompare 'pt')
-export function escondidosNaAbaMapas(itens: ItemBiblioteca[]): ReadonlySet<string>; // caminhos
 export function useLocais(): Local[]; // em useLocais.ts: itens prontos da categoria 'mapas' → agruparLocais (memoizado)
-// itens.ts
-export function filtrarItens(itens, filtro, favoritos, escondidos?: ReadonlySet<string>): ItemBiblioteca[];
 ```
 
 Regras (testadas abaixo):
-- **Pasta de estrutura:** um segmento normalizado que casa com `/^(com|sem) ?grid/`, `/^grid$/`, `/roll ?20/`, `/^\d+ partes/`, `/^(mapa )?inteiro$/`. `pastaDoLocal` é o caminho relativo à pasta raiz, sem o arquivo e sem esses segmentos. Se não sobrar nada, vale o nome da pasta raiz.
-- **`temGrade`:** algum segmento casa com `/^com ?grid/` ou `/^grid$/`, ou o arquivo começa com `g_` (atenção: `gl_` **não** tem grade).
-- **`eParteRoll20`:** algum segmento casa com `/roll ?20/`, ou o nome termina em `_p1` ou `_p2`.
-- **Andar:** `/(?:^|_)(\d)a(?:_|$)/i` no nome do arquivo.
-- **Partes de Roll20:** nunca entram em local.
+- **`pastaDoLocal`:** o caminho da pasta do arquivo relativo à pasta raiz, com a caixa de letras original. Arquivo solto na raiz: o nome da pasta raiz.
+- **`andarDoArquivo`:**
+  - procura no nome do arquivo, sem extensão, um pedaço separado por `_`, `-`, espaço, começo ou fim;
+  - o pedaço deve casar, sem diferenciar maiúsculas, com `\d+ ?andar`, `\d+a`, `t[ée]rreo`, `por[ãa]o` ou `subsolo`;
+  - devolve o pedaço como está escrito (`1A`, `1 Andar`, `Térreo`); se nada casar, `null`;
+  - para comparar andares, use `normalizar` sem espaços (`1 Andar` e `1andar` são o mesmo).
+- **`temGrade`:** o nome do arquivo começa com `g_`, sem diferenciar maiúsculas (atenção: `gl_` **não** tem grade).
+- **Agrupar:** percorra os itens ordenados por caminho. Cada item entra no primeiro grupo que tenha a mesma pasta do local (comparada com `chaveDoCaminho`), o mesmo andar e proporção parecida. Se nenhum servir, abre um grupo novo. Proporção parecida quer dizer `max(r, 1/r) - 1 <= 0.02`, com `r` = (largura/altura do item) ÷ (largura/altura do primeiro item do grupo).
 - **Rótulo da variação:**
   - divida o nome nos separadores `_`, espaço e `-`;
-  - tire os tokens `g`, `gl` e `ap`;
+  - tire os tokens `g`, `gl`, `ap` e `juntado`;
   - tire os tokens que aparecem em todas as variações do local (sem diferenciar maiúsculas);
   - junte com espaço;
   - se ficar vazio, ou se o local tiver uma variação só: `Padrão`.
@@ -219,102 +225,105 @@ Regras (testadas abaixo):
   - primeiro a que tem o token `dia`;
   - depois o rótulo mais curto;
   - por fim a ordem alfabética.
-- **Escondidos:** toda parte de Roll20, e toda versão com grade cujo local tem pelo menos uma sem grade.
+- **`id`:**
+  - `chaveDoCaminho(pasta raiz) + '/' + normalizar(pasta do local)`;
+  - com andar, acrescente `'|' + andar` (normalizado, sem espaços);
+  - se a mesma pasta e andar tiverem mais de um grupo, acrescente `'|' + proporção do primeiro item com 2 casas` (`toFixed(2)`).
+  
+  Uma variação nova com a mesma proporção não muda o `id`.
 
 - [ ] **Step 1: Escrever os testes que falham** (`src/biblioteca/locais.test.ts`)
 
-Use um ajudante `item(caminho, largura, altura)` com pasta raiz `C:/Pack/Mapas` e nomes reais do pack:
+Use um ajudante `item(caminho, largura, altura, pasta = 'C:/Croqui/mapas/battlemaps')` e nomes e tamanhos reais do banco. Abaixo, `B` é `C:/Croqui/mapas/battlemaps`.
 
 ```ts
 it('variações de dia, noite e sangue viram um local só', () => {
   const locais = agruparLocais([
-    item('C:/Pack/Mapas/Estrada Tranquila/Sem Grid/AP_Estrada_Dia.jpg', 4000, 3000),
-    item('C:/Pack/Mapas/Estrada Tranquila/Sem Grid/AP_Estrada_NoiteChuva.jpg', 4000, 3000),
-    item('C:/Pack/Mapas/Estrada Tranquila/Com Grid/G_AP_Estrada_Dia_Sangue.jpg', 4000, 3000),
+    item(`${B}/Estrada Tranquila/AP_Estrada_Dia.jpg`, 3000, 4200),
+    item(`${B}/Estrada Tranquila/AP_Estrada_NoiteChuva.jpg`, 3000, 4200),
+    item(`${B}/Estrada Tranquila/G_AP_Estrada_Dia_Sangue.jpg`, 3000, 4200),
   ]);
   expect(locais).toHaveLength(1);
   expect(locais[0].nome).toBe('Estrada Tranquila');
   expect(locais[0].representante.caminho).toMatch(/AP_Estrada_Dia\.jpg$/);
   expect(locais[0].variacoes.map((v) => v.rotulo).sort()).toEqual(['Dia', 'Dia Sangue', 'NoiteChuva']);
 });
-it('andares diferentes viram locais diferentes', () => {
+it('o mesmo mapa em outra resolução fica no mesmo local', () => {
   const locais = agruparLocais([
-    item('C:/Pack/Mapas/Casa Destrída Base Ocultista 22x23/Sem Grid/GL_CasaDestruída_1A_Chuva_PA.jpg', 5500, 5750),
-    item('C:/Pack/Mapas/Casa Destrída Base Ocultista 22x23/Sem Grid/GL_CasaDestruída_2A_Chuva_PF.jpg', 5500, 5750),
+    item(`${B}/Base da Ordem 36x22/Base_da_Ordem_base.png`, 9083, 5654),
+    item(`${B}/Base da Ordem 36x22/GL_BaseOrdem_Outono.jpg`, 8000, 4980),
   ]);
-  expect(locais.map((l) => l.nome).sort()).toEqual([
-    'Casa Destrída Base Ocultista 22x23 1A', 'Casa Destrída Base Ocultista 22x23 2A',
-  ]);
+  expect(locais).toHaveLength(1);
 });
-it('tamanhos diferentes na mesma pasta viram locais diferentes, com nome desempatado', () => {
+it('andares viram locais diferentes', () => {
   const locais = agruparLocais([
-    item('C:/Pack/Mapas/Acampamento de Verão/Casas Separadas/AP_Enfermaria.jpg', 2000, 1500),
-    item('C:/Pack/Mapas/Acampamento de Verão/Casas Separadas/AP_Quarto_Tutores.jpg', 1800, 1500),
+    item(`${B}/Casa Destruída - Base Ocultista 22x23/GL_CasaDestruída_1A_Chuva_PA.jpg`, 5713, 6000),
+    item(`${B}/Casa Destruída - Base Ocultista 22x23/GL_CasaDestruída_2A_Chuva_PF.jpg`, 5713, 6000),
   ]);
-  expect(locais.map((l) => l.nome).sort()).toEqual([
-    'Casas Separadas — AP_Enfermaria', 'Casas Separadas — AP_Quarto_Tutores',
-  ]);
-});
-it('partes de Roll20 não viram local', () => {
-  expect(agruparLocais([
-    item('C:/Pack/Mapas/Acampamento de Verão/ROLL 20/Sem Grid/AcampamentoVerao_Mar_Dia_P1.jpg', 3000, 3000),
-  ])).toEqual([]);
-});
-it('esconde a versão com grade só quando existe a sem grade', () => {
-  const itens = [
-    item('C:/Pack/Mapas/Base da Ordem 36x22/Com Grid/G_BaseOrdem_Outono.jpg', 9000, 5500),
-    item('C:/Pack/Mapas/Base da Ordem 36x22/Sem Grid/GL_BaseOrdem_Outono.jpg', 9000, 5500),
-    item('C:/Pack/Mapas/Casa Dupla 14x18/COM GRID/G_InteriorCasaDupla_Noite.jpg', 3500, 4500),
-    item('C:/Pack/Mapas/Escola Com Entrada Secreta/Sem Grid/2 Partes (ROLL 20)/escola_normal_dia_p1.jpg', 4000, 3000),
-  ];
-  expect([...escondidosNaAbaMapas(itens)].sort()).toEqual([
-    'C:/Pack/Mapas/Base da Ordem 36x22/Com Grid/G_BaseOrdem_Outono.jpg',
-    'C:/Pack/Mapas/Escola Com Entrada Secreta/Sem Grid/2 Partes (ROLL 20)/escola_normal_dia_p1.jpg',
+  expect(locais.map((l) => l.nome)).toEqual([
+    'Casa Destruída - Base Ocultista 22x23 1A', 'Casa Destruída - Base Ocultista 22x23 2A',
   ]);
 });
-it('GL_ não conta como grade', () => {
-  expect(temGrade('C:/Pack/Mapas/Base da Ordem 36x22/Sem Grid/GL_BaseOrdem_Outono.jpg')).toBe(false);
+it('Térreo e 1 Andar também são andares', () => {
+  const locais = agruparLocais([
+    item(`${B}/Mansão do Caos/Mansão do Caos - 1 Andar.png`, 8460, 4959),
+    item(`${B}/Mansão do Caos/Mansão do Caos - Térreo.png`, 8466, 4959),
+  ]);
+  expect(locais.map((l) => l.nome)).toEqual(['Mansão do Caos 1 Andar', 'Mansão do Caos Térreo']);
 });
-it('pasta de estrutura com data no nome também é ignorada', () => {
-  expect(pastaDoLocal('C:/Pack/Mapas/Cidade Noturna/Sem Grid-20240117T231530Z-001/Sem Grid/CidadeNoturna.jpg', 'C:/Pack/Mapas'))
-    .toBe('Cidade Noturna');
+it('proporções diferentes na mesma pasta viram locais diferentes, com nome desempatado', () => {
+  const locais = agruparLocais([
+    item(`${B}/Acampamento de Verão - Casas/AP_Enfermaria.jpg`, 3384, 2053),
+    item(`${B}/Acampamento de Verão - Casas/AP_Quarto_Tutores.jpg`, 1947, 2519),
+    item(`${B}/Acampamento de Verão - Casas/AP_Quartos_Acampamento_2.jpg`, 1122, 1388),
+  ]);
+  expect(locais.map((l) => l.nome)).toEqual([
+    'Acampamento de Verão - Casas — AP_Enfermaria',
+    'Acampamento de Verão - Casas — AP_Quarto_Tutores',
+    'Acampamento de Verão - Casas — AP_Quartos_Acampamento_2',
+  ]);
+  expect(new Set(locais.map((l) => l.id)).size).toBe(3);
+});
+it('arquivo solto na pasta importada usa o nome dela', () => {
+  const raiz = `${B}/Igreja 13x26`;
+  const [local] = agruparLocais([item(`${raiz}/igreja_base_luzes.jpg`, 2993, 6000, raiz)]);
+  expect(local.nome).toBe('Igreja 13x26');
+});
+it('G_ tem grade e GL_ não', () => {
+  expect(temGrade(`${B}/Praia/G_Praia_Dia.jpg`)).toBe(true);
+  expect(temGrade(`${B}/Base da Ordem 36x22/GL_BaseOrdem_Outono.jpg`)).toBe(false);
 });
 it('o id não muda com a caixa de letras da pasta raiz', () => {
-  const a = agruparLocais([item('C:/Pack/Mapas/Cemitério/Sem Grid/AP_Cemiterio_Noite.jpg', 3000, 3000)]);
-  const b = agruparLocais([{ ...item('c:/pack/mapas/Cemitério/Sem Grid/AP_Cemiterio_Noite.jpg', 3000, 3000), pasta: 'c:/pack/mapas' }]);
+  const a = agruparLocais([item(`${B}/Cemitério/AP_Cemiterio_Noite.jpg`, 4500, 3009)]);
+  const b = agruparLocais([item('c:/croqui/mapas/battlemaps/Cemitério/AP_Cemiterio_Noite.jpg', 4500, 3009, 'c:/croqui/mapas/battlemaps')]);
   expect(a[0].id).toBe(b[0].id);
+});
+it('uma variação nova não muda o id do local', () => {
+  const um = agruparLocais([item(`${B}/Praia/Praia_Dia.jpg`, 4500, 3000)]);
+  const dois = agruparLocais([item(`${B}/Praia/Praia_Dia.jpg`, 4500, 3000), item(`${B}/Praia/Praia_Noite.jpg`, 4500, 3000)]);
+  expect(dois[0].id).toBe(um[0].id);
 });
 ```
 
-Em `itens.test.ts`: `filtrarItens` com `escondidos` contendo um caminho não devolve esse item, e sem o parâmetro devolve tudo, como hoje.
+Teste também `andarDoArquivo`: `GL_CasaDestruída_1A_Chuva_PA.jpg` → `'1A'`, `Mansão do Caos - Térreo.png` → `'Térreo'`, `G_Porao_Igreja_SemArmario.jpg` → `'Porao'`, `AP_Estrada_Dia.jpg` → `null` e `Casa_Area.jpg` → `null` (`area` não é andar).
 
 - [ ] **Step 2: Rodar e ver falhar**
 
-Run: `npx vitest run src/biblioteca/locais.test.ts src/biblioteca/itens.test.ts`
-Expected: FAIL (`locais.ts` não existe; `escondidos` ignorado).
+Run: `npx vitest run src/biblioteca/locais.test.ts`
+Expected: FAIL (`locais.ts` não existe).
 
-- [ ] **Step 3: Implementar `locais.ts`, o parâmetro em `filtrarItens` e `useLocais.ts`**
+- [ ] **Step 3: Implementar `locais.ts` e `useLocais.ts`**
 
 - [ ] **Step 4: Rodar e ver passar**
 
-Run: `npx vitest run src/biblioteca`
-Expected: PASS.
+Run: `npx vitest run src/biblioteca && npx tsc --noEmit && npm run lint`
+Expected: PASS, sem erros.
 
-- [ ] **Step 5: Aba Mapas**
-
-Em `Biblioteca.tsx`, com `categoria === 'mapas'`:
-- passe `escondidosNaAbaMapas(prontos)` para `filtrarItens`, a menos que "todas as versões" esteja ligado;
-- o estado `todasAsVersoes` (useState, começa desligado) liga com um `IconButton` ao lado do botão de favoritos: ícone `Layers`, rótulo "Mostrar todas as versões" (ligado: "Esconder versões repetidas"), `ativo={todasAsVersoes}`;
-- o botão não aparece nas abas Tokens e Props.
-
-Run: `npx tsc --noEmit && npm run lint`
-Expected: sem erros.
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add src/biblioteca/locais.ts src/biblioteca/locais.test.ts src/biblioteca/useLocais.ts src/biblioteca/itens.ts src/biblioteca/itens.test.ts src/panels/Biblioteca.tsx
-git commit -m "feat(biblioteca): agrupar variações do mesmo local e esconder versões repetidas"
+git add src/biblioteca/locais.ts src/biblioteca/locais.test.ts src/biblioteca/useLocais.ts
+git commit -m "feat(biblioteca): agrupar as variações de cada pasta de local"
 ```
 
 ---
@@ -1018,7 +1027,7 @@ git commit -m "feat(banco): janela Ler o banco com confirmação, progresso e pa
   Commit: `docs: fechar a Etapa 7 (falta o teste no app)`.
 - [ ] Revisão final do ramo inteiro e, depois, abrir o app (`npm run tauri dev`) com a lista de teste para o usuário:
   1. Configurações de IA (Ctrl+,): guardar a chave, Testar, escolher o modelo e o provedor;
-  2. aba Mapas sem as versões com grade e sem as partes Roll20, e o botão "Mostrar todas as versões";
-  3. Ler o banco (Ctrl+Shift+L): confirmar com poucos locais (importar só uma subpasta do pack, ~10 locais), ver o progresso e testar o Parar;
+  2. importar `mapas/battlemaps` como Mapas e abrir Ler o banco: a contagem deve dar cerca de 52 locais. Mansão do Caos aparece com 2 andares e Acampamento de Verão - Casas com 3 casas. Cancelar sem ler;
+  3. Ler o banco (Ctrl+Shift+L) de verdade com poucos locais: remover `battlemaps` da biblioteca, importar só 2 ou 3 pastas de local (por exemplo `Igreja 13x26` e `Cemitério`), ver o progresso e testar o Parar;
   4. fechar e reabrir o app: os locais lidos não aparecem para ler de novo ("Pronto quando");
   5. apagar a chave e conferir que ela sumiu do Gerenciador de Credenciais do Windows (Credenciais do Windows → "Croqui").
