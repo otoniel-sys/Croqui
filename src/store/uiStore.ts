@@ -7,10 +7,14 @@ type EstadoPainel = { aberto: boolean; largura: number };
  * Janela aberta por cima do editor.
  * - `novoMapa`: `imagem` é o caminho de um mapa da biblioteca que já entra como fundo.
  * - `alteracoesNaoSalvas`: `continuar` é o que o usuário pediu (abrir, criar, fechar).
+ * - `configuracoesIa`: chaves, provedor e modelos.
+ * - `lerBanco`: confirmação e progresso da leitura dos mapas pela IA.
  */
 export type Dialogo =
   | { tipo: 'novoMapa'; imagem: string | null }
-  | { tipo: 'alteracoesNaoSalvas'; continuar: () => void };
+  | { tipo: 'alteracoesNaoSalvas'; continuar: () => void }
+  | { tipo: 'configuracoesIa' }
+  | { tipo: 'lerBanco' };
 
 type UiStore = {
   paineis: Record<Lado, EstadoPainel>;
@@ -20,6 +24,8 @@ type UiStore = {
   redimensionarPainel: (lado: Lado, largura: number) => void;
   abrirNovoMapa: (imagem?: string) => void;
   abrirAlteracoesNaoSalvas: (continuar: () => void) => void;
+  abrirConfiguracoesIa: () => void;
+  abrirLerBanco: () => void;
   fecharDialogo: () => void;
 };
 
@@ -37,6 +43,8 @@ export const useUiStore = create<UiStore>()((set) => {
     dialogo: null,
     abrirNovoMapa: (imagem) => set({ dialogo: { tipo: 'novoMapa', imagem: imagem ?? null } }),
     abrirAlteracoesNaoSalvas: (continuar) => set({ dialogo: { tipo: 'alteracoesNaoSalvas', continuar } }),
+    abrirConfiguracoesIa: () => set({ dialogo: { tipo: 'configuracoesIa' } }),
+    abrirLerBanco: () => set({ dialogo: { tipo: 'lerBanco' } }),
     fecharDialogo: () => set({ dialogo: null }),
     alternarPainel: (lado) => atualizar(lado, (painel) => ({ aberto: !painel.aberto })),
     redimensionarPainel: (lado, largura) =>

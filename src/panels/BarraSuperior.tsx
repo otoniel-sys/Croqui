@@ -19,6 +19,7 @@ const MENUS: readonly { nome: string; grupos: readonly Grupo[] }[] = [
       ['paraFrente', 'paraTras'],
     ],
   },
+  { nome: 'IA', grupos: [['lerBanco'], ['configuracoesIa']] },
   { nome: 'Ferramentas', grupos: [['selecionar', 'nevoa']] },
   { nome: 'Exibir', grupos: [['grade', 'enquadrar'], ['painelEsquerdo', 'painelDireito']] },
 ];

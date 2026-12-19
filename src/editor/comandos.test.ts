@@ -3,6 +3,7 @@ import { mapaDeExemplo } from '../model/mapaDeExemplo';
 import { atualizarCamada, moverObjetos } from '../model/operacoes';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
+import { useUiStore } from '../store/uiStore';
 import { COMANDOS } from './comandos';
 
 const mapa = () => useMapaStore.getState().historico?.presente;
@@ -99,5 +100,22 @@ describe('comandos de edição', () => {
     COMANDOS.excluir.executar();
     expect(mapa()?.props.some((p) => p.id === 'p1')).toBe(true);
     expect(mapa()?.tokens.some((t) => t.id === 't1')).toBe(false);
+  });
+});
+
+describe('comandos da IA', () => {
+  it('configuracoesIa e lerBanco existem com os atalhos e abrem as janelas', () => {
+    expect(COMANDOS.configuracoesIa.atalho).toBe('Ctrl+,');
+    expect(COMANDOS.lerBanco.atalho).toBe('Ctrl+Shift+L');
+    COMANDOS.configuracoesIa.executar();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'configuracoesIa' });
+    COMANDOS.lerBanco.executar();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'lerBanco' });
+    useUiStore.getState().fecharDialogo();
+  });
+
+  it('nenhum atalho se repete', () => {
+    const atalhos = Object.values(COMANDOS).map((comando) => comando.atalho.toLowerCase());
+    expect(new Set(atalhos).size).toBe(atalhos.length);
   });
 });

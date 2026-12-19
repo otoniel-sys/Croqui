@@ -1,6 +1,6 @@
 import {
   Copy, FilePlus2, FolderOpen, FolderPlus, Grid3x3, Maximize, MousePointer2, PanelLeft, PanelRight,
-  Redo2, RotateCcw, RotateCw, Save, SaveAll, SquareDashed, Trash2, Undo2,
+  Redo2, RotateCcw, RotateCw, Save, SaveAll, ScanSearch, Settings, SquareDashed, Trash2, Undo2,
   BringToFront, SendToBack, X, type LucideIcon,
 } from 'lucide-react';
 import type { Mapa } from '../model/esquema';
@@ -155,6 +155,18 @@ export const COMANDOS = {
     atalho: 'Ctrl+2',
     icone: PanelRight,
     executar: () => useUiStore.getState().alternarPainel('direito'),
+  },
+  lerBanco: {
+    rotulo: 'Ler o banco com IA…',
+    atalho: 'Ctrl+Shift+L',
+    icone: ScanSearch,
+    executar: () => useUiStore.getState().abrirLerBanco(),
+  },
+  configuracoesIa: {
+    rotulo: 'Configurações de IA…',
+    atalho: 'Ctrl+,',
+    icone: Settings,
+    executar: () => useUiStore.getState().abrirConfiguracoesIa(),
   },
 } satisfies Record<string, Comando>;
 

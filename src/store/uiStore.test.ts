@@ -20,3 +20,13 @@ describe('abrirNovoMapa', () => {
     expect(useUiStore.getState().dialogo).toBeNull();
   });
 });
+
+describe('janelas da IA', () => {
+  it('abrirConfiguracoesIa e abrirLerBanco abrem as janelas', () => {
+    useUiStore.getState().abrirConfiguracoesIa();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'configuracoesIa' });
+    useUiStore.getState().abrirLerBanco();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'lerBanco' });
+    useUiStore.getState().fecharDialogo();
+  });
+});
