@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Packs comprados pelo usuário (uso pessoal): nunca vão para o repositório
+/ARSENAL PARANORMAL/
