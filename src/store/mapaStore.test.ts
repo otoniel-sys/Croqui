@@ -15,7 +15,7 @@ import {
   moverParaCamada,
 } from '../model/operacoes';
 import { girarMantendoEncaixe } from '../editor/objetos';
-import { useMapaStore } from './mapaStore';
+import { temAlteracoes, useMapaStore } from './mapaStore';
 
 const xDoT1 = () => useMapaStore.getState().historico?.presente.tokens.find((t) => t.id === 't1')?.x;
 
@@ -89,5 +89,47 @@ describe('cada ação do editor desfaz e refaz', () => {
     expect(useMapaStore.getState().historico?.presente).toBe(antes);
     useMapaStore.getState().refazer();
     expect(useMapaStore.getState().historico?.presente).toEqual(depois?.presente);
+  });
+});
+
+describe('alterações não salvas', () => {
+  const alterada = () => useMapaStore.getState().alterar((m) => moverObjetos(m, ['t1'], 1, 0));
+  const pendente = () => temAlteracoes(useMapaStore.getState());
+
+  beforeEach(() => useMapaStore.getState().abrirMapa(mapaDeExemplo()));
+
+  it('mapa recém-aberto não tem alterações', () => {
+    expect(pendente()).toBe(false);
+    expect(useMapaStore.getState().arquivo).toBeNull();
+  });
+
+  it('abrir com arquivo guarda o caminho', () => {
+    useMapaStore.getState().abrirMapa(mapaDeExemplo(), 'C:/m/Mansao.mapa.json');
+    expect(useMapaStore.getState().arquivo).toBe('C:/m/Mansao.mapa.json');
+    expect(pendente()).toBe(false);
+  });
+
+  it('uma mudança marca alteração, e desfazer até o começo desmarca', () => {
+    alterada();
+    expect(pendente()).toBe(true);
+    useMapaStore.getState().desfazer();
+    expect(pendente()).toBe(false);
+  });
+
+  it('marcarSalvo limpa a marca, e uma nova mudança volta a marcar', () => {
+    alterada();
+    const gravado = useMapaStore.getState().historico!.presente;
+    useMapaStore.getState().marcarSalvo('C:/m/Mansao.mapa.json', gravado);
+    expect(pendente()).toBe(false);
+    expect(useMapaStore.getState().arquivo).toBe('C:/m/Mansao.mapa.json');
+    alterada();
+    expect(pendente()).toBe(true);
+  });
+
+  it('mudança feita durante o salvamento continua pendente', () => {
+    const gravado = useMapaStore.getState().historico!.presente;
+    alterada();
+    useMapaStore.getState().marcarSalvo('C:/m/Mansao.mapa.json', gravado);
+    expect(pendente()).toBe(true);
   });
 });

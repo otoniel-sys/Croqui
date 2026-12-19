@@ -31,7 +31,7 @@ describe('validarMapa', () => {
   });
 
   it('recusa versão desconhecida', () => {
-    expect(algumErroEm(errosDe({ ...mapaDeExemplo(), versao: 2 }), 'versao')).toBe(true);
+    expect(algumErroEm(errosDe({ ...mapaDeExemplo(), versao: 0 }), 'versao')).toBe(true);
   });
 
   it('recusa grade fora de 1 a 100 quadrados ou fracionada', () => {
@@ -99,5 +99,13 @@ describe('validarMapa', () => {
   it('escreve as mensagens em português', () => {
     const erros = errosDe({ ...mapaDeExemplo(), nome: 42 });
     expect(erros.join(' ')).toMatch(/esperado|inválid/i);
+  });
+});
+
+describe('versão do arquivo', () => {
+  it('mapa de versão mais nova dá só o erro de versão', () => {
+    expect(errosDe({ ...mapaDeExemplo(), versao: 2 })).toEqual([
+      'Este mapa foi salvo por uma versão mais nova do Croqui.',
+    ]);
   });
 });

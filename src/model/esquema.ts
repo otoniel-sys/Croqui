@@ -148,12 +148,20 @@ export type ResultadoValidacao = { ok: true; mapa: Mapa } | { ok: false; erros: 
 
 /** Confere um mapa lido de arquivo. Os erros dizem onde está o problema, como `props[2].w: ...`. */
 export function validarMapa(dados: unknown): ResultadoValidacao {
+  if (deVersaoMaisNova(dados)) {
+    return { ok: false, erros: ['Este mapa foi salvo por uma versão mais nova do Croqui.'] };
+  }
   const resultado = esquemaMapa.safeParse(dados);
   if (resultado.success) return { ok: true, mapa: resultado.data };
   return {
     ok: false,
     erros: resultado.error.issues.map((issue) => `${caminhoLegivel(issue.path)}: ${issue.message}`),
   };
+}
+
+function deVersaoMaisNova(dados: unknown): boolean {
+  if (typeof dados !== 'object' || dados === null || !('versao' in dados)) return false;
+  return typeof dados.versao === 'number' && dados.versao > VERSAO_MAPA;
 }
 
 function caminhoLegivel(caminho: readonly PropertyKey[]): string {

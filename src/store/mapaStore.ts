@@ -14,9 +14,19 @@ import {
 type MapaStore = {
   /** `null` enquanto nenhum mapa estiver aberto. */
   historico: Historico<Mapa> | null;
+  /** Caminho do `.mapa.json` aberto, ou `null` se o mapa nunca foi salvo. */
+  arquivo: string | null;
+  /**
+   * O mapa como foi gravado por último (ou aberto). Há alterações quando o mapa atual é outro
+   * objeto: desfazer até este ponto volta a "sem alterações".
+   */
+  salvo: Mapa | null;
   /** Conta quantos mapas foram abertos; o canvas usa para enquadrar cada mapa novo uma vez. */
   aberturas: number;
-  abrirMapa: (mapa: Mapa) => void;
+  /** Abre um mapa. Sem `arquivo`, é um mapa novo, que só conta como não salvo depois de mudar. */
+  abrirMapa: (mapa: Mapa, arquivo?: string | null) => void;
+  /** Registra que `mapa` foi gravado em `arquivo`. Mudanças feitas depois continuam pendentes. */
+  marcarSalvo: (arquivo: string, mapa: Mapa) => void;
   /** Aplica uma operação de `model/operacoes` e grava um passo no histórico. */
   alterar: (operacao: (mapa: Mapa) => Mapa) => void;
   /**
@@ -38,8 +48,12 @@ export const useMapaStore = create<MapaStore>()((set) => {
 
   return {
     historico: null,
+    arquivo: null,
+    salvo: null,
     aberturas: 0,
-    abrirMapa: (mapa) => set(({ aberturas }) => ({ historico: criarHistorico(mapa), aberturas: aberturas + 1 })),
+    abrirMapa: (mapa, arquivo = null) =>
+      set(({ aberturas }) => ({ historico: criarHistorico(mapa), arquivo, salvo: mapa, aberturas: aberturas + 1 })),
+    marcarSalvo: (arquivo, mapa) => set({ arquivo, salvo: mapa }),
     alterar: (operacao) => comHistorico((h) => registrar(h, operacao(h.presente))),
     previa: (operacao) => comHistorico((h) => previa(h, operacao(h.previaDesde?.estado ?? h.presente))),
     confirmarPrevia: () => comHistorico(confirmarPrevia),
@@ -51,3 +65,10 @@ export const useMapaStore = create<MapaStore>()((set) => {
 
 /** O mapa aberto, ou `null`. */
 export const useMapa = () => useMapaStore((estado) => estado.historico?.presente ?? null);
+
+/** Há mudanças no mapa aberto que ainda não foram gravadas. */
+export function temAlteracoes(estado: Pick<MapaStore, 'historico' | 'salvo'>): boolean {
+  return estado.historico !== null && estado.historico.presente !== estado.salvo;
+}
+
+export const useTemAlteracoes = () => useMapaStore(temAlteracoes);
