@@ -1,23 +1,27 @@
 /** Biblioteca: pastas do usuário, miniaturas e configuração, pelo lado Rust. */
 import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
+import type { Provedor } from './ia';
 
 export type Categoria = 'mapas' | 'tokens' | 'props';
 export type ImagemDaPasta = { caminho: string; larguraPx: number; alturaPx: number };
 export type PastaBiblioteca = { caminho: string; categoria: Categoria };
 /** Um mapa de Meus mapas. `abertoEm`: última vez que foi salvo ou aberto, em milissegundos. */
 export type MapaSalvo = { caminho: string; nome: string; abertoEm: number };
+/** Provedor que lê o banco e modelo escolhido para cada provedor. */
+export type ConfigIa = { provedor: Provedor | null; modelos: Partial<Record<Provedor, string>> };
 export type ConfigBiblioteca = {
   versao: number;
   pastas: PastaBiblioteca[];
   /** Caminhos das imagens e dos mapas favoritos. */
   favoritos: string[];
   mapas: MapaSalvo[];
+  ia: ConfigIa;
 };
-/** Configurações gravadas antes de Meus mapas não têm `mapas`. */
-export type ConfigLida = Omit<ConfigBiblioteca, 'mapas'> & { mapas?: MapaSalvo[] };
+/** Configurações antigas não têm `mapas` (antes de Meus mapas) nem `ia` (antes da Etapa 7). */
+export type ConfigLida = Omit<ConfigBiblioteca, 'mapas' | 'ia'> & { mapas?: MapaSalvo[]; ia?: ConfigIa };
 
-const CONFIG_VAZIA: ConfigBiblioteca = { versao: 1, pastas: [], favoritos: [], mapas: [] };
+const CONFIG_VAZIA: ConfigBiblioteca = { versao: 1, pastas: [], favoritos: [], mapas: [], ia: { provedor: null, modelos: {} } };
 
 /** Fora do app (no navegador, durante o desenvolvimento) não há Rust para chamar. */
 export function dentroDoApp(): boolean {

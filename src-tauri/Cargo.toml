@@ -24,6 +24,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Tamanho das imagens da biblioteca e miniaturas.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# Chaves de IA no Gerenciador de Credenciais do Windows (nunca em arquivo).
+keyring = { version = "3", features = ["windows-native"] }
+# Chamadas HTTP aos provedores de IA, feitas só pelo Rust.
+reqwest = { version = "0.12", features = ["json"] }
+# A imagem do mapa vai em base64 nos três provedores.
+base64 = "0.22"
 
 [dev-dependencies]
 tempfile = "3"

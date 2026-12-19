@@ -1,7 +1,10 @@
 mod biblioteca;
+mod ia;
 mod projeto;
 
 use biblioteca::{Config, ConfigLida, ImagemDaPasta};
+use ia::Provedor;
+use ia::cofre::{self, Cofre, CofreWindows};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
@@ -83,6 +86,22 @@ fn existe_arquivo(caminho: String) -> bool {
     Path::new(&caminho).is_file()
 }
 
+/// Guarda a chave no cofre do Windows. Nenhum comando devolve a chave.
+#[tauri::command]
+async fn guardar_chave(provedor: Provedor, chave: String) -> Result<(), String> {
+    em_segundo_plano(move || cofre::guardar_chave_em(&CofreWindows, provedor, &chave)).await
+}
+
+#[tauri::command]
+async fn apagar_chave(provedor: Provedor) -> Result<(), String> {
+    em_segundo_plano(move || CofreWindows.apagar(provedor)).await
+}
+
+#[tauri::command]
+async fn chaves_guardadas() -> Result<Vec<Provedor>, String> {
+    em_segundo_plano(|| Ok(cofre::chaves_guardadas_em(&CofreWindows))).await
+}
+
 pub fn run() {
     tauri::Builder::default()
         // O arquivo escolhido na janela de abrir é liberado para o protocolo de imagens.
@@ -100,7 +119,10 @@ pub fn run() {
             salvar_config,
             ler_projeto,
             salvar_projeto,
-            existe_arquivo
+            existe_arquivo,
+            guardar_chave,
+            apagar_chave,
+            chaves_guardadas
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Croqui");

@@ -105,3 +105,47 @@ describe('Meus mapas', () => {
     expect(store.getState().filtro.categoria).toBe('tokens');
   });
 });
+
+describe('configuração da IA', () => {
+  const configVazia = { versao: 1, pastas: [], favoritos: [], mapas: [] };
+
+  it('configuração sem ia começa sem provedor e sem modelos', async () => {
+    plataforma.lerConfig.mockResolvedValue({ config: configVazia, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    expect(store.getState().ia).toEqual({ provedor: null, modelos: {} });
+  });
+
+  it('lê a ia gravada', async () => {
+    const ia = { provedor: 'gemini', modelos: { gemini: 'gemini-x' } };
+    plataforma.lerConfig.mockResolvedValue({ config: { ...configVazia, ia }, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    expect(store.getState().ia).toEqual(ia);
+    expect(store.getState().modeloDe('gemini')).toBe('gemini-x');
+  });
+
+  it('definirIa grava a configuração com a ia nova', async () => {
+    plataforma.lerConfig.mockResolvedValue({ config: configVazia, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    store.getState().definirIa({ provedor: 'claude' });
+    await esperarTarefas();
+
+    expect(plataforma.salvarConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ia: { provedor: 'claude', modelos: {} } }),
+    );
+  });
+
+  it('modelo padrão: Claude tem, Gemini não', async () => {
+    plataforma.lerConfig.mockResolvedValue({ config: configVazia, aviso: null });
+    const store = await novoStore();
+    await store.getState().iniciar();
+
+    expect(store.getState().modeloDe('claude')).toBe('claude-opus-5-5');
+    expect(store.getState().modeloDe('gemini')).toBeNull();
+  });
+});

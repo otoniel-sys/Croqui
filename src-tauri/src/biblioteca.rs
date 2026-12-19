@@ -1,7 +1,9 @@
 //! Biblioteca: imagens das pastas do usuário, miniaturas e configuração.
 //! Nunca altera nem apaga arquivos das pastas do usuário.
 
+use crate::ia::Provedor;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -46,6 +48,17 @@ pub struct Config {
     /// Meus mapas: os que o usuário salvou ou abriu. Configurações antigas não têm este campo.
     #[serde(default)]
     pub mapas: Vec<MapaSalvo>,
+    /// Provedor que lê o banco e modelo escolhido para cada um. Configurações antigas não têm.
+    #[serde(default)]
+    pub ia: ConfigIa,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ConfigIa {
+    pub provedor: Option<Provedor>,
+    /// Chave = `Provedor::id()`.
+    pub modelos: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -60,7 +73,7 @@ pub struct MapaSalvo {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { versao: 1, pastas: Vec::new(), favoritos: Vec::new(), mapas: Vec::new() }
+        Config { versao: 1, pastas: Vec::new(), favoritos: Vec::new(), mapas: Vec::new(), ia: ConfigIa::default() }
     }
 }
 
@@ -303,6 +316,30 @@ mod testes {
     }
 
     #[test]
+    fn config_sem_ia_le_padrao() {
+        let raiz = tempfile::tempdir().unwrap();
+        let arquivo = raiz.path().join("biblioteca.json");
+        fs::write(&arquivo, r#"{ "versao": 1, "pastas": [], "favoritos": [] }"#).unwrap();
+
+        let lida = ler_config_de(&arquivo).unwrap();
+
+        assert_eq!(lida.config.ia, ConfigIa::default());
+        assert_eq!(lida.config.ia.provedor, None);
+        assert!(lida.config.ia.modelos.is_empty());
+    }
+
+    #[test]
+    fn config_ia_ida_e_volta_em_camel_case() {
+        let mut config = Config::default();
+        config.ia.provedor = Some(Provedor::Claude);
+        config.ia.modelos.insert("claude".into(), "claude-opus-5-5".into());
+
+        let texto = serde_json::to_string(&config).unwrap();
+        assert!(texto.contains(r#""ia":{"provedor":"claude","modelos":{"claude":"claude-opus-5-5"}}"#), "{texto}");
+        assert_eq!(serde_json::from_str::<Config>(&texto).unwrap(), config);
+    }
+
+    #[test]
     fn mapa_salvo_usa_camel_case_no_json() {
         let mapa = MapaSalvo { caminho: "C:/m/a.mapa.json".into(), nome: "A".into(), aberto_em: 5 };
         let texto = serde_json::to_string(&mapa).unwrap();
@@ -318,6 +355,7 @@ mod testes {
             pastas: vec![PastaBiblioteca { caminho: "C:/Mapas".into(), categoria: Categoria::Mapas }],
             favoritos: vec!["C:/Mapas/porao.png".into()],
             mapas: vec![MapaSalvo { caminho: "C:/m/Mansao.mapa.json".into(), nome: "Mansão".into(), aberto_em: 1_700_000_000_000 }],
+            ia: ConfigIa::default(),
         };
 
         salvar_config_em(&arquivo, &config).unwrap();

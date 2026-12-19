@@ -7,12 +7,14 @@ import {
   listarImagens,
   salvarConfig,
   type Categoria,
+  type ConfigIa,
   type MapaSalvo,
   type PastaBiblioteca,
 } from '../platform/biblioteca';
 import { esquecerMapa, registrarMapa } from '../biblioteca/meusMapas';
 import { criarFila } from '../biblioteca/fila';
 import { mensagemDe, useAvisoStore } from './avisoStore';
+import { MODELO_PADRAO, type Provedor } from '../platform/ia';
 
 export type EstadoPasta =
   | { estado: 'carregando' }
@@ -45,7 +47,15 @@ type BibliotecaStore = {
   registrarMapa: (caminho: string, nome: string) => void;
   /** Tira o mapa de Meus mapas e dos favoritos. O arquivo continua no PC. */
   esquecerMapa: (caminho: string) => void;
+  /** Provedor que lê o banco e modelo de cada provedor. */
+  ia: ConfigIa;
+  /** Muda a configuração da IA e grava pela fila de sempre. */
+  definirIa: (mudanca: Partial<ConfigIa>) => void;
+  /** Modelo escolhido para o provedor, ou o padrão dele; `null` se ainda não há. */
+  modeloDe: (provedor: Provedor) => string | null;
 };
+
+const IA_VAZIA: ConfigIa = { provedor: null, modelos: {} };
 
 const avisarErro = (texto: string) => useAvisoStore.getState().avisar('erro', texto);
 
@@ -63,8 +73,8 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
     }
     // O estado é lido na hora de gravar, então a última gravação sempre leva o mais novo.
     gravar(() => {
-      const { pastas, favoritos, mapas } = get();
-      return salvarConfig({ versao: 1, pastas, favoritos: [...favoritos], mapas });
+      const { pastas, favoritos, mapas, ia } = get();
+      return salvarConfig({ versao: 1, pastas, favoritos: [...favoritos], mapas, ia });
     }).catch((erro: unknown) => avisarErro(`Não foi possível guardar a biblioteca. ${mensagemDe(erro)}`));
   };
 
@@ -78,6 +88,7 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
     filtro: { categoria: 'mapas', busca: '', soFavoritos: false },
     aba: 'mapas',
     mapas: [],
+    ia: IA_VAZIA,
 
     iniciar: async () => {
       if (iniciada) return;
@@ -86,7 +97,12 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
         const { config, aviso } = await lerConfig();
         if (aviso) avisarErro(aviso);
         podeGuardar = true;
-        set({ pastas: config.pastas, favoritos: new Set(config.favoritos), mapas: config.mapas ?? [] });
+        set({
+          pastas: config.pastas,
+          favoritos: new Set(config.favoritos),
+          mapas: config.mapas ?? [],
+          ia: config.ia ?? IA_VAZIA,
+        });
         await Promise.all(config.pastas.map((pasta) => get().carregarPasta(pasta.caminho)));
       } catch (erro) {
         avisarErro(`Não foi possível abrir a biblioteca. ${mensagemDe(erro)}`);
@@ -164,5 +180,12 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
       });
       guardar();
     },
+
+    definirIa: (mudanca) => {
+      set(({ ia }) => ({ ia: { ...ia, ...mudanca } }));
+      guardar();
+    },
+
+    modeloDe: (provedor) => get().ia.modelos[provedor] ?? MODELO_PADRAO[provedor] ?? null,
   };
 });
