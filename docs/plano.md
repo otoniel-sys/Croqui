@@ -4,7 +4,7 @@
 
 ## Onde paramos (atualizado em 2026-12-21)
 
-**As Etapas 1 a 6 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
+**As Etapas 1 a 7 e a 7B estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
@@ -28,14 +28,14 @@
      - Cemitério ficou com grade estimada (32×21): conferir e pôr o tamanho no nome da pasta;
      - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
-4. **Etapa 7B (IA pelas assinaturas): construída em 2026-12-21, falta o usuário testar no app.** Ramo `etapa-7b-assinaturas`, ainda fora do `main`. Proposta em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md` e plano em `docs/superpowers/plans/2026-12-21-ia-pelas-assinaturas.md` (10 tarefas feitas).
+4. **Etapa 7B (IA pelas assinaturas): concluída.** Testada no app pelo usuário em 2026-12-21 (tudo passou) e juntada no `main`. Proposta em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md` e plano em `docs/superpowers/plans/2026-12-21-ia-pelas-assinaturas.md` (10 tarefas feitas).
    - **O que faz:** lê o banco pela assinatura do Claude Pro (Claude Code) ou do Google AI Pro (Antigravity), sem custo extra. Cada provedor escolhe entre Assinatura e Chave de API. O GPT continua só pela chave.
    - **Cota em %** nas Configurações de IA, em Ler o banco e na barra de status. Em 65% informa, em 75% avisa, em 90% pausa e pergunta, em 100% para.
    - **Guia de modelos** com vantagem, desvantagem, tempo e gasto. O padrão do Claude é o Opus; o do Gemini, o Helium (Low).
    - **Gasto menor:** imagem de até 1.568 px, sem gravar cache, sem ferramentas; dá para escolher quantos locais ler; três erros seguidos param a fila.
    - **Testado de verdade pela tela:** Casa Dupla 14x18 com o Opus e Plantação Assombrada 38x26 com o Helium, menos de 1% da sessão cada uma. As configurações do usuário foram devolvidas como estavam, então essas duas leituras não ficaram guardadas.
    - 360 testes TS e 113 Rust passando, depois da revisão final (5 achados importantes corrigidos).
-   - **Próximo passo:** o usuário testa no app; com o OK dele, juntar no `main` e enviar. Depois, escrever o plano da Etapa 8 (uma só chamada de texto, sem imagem), incluindo as correções do teste da Etapa 7 listadas acima. O tempo do local atual já aparece na janela.
+   - **Próximo passo:** escrever o plano da Etapa 8 (uma só chamada de texto, sem imagem), incluindo as correções do teste da Etapa 7 listadas acima. O tempo do local atual já aparece na janela.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -84,8 +84,8 @@
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
-| 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Construída, **falta o teste do usuário** |
-| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | Depois da 7B |
+| 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Pronta |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | **Próxima** (falta o plano) |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
 | 11. Névoa | Áreas escurecidas | A fazer |
