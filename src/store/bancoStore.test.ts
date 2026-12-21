@@ -21,13 +21,16 @@ function locais(): Local[] {
   return agruparLocais([item(`${B}/Alfa 4x3/a.jpg`), item(`${B}/Beta 4x3/b.jpg`), item(`${B}/Gama 4x3/c.jpg`)]);
 }
 
-const RESPOSTA = JSON.stringify({
-  descricao: 'Um lugar.',
-  etiquetas: ['interior'],
-  comodos: [],
-  ocupacao: ['....', '....', '....'],
-  passagens: [],
-});
+const comTexto = (texto: string) => ({ texto, cota: null });
+const RESPOSTA = comTexto(
+  JSON.stringify({
+    descricao: 'Um lugar.',
+    etiquetas: ['interior'],
+    comodos: [],
+    ocupacao: ['....', '....', '....'],
+    passagens: [],
+  }),
+);
 
 /** Stores novos, com o banco já carregado (vazio) e o Claude escolhido. */
 async function novosStores({ carregado = true } = {}) {
@@ -77,7 +80,7 @@ describe('bancoStore', () => {
     await useBancoStore.getState().lerLocais(lista);
 
     expect(ia.pedirIa).toHaveBeenCalledTimes(3);
-    expect(ia.pedirIa.mock.calls[0]![0]).toMatchObject({ provedor: 'claude', modelo: 'claude-opus-5-5' });
+    expect(ia.pedirIa.mock.calls[0]![0]).toMatchObject({ provedor: 'claude', modelo: 'claude-haiku-5-5' });
     expect(banco.salvarLeitura.mock.calls.map((chamada) => chamada[0])).toEqual(lista.map((local) => local.id));
     expect(Object.keys(useBancoStore.getState().leituras).sort()).toEqual(lista.map((local) => local.id).sort());
     expect(useBancoStore.getState().progresso).toBeNull();
@@ -87,7 +90,7 @@ describe('bancoStore', () => {
   it('resposta quebrada deixa o local com erro e segue para o próximo', async () => {
     const { useBancoStore, useAvisoStore } = await novosStores();
     const lista = locais();
-    ia.pedirIa.mockResolvedValueOnce('não é json');
+    ia.pedirIa.mockResolvedValueOnce(comTexto('não é json'));
 
     await useBancoStore.getState().lerLocais(lista);
 

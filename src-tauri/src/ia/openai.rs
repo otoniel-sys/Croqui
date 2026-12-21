@@ -95,6 +95,7 @@ mod tests {
     fn pedido() -> PedidoIa {
         PedidoIa {
             provedor: Provedor::Openai,
+            conexao: crate::ia::Conexao::Api,
             modelo: "gpt-x".into(),
             instrucoes: "Leia o mapa.".into(),
             texto: "Este mapa tem 2 colunas e 1 linhas.".into(),

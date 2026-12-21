@@ -120,6 +120,7 @@ mod tests {
     fn pedido() -> PedidoIa {
         PedidoIa {
             provedor: Provedor::Gemini,
+            conexao: crate::ia::Conexao::Api,
             modelo: "gemini-x-pro".into(),
             instrucoes: "Leia o mapa.".into(),
             texto: "Este mapa tem 2 colunas e 1 linhas.".into(),

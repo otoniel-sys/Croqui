@@ -7,8 +7,20 @@ import { invoke } from '@tauri-apps/api/core';
 export type Provedor = 'claude' | 'gemini' | 'openai';
 export const PROVEDORES: readonly Provedor[] = ['claude', 'gemini', 'openai'];
 export const ROTULO_PROVEDOR: Record<Provedor, string> = { claude: 'Claude', gemini: 'Gemini', openai: 'GPT' };
-/** Gemini e GPT trocam de nome de modelo rápido demais: o usuário escolhe da lista do Testar. */
-export const MODELO_PADRAO: Partial<Record<Provedor, string>> = { claude: 'claude-opus-5-5' };
+/** Modelo da API. Gemini e GPT trocam de nome rápido demais: o usuário escolhe da lista do Testar. */
+export const MODELO_PADRAO: Partial<Record<Provedor, string>> = { claude: 'claude-haiku-5-5' };
+
+/** `assinatura`: pelo programa oficial, com o plano do usuário. `api`: com a chave, cobrada por uso. */
+export type Conexao = 'assinatura' | 'api';
+/** Login do programa oficial. `loginApi`: entrou com chave de API, que é cobrada à parte. */
+export type Situacao = 'pronto' | 'semLogin' | 'naoEncontrado' | 'loginApi' | 'desconhecido';
+/** Parte da cota já usada (0 a 100). `renova` vem como o programa informou; ver `quandoRenova`. */
+export type JanelaCota = { janela: 'sessao' | 'semana'; usado: number; renova: string | null };
+export type RespostaIa = {
+  /** O JSON pedido no esquema. */
+  texto: string;
+  cota: JanelaCota[] | null;
+};
 
 export type ErroIa = { tipo: 'chave' | 'limite' | 'rede' | 'recusa' | 'resposta' | 'outro'; mensagem: string };
 
@@ -32,9 +44,10 @@ export function chavesGuardadas(): Promise<Provedor[]> {
   return invoke<Provedor[]>('chaves_guardadas');
 }
 
-/** Pedido neutro: o Rust põe a chave, prepara a imagem e chama o provedor. */
+/** Pedido neutro: o Rust prepara a imagem e fala com o provedor pela conexão escolhida. */
 export type PedidoIa = {
   provedor: Provedor;
+  conexao: Conexao;
   modelo: string;
   instrucoes: string;
   texto: string;
@@ -58,7 +71,16 @@ export function testarIa(provedor: Provedor): Promise<string[]> {
   return comErroIa(invoke<string[]>('testar_ia', { provedor }));
 }
 
-/** Texto da resposta do provedor (o JSON pedido no esquema). */
-export function pedirIa(pedido: PedidoIa): Promise<string> {
-  return comErroIa(invoke<string>('pedir_ia', { pedido }));
+export function pedirIa(pedido: PedidoIa): Promise<RespostaIa> {
+  return comErroIa(invoke<RespostaIa>('pedir_ia', { pedido }));
+}
+
+/** Pergunta ao programa oficial se há login. Não gasta tokens. */
+export function situacaoAssinatura(provedor: Provedor): Promise<Situacao> {
+  return invoke<Situacao>('situacao_assinatura', { provedor });
+}
+
+/** Cota do plano já usada; `null` se não deu para saber. Não gasta tokens. */
+export function cotaIa(provedor: Provedor, modelo: string): Promise<JanelaCota[] | null> {
+  return invoke<JanelaCota[] | null>('cota_ia', { provedor, modelo });
 }

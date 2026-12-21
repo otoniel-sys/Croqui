@@ -5,6 +5,7 @@
 //! `enviar` faz o HTTP e o adaptador lê a resposta, devolvendo só o texto.
 
 pub mod antigravity;
+pub mod assinatura;
 pub mod claude;
 pub mod claude_code;
 pub mod cofre;
@@ -126,6 +127,8 @@ pub enum Situacao {
 #[serde(rename_all = "camelCase")]
 pub struct PedidoIa {
     pub provedor: Provedor,
+    #[serde(default)]
+    pub conexao: Conexao,
     pub modelo: String,
     /// Vai como `system` / `instructions`.
     pub instrucoes: String,
@@ -315,29 +318,45 @@ pub async fn testar_ia(provedor: Provedor) -> Result<Vec<String>, ErroIa> {
     ler_modelos_para(provedor, status, &corpo)
 }
 
-/// Manda o pedido ao provedor e devolve só o texto da resposta.
+async fn preparar_imagem(imagem: Option<ImagemDoPedido>) -> Result<Option<Vec<u8>>, ErroIa> {
+    let Some(imagem) = imagem else { return Ok(None) };
+    if !imagem_valida(&imagem.caminho) {
+        return Err(ErroIa::novo(TipoErroIa::Outro, "A imagem do mapa não foi encontrada."));
+    }
+    em_segundo_plano(move || {
+        imagem::preparar_para_ia(Path::new(&imagem.caminho), imagem.colunas, imagem.linhas)
+            .map(Some)
+            .map_err(|mensagem| ErroIa::novo(TipoErroIa::Outro, mensagem))
+    })
+    .await
+}
+
+/// Manda o pedido pela conexão escolhida e devolve o texto da resposta. Nunca troca de conexão sozinho.
 #[tauri::command]
-pub async fn pedir_ia(pedido: PedidoIa) -> Result<String, ErroIa> {
+pub async fn pedir_ia(pedido: PedidoIa) -> Result<RespostaIa, ErroIa> {
     let provedor = pedido.provedor;
+    if pedido.conexao == Conexao::Assinatura {
+        let jpeg = preparar_imagem(pedido.imagem.clone()).await?;
+        return em_segundo_plano(move || assinatura::pedir(&pedido, jpeg.as_deref())).await;
+    }
     let chave = chave_de(provedor, format!("Guarde a chave do {} em Configurações de IA.", provedor.nome())).await?;
-    let imagem_b64 = match &pedido.imagem {
-        None => None,
-        Some(imagem) => {
-            if !imagem_valida(&imagem.caminho) {
-                return Err(ErroIa::novo(TipoErroIa::Outro, "A imagem do mapa não foi encontrada."));
-            }
-            let imagem = imagem.clone();
-            let jpeg = em_segundo_plano(move || {
-                imagem::preparar_para_ia(Path::new(&imagem.caminho), imagem.colunas, imagem.linhas)
-                    .map_err(|mensagem| ErroIa::novo(TipoErroIa::Outro, mensagem))
-            })
-            .await?;
-            Some(base64::engine::general_purpose::STANDARD.encode(jpeg))
-        }
-    };
+    let jpeg = preparar_imagem(pedido.imagem.clone()).await?;
+    let imagem_b64 = jpeg.map(|jpeg| base64::engine::general_purpose::STANDARD.encode(jpeg));
     let req = montar_para(&pedido, &chave, imagem_b64.as_deref());
     let (status, corpo) = enviar(req, provedor).await?;
-    ler_para(provedor, status, &corpo)
+    ler_para(provedor, status, &corpo).map(|texto| RespostaIa { texto, cota: None })
+}
+
+/// Login do programa oficial do provedor. Não gasta tokens.
+#[tauri::command]
+pub async fn situacao_assinatura(provedor: Provedor) -> Situacao {
+    em_segundo_plano(move || Ok(assinatura::situacao(provedor))).await.unwrap_or(Situacao::Desconhecido)
+}
+
+/// Cota do plano já usada; `None` se não deu para saber. Não gasta tokens.
+#[tauri::command]
+pub async fn cota_ia(provedor: Provedor, modelo: String) -> Option<Vec<JanelaCota>> {
+    em_segundo_plano(move || Ok(assinatura::cota(provedor, &modelo))).await.unwrap_or(None)
 }
 
 #[cfg(test)]
@@ -349,6 +368,23 @@ mod tests {
         assert_eq!(serde_json::to_string(&Provedor::Openai).unwrap(), "\"openai\"");
         assert_eq!(serde_json::from_str::<Provedor>("\"claude\"").unwrap(), Provedor::Claude);
         assert_eq!(Provedor::Openai.nome(), "GPT");
+    }
+
+    #[test]
+    fn pedido_sem_conexao_vai_pela_api() {
+        let pedido = |conexao: &str| {
+            let texto = format!(r#"{{"provedor":"claude",{conexao}"modelo":"m","instrucoes":"","texto":"","imagem":null,"esquema":{{}}}}"#);
+            serde_json::from_str::<PedidoIa>(&texto).unwrap().conexao
+        };
+        assert_eq!(pedido(""), Conexao::Api);
+        assert_eq!(pedido(r#""conexao":"assinatura","#), Conexao::Assinatura);
+    }
+
+    #[test]
+    fn situacao_e_cota_no_formato_da_interface() {
+        assert_eq!(serde_json::to_string(&Situacao::SemLogin).unwrap(), "\"semLogin\"");
+        let cota = JanelaCota { janela: Janela::Sessao, usado: 20.0, renova: None };
+        assert_eq!(serde_json::to_string(&cota).unwrap(), r#"{"janela":"sessao","usado":20.0,"renova":null}"#);
     }
 
     #[test]

@@ -57,8 +57,13 @@ pub struct Config {
 #[serde(rename_all = "camelCase", default)]
 pub struct ConfigIa {
     pub provedor: Option<Provedor>,
-    /// Chave = `Provedor::id()`.
+    /// Modelos da API. Chave = `Provedor::id()`.
     pub modelos: BTreeMap<String, String>,
+    /// `assinatura` ou `api`, para quem já escolheu.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub conexoes: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub modelos_assinatura: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -337,6 +342,20 @@ mod testes {
         let texto = serde_json::to_string(&config).unwrap();
         assert!(texto.contains(r#""ia":{"provedor":"claude","modelos":{"claude":"claude-opus-5-5"}}"#), "{texto}");
         assert_eq!(serde_json::from_str::<Config>(&texto).unwrap(), config);
+    }
+
+    #[test]
+    fn config_de_ia_sem_assinatura_abre_e_nao_ganha_campos() {
+        let antiga = r#"{"provedor":"gemini","modelos":{"gemini":"gemini-3.8-flash"}}"#;
+        let mut ia: ConfigIa = serde_json::from_str(antiga).unwrap();
+        assert!(ia.conexoes.is_empty() && ia.modelos_assinatura.is_empty());
+        assert_eq!(serde_json::to_string(&ia).unwrap(), antiga);
+
+        ia.conexoes.insert("claude".into(), "assinatura".into());
+        ia.modelos_assinatura.insert("claude".into(), "opus".into());
+        let texto = serde_json::to_string(&ia).unwrap();
+        assert!(texto.contains(r#""conexoes":{"claude":"assinatura"},"modelosAssinatura":{"claude":"opus"}"#), "{texto}");
+        assert_eq!(serde_json::from_str::<ConfigIa>(&texto).unwrap(), ia);
     }
 
     #[test]

@@ -92,6 +92,7 @@ mod tests {
     fn pedido(modelo: &str) -> PedidoIa {
         PedidoIa {
             provedor: Provedor::Claude,
+            conexao: crate::ia::Conexao::Api,
             modelo: modelo.into(),
             instrucoes: "Leia o mapa.".into(),
             texto: "Este mapa tem 2 colunas e 1 linhas.".into(),

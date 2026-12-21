@@ -151,6 +151,7 @@ mod tests {
     fn pedido(modelo: &str) -> PedidoIa {
         PedidoIa {
             provedor: Provedor::Claude,
+            conexao: crate::ia::Conexao::Assinatura,
             modelo: modelo.into(),
             instrucoes: "INSTRUCOES".into(),
             texto: "TEXTO".into(),

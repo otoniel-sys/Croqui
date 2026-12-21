@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { normalizar } from '../biblioteca/itens';
 import type { Local } from '../biblioteca/locais';
 import { sugerirGrade, type SugestaoGrade } from '../model/sugerirGrade';
-import type { PedidoIa, Provedor } from '../platform/ia';
+import type { Conexao, PedidoIa, Provedor } from '../platform/ia';
 import { resumirErros } from '../projeto/arquivo';
 
 export const esquemaRespostaLeitura = z.strictObject({
@@ -42,6 +42,8 @@ export const esquemaLeitura = esquemaRespostaLeitura.extend({
   grade: z.strictObject({ colunas: z.int(), linhas: z.int(), origem: z.enum(['nome', 'pixels', 'estimativa']) }),
   provedor: z.enum(['claude', 'gemini', 'openai']),
   modelo: z.string(),
+  /** As leituras feitas antes da assinatura não têm. */
+  conexao: z.enum(['assinatura', 'api']).optional(),
   lidoEm: z.int(),
   avisos: z.array(z.string()),
 });
@@ -63,10 +65,11 @@ export function gradeDoLocal(local: Local): SugestaoGrade {
   return sugerirGrade(representante.larguraPx, representante.alturaPx, representante.caminho);
 }
 
-export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: string): PedidoIa {
+export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: string, conexao: Conexao): PedidoIa {
   const { colunas, linhas } = gradeDoLocal(local);
   return {
     provedor,
+    conexao,
     modelo,
     instrucoes: INSTRUCOES_LEITURA,
     texto: `Este mapa tem ${colunas} colunas e ${linhas} linhas. A ocupacao precisa ter exatamente ${linhas} linhas de ${colunas} caracteres.`,
@@ -123,7 +126,7 @@ function comodoNaGrade(comodo: Comodo, colunas: number, linhas: number): Comodo 
 export function lerRespostaLeitura(
   texto: string,
   local: Local,
-  extras: { provedor: Provedor; modelo: string; agora: number },
+  extras: { provedor: Provedor; modelo: string; conexao: Conexao; agora: number },
 ): { leitura: LeituraMapa } | { erro: string } {
   let dados: unknown;
   try {
@@ -160,6 +163,7 @@ export function lerRespostaLeitura(
       grade,
       provedor: extras.provedor,
       modelo: extras.modelo,
+      conexao: extras.conexao,
       lidoEm: extras.agora,
       avisos: ocupacao.avisos,
     },

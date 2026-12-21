@@ -10,7 +10,12 @@ import {
 } from './leitura';
 
 const B = 'C:/Croqui/mapas/battlemaps';
-const EXTRAS = { provedor: 'claude' as const, modelo: 'claude-opus-5-5', agora: 1_700_000_000_000 };
+const EXTRAS = {
+  provedor: 'claude' as const,
+  modelo: 'claude-opus-5-5',
+  conexao: 'assinatura' as const,
+  agora: 1_700_000_000_000,
+};
 
 function item(caminho: string, larguraPx: number, alturaPx: number): ItemBiblioteca {
   const [criado] = criarItens({ caminho: B, categoria: 'mapas' }, [{ caminho, larguraPx, alturaPx }]);
@@ -63,6 +68,7 @@ describe('lerRespostaLeitura', () => {
     expect(leitura.grade).toEqual({ colunas: 4, linhas: 3, origem: 'nome' });
     expect(leitura.provedor).toBe('claude');
     expect(leitura.modelo).toBe('claude-opus-5-5');
+    expect(leitura.conexao).toBe('assinatura');
     expect(leitura.lidoEm).toBe(EXTRAS.agora);
     expect(leitura.avisos).toEqual([]);
     expect(leitura.ocupacao).toEqual(['#..#', '....', '#..#']);
@@ -168,9 +174,10 @@ describe('ESQUEMA_RESPOSTA_JSON', () => {
 describe('montarPedidoLeitura', () => {
   it('montarPedidoLeitura usa o representante e diz linhas e colunas no texto', () => {
     const local = localPequeno();
-    const pedido = montarPedidoLeitura(local, 'gemini', 'gemini-x-pro');
+    const pedido = montarPedidoLeitura(local, 'gemini', 'gemini-x-pro', 'assinatura');
     expect(pedido.provedor).toBe('gemini');
     expect(pedido.modelo).toBe('gemini-x-pro');
+    expect(pedido.conexao).toBe('assinatura');
     expect(pedido.imagem).toEqual({ caminho: local.representante.caminho, colunas: 4, linhas: 3 });
     expect(pedido.texto).toBe(
       'Este mapa tem 4 colunas e 3 linhas. A ocupacao precisa ter exatamente 3 linhas de 4 caracteres.',
@@ -185,6 +192,12 @@ describe('montarPedidoLeitura', () => {
 });
 
 describe('esquemaLeitura', () => {
+  it('leitura feita antes da assinatura continua válida', () => {
+    const leitura = leituraDe(resposta()) as Record<string, unknown>;
+    delete leitura.conexao;
+    expect(esquemaLeitura.safeParse(leitura).success).toBe(true);
+  });
+
   it('esquemaLeitura recusa leitura antiga sem id', () => {
     const leitura = leituraDe(resposta()) as Record<string, unknown>;
     delete leitura.id;

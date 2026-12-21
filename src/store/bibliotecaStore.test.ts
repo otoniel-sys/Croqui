@@ -145,7 +145,7 @@ describe('configuração da IA', () => {
     const store = await novoStore();
     await store.getState().iniciar();
 
-    expect(store.getState().modeloDe('claude')).toBe('claude-opus-5-5');
+    expect(store.getState().modeloDe('claude')).toBe('claude-haiku-5-5');
     expect(store.getState().modeloDe('gemini')).toBeNull();
   });
 });

@@ -174,6 +174,7 @@ mod tests {
     fn pedido(com_imagem: bool) -> PedidoIa {
         PedidoIa {
             provedor: Provedor::Gemini,
+            conexao: crate::ia::Conexao::Assinatura,
             modelo: "gemini-helium-low".into(),
             instrucoes: "INSTRUCOES".into(),
             texto: "TEXTO".into(),

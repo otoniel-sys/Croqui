@@ -47,8 +47,9 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
   /** Lê um local. `interromper`: a fila deve parar (chave recusada, limite de uso ou não deu para gravar). */
   async function lerUm(local: Local, provedor: Provedor, modelo: string) {
     try {
-      const texto = await pedirIa(montarPedidoLeitura(local, provedor, modelo));
-      const resultado = lerRespostaLeitura(texto, local, { provedor, modelo, agora: Date.now() });
+      const conexao = 'api';
+      const resposta = await pedirIa(montarPedidoLeitura(local, provedor, modelo, conexao));
+      const resultado = lerRespostaLeitura(resposta.texto, local, { provedor, modelo, conexao, agora: Date.now() });
       if ('erro' in resultado) {
         registrarErro(local.id, resultado.erro);
         return { lido: false, interromper: false };

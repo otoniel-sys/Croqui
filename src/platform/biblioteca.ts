@@ -1,15 +1,22 @@
 /** Biblioteca: pastas do usuário, miniaturas e configuração, pelo lado Rust. */
 import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import type { Provedor } from './ia';
+import type { Conexao, Provedor } from './ia';
 
 export type Categoria = 'mapas' | 'tokens' | 'props';
 export type ImagemDaPasta = { caminho: string; larguraPx: number; alturaPx: number };
 export type PastaBiblioteca = { caminho: string; categoria: Categoria };
 /** Um mapa de Meus mapas. `abertoEm`: última vez que foi salvo ou aberto, em milissegundos. */
 export type MapaSalvo = { caminho: string; nome: string; abertoEm: number };
-/** Provedor que lê o banco e modelo escolhido para cada provedor. */
-export type ConfigIa = { provedor: Provedor | null; modelos: Partial<Record<Provedor, string>> };
+export type ConfigIa = {
+  /** Quem lê o banco. */
+  provedor: Provedor | null;
+  /** Modelo da API de cada provedor. */
+  modelos: Partial<Record<Provedor, string>>;
+  /** Só de quem já escolheu; ver `conexaoDe`. */
+  conexoes?: Partial<Record<Provedor, Conexao>>;
+  modelosAssinatura?: Partial<Record<Provedor, string>>;
+};
 export type ConfigBiblioteca = {
   versao: number;
   pastas: PastaBiblioteca[];
