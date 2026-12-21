@@ -1,4 +1,4 @@
-//! Imagem do mapa preparada para a IA: reduzida ao limite de imagem do Claude, com a grade em
+//! Imagem do mapa preparada para a IA: reduzida para gastar poucos tokens, com a grade em
 //! magenta e os números das colunas e linhas na margem, para a IA dizer onde fica cada coisa.
 
 use crate::biblioteca::{MEMORIA_MAXIMA, VEZ_DAS_GRANDES, abrir_leitor, precisa_esperar_a_vez};
@@ -7,6 +7,10 @@ use std::path::Path;
 
 /// Margem em cima e à esquerda, onde ficam os números.
 pub const MARGEM: u32 = 32;
+/// Lado maior comum: a leitura sai tão boa quanto a de uma imagem maior e gasta menos tokens.
+const LADO_COMUM: u32 = 1568;
+/// Mapa com muitos quadrados passa do lado comum até cada quadrado ter este tamanho.
+const QUADRADO_MINIMO: u32 = 24;
 /// Limites de imagem do Claude: lado maior e blocos de 28 px.
 const LADO_MAXIMO: u32 = 2576;
 const BLOCO: u32 = 28;
@@ -34,26 +38,35 @@ const ESPACO_ENTRE_DIGITOS: u32 = 2;
 const QUADRADO_COM_TODOS_OS_NUMEROS: u32 = 24;
 const ERRO_ABRIR: &str = "Não foi possível abrir a imagem do mapa.";
 
-fn cabe(miolo_l: u32, miolo_a: u32) -> bool {
+/// Lado maior da imagem pronta, com a margem.
+fn lado_alvo(largura: u32, altura: u32, colunas: u32, linhas: u32) -> u32 {
+    let escala = |quadrados: u32, tamanho: u32| f64::from(quadrados * QUADRADO_MINIMO) / f64::from(tamanho);
+    let escala = escala(colunas, largura).max(escala(linhas, altura));
+    let miolo = (f64::from(largura.max(altura)) * escala).ceil() as u32;
+    miolo.saturating_add(MARGEM).clamp(LADO_COMUM, LADO_MAXIMO)
+}
+
+fn cabe(miolo_l: u32, miolo_a: u32, lado: u32) -> bool {
     let (l, a) = (miolo_l + MARGEM, miolo_a + MARGEM);
-    l.max(a) <= LADO_MAXIMO && l.div_ceil(BLOCO) * a.div_ceil(BLOCO) <= BLOCOS_MAXIMOS
+    l.max(a) <= lado && l.div_ceil(BLOCO) * a.div_ceil(BLOCO) <= BLOCOS_MAXIMOS
 }
 
 fn altura_para(largura_miolo: u32, largura: u32, altura: u32) -> u32 {
     ((u64::from(largura_miolo) * u64::from(altura) + u64::from(largura) / 2) / u64::from(largura)).max(1) as u32
 }
 
-/// Tamanho do miolo (sem a margem) para que miolo + margem caiba em 2576 px no lado maior
-/// e em 4784 blocos de 28 px. Mantém a proporção; imagem que já cabe não cresce.
-pub fn tamanho_reduzido(largura: u32, altura: u32) -> (u32, u32) {
-    if cabe(largura, altura) {
+/// Tamanho do miolo (sem a margem) para que miolo + margem caiba no lado alvo e em 4784 blocos
+/// de 28 px. Mantém a proporção; imagem que já cabe não cresce.
+pub fn tamanho_reduzido(largura: u32, altura: u32, colunas: u32, linhas: u32) -> (u32, u32) {
+    let lado = lado_alvo(largura, altura, colunas, linhas);
+    if cabe(largura, altura, lado) {
         return (largura, altura);
     }
     // Maior largura de miolo que ainda cabe (busca binária).
     let (mut cabe_ate, mut passa) = (1, largura);
     while passa - cabe_ate > 1 {
         let meio = cabe_ate + (passa - cabe_ate) / 2;
-        if cabe(meio, altura_para(meio, largura, altura)) {
+        if cabe(meio, altura_para(meio, largura, altura), lado) {
             cabe_ate = meio;
         } else {
             passa = meio;
@@ -154,7 +167,7 @@ pub fn preparar_para_ia(caminho: &Path, colunas: u32, linhas: u32) -> Result<Vec
     limites.max_alloc = Some(MEMORIA_MAXIMA);
     leitor.limits(limites);
     let original = leitor.decode().map_err(erro)?;
-    let (miolo_l, miolo_a) = tamanho_reduzido(largura, altura);
+    let (miolo_l, miolo_a) = tamanho_reduzido(largura, altura, colunas, linhas);
     let miolo = original.resize_exact(miolo_l, miolo_a, image::imageops::FilterType::Triangle).to_rgb8();
     drop(original);
 
@@ -173,29 +186,39 @@ pub fn preparar_para_ia(caminho: &Path, colunas: u32, linhas: u32) -> Result<Vec
 mod tests {
     use super::*;
 
-    fn confere_limite(largura: u32, altura: u32) {
-        let (l, a) = tamanho_reduzido(largura, altura);
+    fn confere_teto(l: u32, a: u32) {
         let (lt, at) = (l + MARGEM, a + MARGEM);
         assert!(lt.max(at) <= 2576, "{lt}x{at}");
         assert!(lt.div_ceil(28) * at.div_ceil(28) <= 4784, "{lt}x{at}");
-        let proporcao = f64::from(largura) / f64::from(altura);
-        assert!((f64::from(l) / f64::from(a) - proporcao).abs() < 0.01, "{l}x{a}");
-        assert!(l.max(a) > 2000, "reduziu demais: {l}x{a}");
     }
 
     #[test]
     fn imagem_pequena_nao_cresce() {
-        assert_eq!(tamanho_reduzido(800, 600), (800, 600));
+        assert_eq!(tamanho_reduzido(800, 600, 40, 30), (800, 600));
     }
 
     #[test]
-    fn battlemap_gigante_cabe_no_limite() {
-        confere_limite(12135, 7416);
+    fn mapa_comum_vai_ate_1568() {
+        let (l, a) = tamanho_reduzido(2993, 6000, 13, 26);
+        assert_eq!(a + MARGEM, 1568);
+        assert!((f64::from(l) / f64::from(a) - 2993.0 / 6000.0).abs() < 0.01);
+        let (l, _) = tamanho_reduzido(12135, 7416, 40, 24);
+        assert_eq!(l + MARGEM, 1568);
     }
 
     #[test]
-    fn imagem_em_pe_tambem_cabe() {
-        confere_limite(5500, 9000);
+    fn grade_grande_cresce_ate_24_px_por_quadrado() {
+        let (l, a) = tamanho_reduzido(11200, 8400, 80, 60);
+        assert!(l / 80 >= 24 && a / 60 >= 24, "{l}x{a}");
+        assert!(l + MARGEM < 2000, "cresceu demais: {l}x{a}");
+        confere_teto(l, a);
+    }
+
+    #[test]
+    fn grade_enorme_respeita_o_teto() {
+        let (l, a) = tamanho_reduzido(20000, 20000, 200, 200);
+        confere_teto(l, a);
+        assert!(l > 1568, "reduziu demais: {l}x{a}");
     }
 
     #[test]
