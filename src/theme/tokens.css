@@ -19,6 +19,9 @@
   --cor-primaria-hover: #bb343d;
   --cor-perigo: #ec7f4f;
   --cor-sucesso: #6cb885;
+  /* Cota da assinatura: âmbar a partir de 75%, vermelho a partir de 90% */
+  --cor-aviso: #f2c14e;
+  --cor-critico: #ec7f4f;
   --cor-selecao: #f2c14e;
   --cor-fundo-modal: rgb(0 0 0 / 60%);
   /* Desenhadas pelo Konva sobre o mapa (lidas em src/editor/corDoTema.ts) */

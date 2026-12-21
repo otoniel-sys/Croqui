@@ -264,6 +264,14 @@
   flex: none;
   color: var(--cor-perigo);
 }
+.iconeInfo {
+  flex: none;
+  color: var(--cor-texto-suave);
+}
+.iconeAviso {
+  flex: none;
+  color: var(--cor-aviso);
+}
 .iconeSucesso {
   flex: none;
   color: var(--cor-sucesso);

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-export type Aviso = { id: number; tipo: 'sucesso' | 'erro'; texto: string };
+/** Só o `erro` fica na tela até o usuário fechar. */
+export type Aviso = { id: number; tipo: 'sucesso' | 'info' | 'aviso' | 'erro'; texto: string };
 
 type AvisoStore = {
   avisos: Aviso[];

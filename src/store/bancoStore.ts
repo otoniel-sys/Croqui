@@ -7,11 +7,27 @@ import type { Local } from '../biblioteca/locais';
 import { esquemaLeitura, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
 import { lerBanco, salvarLeitura } from '../platform/banco';
 import { conexaoDe } from '../ia/conexao';
-import { eErroIa, pedirIa, type Conexao, type Provedor } from '../platform/ia';
+import { gastoDaSessao, nivelDe, nomeDaCota, grupoDaCota, piorJanela, textoDoAviso, type NivelCota } from '../ia/cota';
+import { recusaDoLogin } from '../ia/programas';
+import { eErroIa, pedirIa, situacaoAssinatura, type Conexao, type JanelaCota, type Provedor } from '../platform/ia';
 import { mensagemDe, useAvisoStore } from './avisoStore';
 import { useBibliotecaStore } from './bibliotecaStore';
+import { useCotaStore } from './cotaStore';
+import { useUiStore } from './uiStore';
 
-export type ProgressoLeitura = { total: number; feitos: number; atual: string | null; parando: boolean };
+export type ProgressoLeitura = {
+  total: number;
+  feitos: number;
+  atual: string | null;
+  /** Quando começou o local atual, em milissegundos. */
+  inicioDoAtual: number | null;
+  /** Motivo da pausa: a fila espera `continuar` ou `parar`. */
+  pausa: string | null;
+  parando: boolean;
+};
+
+/** Erros seguidos que param a fila: algo está errado com todos, e cada um gasta. */
+const ERROS_SEGUIDOS = 3;
 
 type BancoStore = {
   /** Só as leituras válidas pelo `esquemaLeitura`, pelo id do local. */
@@ -23,8 +39,13 @@ type BancoStore = {
   erros: Record<string, string>;
   /** `null` quando nenhuma leitura está rodando. */
   progresso: ProgressoLeitura | null;
+  /** % da sessão que a última leitura gastou; `null` se não deu para saber. */
+  ultimoGasto: number | null;
   carregar: () => Promise<void>;
-  lerLocais: (locais: Local[]) => Promise<void>;
+  /** `aceitaLoginDesconhecido`: o usuário já disse que quer ler mesmo sem confirmar que o login é do plano. */
+  lerLocais: (locais: Local[], opcoes?: { aceitaLoginDesconhecido?: boolean }) => Promise<void>;
+  /** Segue depois da pausa. */
+  continuar: () => void;
   parar: () => void;
 };
 
@@ -45,14 +66,37 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
   const mudarProgresso = (mudanca: Partial<ProgressoLeitura>) =>
     set(({ progresso }) => ({ progresso: progresso && { ...progresso, ...mudanca } }));
 
+  /** Acorda a fila que está esperando na pausa. */
+  let acordar: (() => void) | null = null;
+
+  const pausar = (motivo: string) => {
+    mudarProgresso({ pausa: motivo, atual: null, inicioDoAtual: null });
+    // Com a janela fechada, a leitura ficaria parada sem ninguém saber. Outra janela aberta não é trocada.
+    if (!useUiStore.getState().dialogo) useUiStore.getState().abrirLerBanco();
+    return new Promise<void>((resolver) => (acordar = resolver));
+  };
+  const acordarFila = () => {
+    acordar?.();
+    acordar = null;
+  };
+
+  /** Cota depois de um local: a que veio na resposta ou, sem ela, a que o programa informa. */
+  const cotaDepoisDeLer = async (provedor: Provedor, daResposta: JanelaCota[] | null) => {
+    if (!daResposta) return useCotaStore.getState().atualizar(provedor);
+    useCotaStore.getState().receber(provedor, daResposta);
+    return daResposta;
+  };
+
   /** Lê um local. `interromper`: a fila deve parar (chave recusada, limite de uso ou não deu para gravar). */
   async function lerUm(local: Local, provedor: Provedor, modelo: string, conexao: Conexao) {
+    let cota: JanelaCota[] | null = null;
     try {
       const resposta = await pedirIa(montarPedidoLeitura(local, provedor, modelo, conexao));
+      cota = resposta.cota;
       const resultado = lerRespostaLeitura(resposta.texto, local, { provedor, modelo, conexao, agora: Date.now() });
       if ('erro' in resultado) {
         registrarErro(local.id, resultado.erro);
-        return { lido: false, interromper: false };
+        return { lido: false, interromper: false, cota };
       }
       try {
         await salvarLeitura(local.id, resultado.leitura);
@@ -61,19 +105,19 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         const mensagem = mensagemDe(erro);
         registrarErro(local.id, mensagem);
         avisar('erro', mensagem);
-        return { lido: false, interromper: true };
+        return { lido: false, interromper: true, cota };
       }
       set(({ leituras, erros }) => ({
         leituras: { ...leituras, [local.id]: resultado.leitura },
         erros: semChave(erros, local.id),
       }));
-      return { lido: true, interromper: false };
+      return { lido: true, interromper: false, cota };
     } catch (erro) {
       const mensagem = eErroIa(erro) ? erro.mensagem : mensagemDe(erro);
       registrarErro(local.id, mensagem);
       const interromper = eErroIa(erro) && (erro.tipo === 'chave' || erro.tipo === 'limite');
       if (interromper) avisar('erro', mensagem);
-      return { lido: false, interromper };
+      return { lido: false, interromper, cota };
     }
   }
 
@@ -83,6 +127,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
     erroAoCarregar: null,
     erros: {},
     progresso: null,
+    ultimoGasto: null,
 
     carregar: async () => {
       try {
@@ -100,7 +145,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       }
     },
 
-    lerLocais: async (locais) => {
+    lerLocais: async (locais, { aceitaLoginDesconhecido = false } = {}) => {
       const { ia, modeloDe } = useBibliotecaStore.getState();
       const provedor = ia.provedor;
       const modelo = provedor ? modeloDe(provedor) : null;
@@ -115,20 +160,56 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         return;
       }
 
-      set({ progresso: { total: locais.length, feitos: 0, atual: null, parando: false } });
+      const vazio = { feitos: 0, atual: null, inicioDoAtual: null, pausa: null, parando: false };
+      set({ progresso: { total: locais.length, ...vazio }, ultimoGasto: null });
+
+      const assinatura = conexao === 'assinatura';
+      if (assinatura) {
+        const situacao = await situacaoAssinatura(provedor).catch(() => 'desconhecido' as const);
+        const recusa = recusaDoLogin(provedor, situacao, aceitaLoginDesconhecido);
+        if (recusa) {
+          avisar('erro', recusa);
+          set({ progresso: null });
+          return;
+        }
+      }
+      const cotaNoComeco = assinatura ? await useCotaStore.getState().atualizar(provedor) : null;
+      let cota = cotaNoComeco;
+      const nivelDaCota = (): NivelCota => nivelDe(cota ? (piorJanela(cota)?.usado ?? 0) : 0);
+      // Quem começou em 90% ou mais já viu o aviso na confirmação.
+      let podePausar = nivelDaCota() !== 'critico' && nivelDaCota() !== 'esgotada';
+
       let lidos = 0;
       let comErro = 0;
+      let errosSeguidos = 0;
       let interrompida = false;
       for (const local of locais) {
         if (get().progresso?.parando) break;
-        mudarProgresso({ atual: local.nome });
-        const { lido, interromper } = await lerUm(local, provedor, modelo, conexao);
-        if (lido) lidos++;
+        mudarProgresso({ atual: local.nome, inicioDoAtual: Date.now() });
+        const leitura = await lerUm(local, provedor, modelo, conexao);
+        if (leitura.lido) lidos++;
         else comErro++;
+        errosSeguidos = leitura.lido ? 0 : errosSeguidos + 1;
         mudarProgresso({ feitos: lidos + comErro });
-        if (interromper) {
+        if (leitura.interromper) {
           interrompida = true;
           break;
+        }
+        if (assinatura) cota = await cotaDepoisDeLer(provedor, leitura.cota);
+        if (lidos + comErro === locais.length) break;
+        if (errosSeguidos === ERROS_SEGUIDOS) {
+          avisar('erro', 'Três locais seguidos deram erro. A leitura parou para não gastar à toa.');
+          interrompida = true;
+          break;
+        }
+        const pior = cota && piorJanela(cota);
+        if (nivelDaCota() === 'esgotada') {
+          interrompida = true;
+          break;
+        }
+        if (pior && podePausar && nivelDaCota() === 'critico' && !get().progresso?.parando) {
+          podePausar = false;
+          await pausar(textoDoAviso(nomeDaCota(grupoDaCota(provedor, modelo)), pior, new Date()));
         }
       }
 
@@ -140,9 +221,17 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       } else {
         avisar('sucesso', locaisLidos(lidos));
       }
-      set({ progresso: null });
+      set({ progresso: null, ultimoGasto: gastoDaSessao(cotaNoComeco, cota) });
     },
 
-    parar: () => mudarProgresso({ parando: true }),
+    continuar: () => {
+      mudarProgresso({ pausa: null });
+      acordarFila();
+    },
+
+    parar: () => {
+      mudarProgresso({ parando: true, pausa: null });
+      acordarFila();
+    },
   };
 });

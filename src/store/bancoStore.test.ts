@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarItens, type ItemBiblioteca } from '../biblioteca/itens';
 import { agruparLocais, type Local } from '../biblioteca/locais';
+import type { JanelaCota } from '../platform/ia';
 
-const ia = vi.hoisted(() => ({ pedirIa: vi.fn() }));
+const ia = vi.hoisted(() => ({ pedirIa: vi.fn(), cotaIa: vi.fn(), situacaoAssinatura: vi.fn() }));
 vi.mock('../platform/ia', async (original) => ({ ...(await original<typeof import('../platform/ia')>()), ...ia }));
 
 const banco = vi.hoisted(() => ({ lerBanco: vi.fn(), salvarLeitura: vi.fn(), esquecerLeitura: vi.fn() }));
@@ -32,15 +33,20 @@ const RESPOSTA = comTexto(
   }),
 );
 
+const sessao = (usado: number): JanelaCota[] => [{ janela: 'sessao', usado, renova: null }];
+/** Resposta do Claude Code, que traz a cota junto. */
+const comCota = (usado: number) => ({ ...RESPOSTA, cota: sessao(usado) });
+
 /** Stores novos, com o banco já carregado (vazio) e o Claude escolhido. */
-async function novosStores({ carregado = true } = {}) {
+async function novosStores({ carregado = true, conexao = 'api' as 'api' | 'assinatura' } = {}) {
   vi.resetModules();
   const { useBancoStore, naoLidos } = await import('./bancoStore');
   const { useBibliotecaStore } = await import('./bibliotecaStore');
   const { useAvisoStore } = await import('./avisoStore');
-  useBibliotecaStore.setState({ ia: { provedor: 'claude', modelos: {}, conexoes: { claude: 'api' } } });
+  const { useUiStore } = await import('./uiStore');
+  useBibliotecaStore.setState({ ia: { provedor: 'claude', modelos: {}, conexoes: { claude: conexao } } });
   if (carregado) await useBancoStore.getState().carregar();
-  return { useBancoStore, naoLidos, useBibliotecaStore, useAvisoStore };
+  return { useBancoStore, naoLidos, useBibliotecaStore, useAvisoStore, useUiStore };
 }
 
 const textosDosAvisos = (avisos: { texto: string }[]) => avisos.map((aviso) => aviso.texto);
@@ -48,6 +54,8 @@ const textosDosAvisos = (avisos: { texto: string }[]) => avisos.map((aviso) => a
 beforeEach(() => {
   vi.clearAllMocks();
   ia.pedirIa.mockResolvedValue(RESPOSTA);
+  ia.cotaIa.mockResolvedValue(null);
+  ia.situacaoAssinatura.mockResolvedValue('pronto');
   banco.salvarLeitura.mockResolvedValue(undefined);
   banco.lerBanco.mockResolvedValue({ versao: 1, leituras: {} });
 });
@@ -200,5 +208,143 @@ describe('bancoStore: banco que não abriu ou não grava', () => {
 
     await useBancoStore.getState().carregar();
     expect(useBancoStore.getState().erroAoCarregar).toBeNull();
+  });
+});
+
+describe('bancoStore: três erros seguidos', () => {
+  const quebrada = comTexto('não é json');
+
+  it('param a fila', async () => {
+    const { useBancoStore, useAvisoStore } = await novosStores();
+    ia.pedirIa.mockResolvedValue(quebrada);
+    await useBancoStore.getState().lerLocais([...locais(), ...locais()]);
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+    expect(textosDosAvisos(useAvisoStore.getState().avisos)).toEqual([
+      'Três locais seguidos deram erro. A leitura parou para não gastar à toa.',
+    ]);
+  });
+
+  it('um acerto no meio zera a conta', async () => {
+    const { useBancoStore } = await novosStores();
+    ia.pedirIa
+      .mockResolvedValueOnce(quebrada)
+      .mockResolvedValueOnce(RESPOSTA)
+      .mockResolvedValueOnce(quebrada)
+      .mockResolvedValueOnce(quebrada);
+    await useBancoStore.getState().lerLocais([...locais(), ...locais()]);
+    expect(ia.pedirIa).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('bancoStore: assinatura', () => {
+  const pausado = (store: { getState: () => { progresso: { pausa: string | null } | null } }) =>
+    vi.waitFor(() => expect(store.getState().progresso?.pausa).toBeTruthy());
+
+  it('a leitura salva diz que foi pela assinatura', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    await useBancoStore.getState().lerLocais(locais().slice(0, 1));
+    expect(ia.pedirIa.mock.calls[0]![0]).toMatchObject({ conexao: 'assinatura', modelo: 'opus' });
+    expect(banco.salvarLeitura.mock.calls[0]![1]).toMatchObject({ conexao: 'assinatura' });
+  });
+
+  it('em 90% pausa, abre a janela e só segue com o OK; não pergunta de novo', async () => {
+    const { useBancoStore, useUiStore } = await novosStores({ conexao: 'assinatura' });
+    ia.pedirIa.mockResolvedValueOnce(comCota(91)).mockResolvedValue(comCota(93));
+
+    const leitura = useBancoStore.getState().lerLocais(locais());
+    await pausado(useBancoStore);
+    expect(useBancoStore.getState().progresso?.pausa).toBe('Você já usou 91% da sessão do Claude.');
+    expect(ia.pedirIa).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'lerBanco' });
+
+    useBancoStore.getState().continuar();
+    await leitura;
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+  });
+
+  it('a pausa não troca uma janela que o usuário abriu', async () => {
+    const { useBancoStore, useUiStore } = await novosStores({ conexao: 'assinatura' });
+    useUiStore.getState().abrirNovoMapa();
+    ia.pedirIa.mockResolvedValue(comCota(91));
+    const leitura = useBancoStore.getState().lerLocais(locais());
+    await pausado(useBancoStore);
+    expect(useUiStore.getState().dialogo?.tipo).toBe('novoMapa');
+    useBancoStore.getState().parar();
+    await leitura;
+  });
+
+  it('parar na pausa mantém o que já foi lido', async () => {
+    const { useBancoStore, useAvisoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.pedirIa.mockResolvedValue(comCota(91));
+    const leitura = useBancoStore.getState().lerLocais(locais());
+    await pausado(useBancoStore);
+    useBancoStore.getState().parar();
+    await leitura;
+    expect(ia.pedirIa).toHaveBeenCalledTimes(1);
+    expect(useBancoStore.getState().progresso).toBeNull();
+    expect(Object.keys(useBancoStore.getState().leituras)).toHaveLength(1);
+    expect(textosDosAvisos(useAvisoStore.getState().avisos)).toContain('Leitura parada: 1 local lido.');
+  });
+
+  it('no último local não há o que pausar', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.pedirIa.mockResolvedValue(comCota(91));
+    await useBancoStore.getState().lerLocais(locais().slice(0, 1));
+    expect(useBancoStore.getState().progresso).toBeNull();
+  });
+
+  it('começando em 92%, a confirmação já valeu: não pausa', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.cotaIa.mockResolvedValue(sessao(92));
+    ia.pedirIa.mockResolvedValue(comCota(94));
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+  });
+
+  it('em 100% para sem perguntar', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.pedirIa.mockResolvedValue(comCota(100));
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).toHaveBeenCalledTimes(1);
+    expect(useBancoStore.getState().progresso).toBeNull();
+  });
+
+  it('sem a cota na resposta (Gemini), pergunta ao programa', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.cotaIa.mockResolvedValueOnce(sessao(14)).mockResolvedValueOnce(sessao(17)).mockResolvedValue(sessao(20));
+    await useBancoStore.getState().lerLocais(locais().slice(0, 2));
+    expect(useBancoStore.getState().ultimoGasto).toBe(6);
+  });
+
+  it('sem saber a cota, lê do mesmo jeito', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+    expect(useBancoStore.getState().ultimoGasto).toBeNull();
+  });
+
+  it('pela chave, não consulta login nem cota', async () => {
+    const { useBancoStore } = await novosStores();
+    ia.pedirIa.mockResolvedValue(comCota(95));
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+    expect(ia.cotaIa).not.toHaveBeenCalled();
+    expect(ia.situacaoAssinatura).not.toHaveBeenCalled();
+  });
+
+  it.each(['loginApi', 'semLogin', 'naoEncontrado', 'desconhecido'])('login %s não lê nada e avisa', async (situacao) => {
+    const { useBancoStore, useAvisoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.situacaoAssinatura.mockResolvedValue(situacao);
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).not.toHaveBeenCalled();
+    expect(useBancoStore.getState().progresso).toBeNull();
+    expect(useAvisoStore.getState().avisos.map((aviso) => aviso.tipo)).toEqual(['erro']);
+  });
+
+  it('login desconhecido lê com o OK do usuário', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.situacaoAssinatura.mockResolvedValue('desconhecido');
+    await useBancoStore.getState().lerLocais(locais(), { aceitaLoginDesconhecido: true });
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
   });
 });

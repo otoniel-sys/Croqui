@@ -16,6 +16,8 @@ import { Propriedades } from './panels/Propriedades';
 import { useJanelaDoMapa } from './projeto/useJanelaDoMapa';
 import { useBancoStore } from './store/bancoStore';
 import { useBibliotecaStore } from './store/bibliotecaStore';
+import { useCotaEmUso } from './store/useCotaEmUso';
+import { useCotaStore } from './store/cotaStore';
 import { useMapa, useMapaStore } from './store/mapaStore';
 import { useUiStore } from './store/uiStore';
 import css from './App.module.css';
@@ -27,6 +29,13 @@ export function App() {
     void useBibliotecaStore.getState().iniciar();
     void useBancoStore.getState().carregar();
   }, []);
+  const emUso = useCotaEmUso();
+  const provedorEmUso = emUso?.provedor;
+  const grupoEmUso = emUso?.grupo;
+  // Ao abrir e quando o provedor ou a cota dele mudam. A consulta não gasta tokens.
+  useEffect(() => {
+    if (provedorEmUso) void useCotaStore.getState().atualizar(provedorEmUso);
+  }, [provedorEmUso, grupoEmUso]);
   const mapa = useMapa();
   const aberturas = useMapaStore((estado) => estado.aberturas);
   const dialogo = useUiStore((estado) => estado.dialogo);

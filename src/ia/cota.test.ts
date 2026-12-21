@@ -59,6 +59,10 @@ describe('gastoDaSessao', () => {
     expect(gastoDaSessao([sessao(14), semana(30)], [sessao(20), semana(31)])).toBe(6);
   });
 
+  it('diferença de arredondamento não é renovação', () => {
+    expect(gastoDaSessao([sessao(20)], [sessao(19.6)])).toBe(0);
+  });
+
   it('sem conta certa, não inventa número', () => {
     expect(gastoDaSessao([sessao(95)], [sessao(3)])).toBeNull();
     expect(gastoDaSessao(null, [sessao(3)])).toBeNull();

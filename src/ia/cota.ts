@@ -1,5 +1,5 @@
 /** Regras da cota da assinatura: níveis de aviso, hora em que renova e quanto uma leitura gastou. */
-import type { JanelaCota } from '../platform/ia';
+import { ROTULO_PROVEDOR, type JanelaCota, type Provedor } from '../platform/ia';
 
 /** Do mais tranquilo ao pior: a ordem importa para saber se a cota subiu de nível. */
 export const NIVEIS = ['normal', 'informa', 'aviso', 'critico', 'esgotada'] as const;
@@ -53,6 +53,16 @@ export function quandoRenova(renova: string | null, agora: Date): string | null 
   return dias > 0 && dias <= 6 ? `${dia} ${hora}` : `${dia} ${data.getDate()}/${data.getMonth() + 1} ${hora}`;
 }
 
+/** De que cota o modelo gasta: no Antigravity, o Claude tem uma separada da do Gemini. */
+export function grupoDaCota(provedor: Provedor, modelo: string | null): string {
+  return provedor === 'gemini' && modelo?.startsWith('claude') ? 'claudePeloAntigravity' : provedor;
+}
+
+/** Nome para o usuário da cota de `grupoDaCota`. */
+export function nomeDaCota(grupo: string): string {
+  return grupo === 'claudePeloAntigravity' ? 'Claude pelo Antigravity' : ROTULO_PROVEDOR[grupo as Provedor];
+}
+
 export const ROTULO_JANELA: Record<JanelaCota['janela'], string> = { sessao: 'sessão', semana: 'semana' };
 
 export function textoDoAviso(nome: string, janela: JanelaCota, agora: Date): string {
@@ -62,9 +72,13 @@ export function textoDoAviso(nome: string, janela: JanelaCota, agora: Date): str
   return `${usou} Renova ${/^\d/.test(quando) ? 'às ' : ''}${quando}.`;
 }
 
+/** Os programas arredondam diferente em cada pergunta: até 1 ponto a menos não é renovação. */
+const FOLGA_DO_ARREDONDAMENTO = 1;
+
 /** Quanto a sessão subiu entre as duas medidas; `null` se faltou alguma ou se ela renovou no meio. */
 export function gastoDaSessao(antes: JanelaCota[] | null, depois: JanelaCota[] | null): number | null {
   const sessao = (cota: JanelaCota[] | null) => cota?.find((janela) => janela.janela === 'sessao')?.usado;
   const [comeco, fim] = [sessao(antes), sessao(depois)];
-  return comeco === undefined || fim === undefined || fim < comeco ? null : fim - comeco;
+  if (comeco === undefined || fim === undefined || fim < comeco - FOLGA_DO_ARREDONDAMENTO) return null;
+  return Math.max(0, fim - comeco);
 }
