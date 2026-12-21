@@ -1,6 +1,6 @@
 # IA pelas assinaturas e leitura mais barata — proposta
 
-**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e testes do Claude Code e do Antigravity). Esperando a aprovação do usuário.
+**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e testes do Claude Code e do Antigravity). **Aprovada pelo usuário em 2026-12-21**, com os pedidos dele daquele dia já incluídos.
 **Relação com outros documentos:**
 - Muda a parte "Conectar a IA" de `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. Lá a IA era só "a chave do usuário"; agora ela também pode ser a assinatura do usuário.
 - Vale para o que a Etapa 7 já fez (ler o banco) e para o que a Etapa 8 vai fazer (gerar e povoar).
@@ -22,6 +22,9 @@ O Croqui é só para uso pessoal do usuário, no PC dele.
 - **Entram agora o Claude Pro e o Google AI Pro (Gemini). O ChatGPT Plus fica para depois** (decidido em 2026-12-21). Até lá, o GPT continua só por chave de API.
 - **A cota aparece em % dentro do Croqui, com avisos quando o uso estiver alto** (pedido em 2026-12-21).
 - **O Opus tem que ser uma opção** (perguntado em 2026-12-21).
+- **Trocar de modelo com facilidade, com a explicação de cada um** (vantagens e desvantagens), no Claude e no Gemini.
+- **Mais um aviso, em 65%, só para informar.**
+- **Gastar o mínimo possível de tokens** no uso do Croqui.
 
 ## O que se sabe dos programas oficiais
 
@@ -65,7 +68,11 @@ Mesmo mapa (`Igreja 13x26`), com o pedido e o esquema reais do Croqui, a grade n
 | Claude, Sonnet com esforço baixo | 7 s | ruim: bancos fora do lugar e a parede do vitral como chão |
 | Claude, Haiku | 54 s | 26 × 13 sem ajustes; escreve muito mais para chegar à resposta |
 | Gemini, `gemini-helium-low` | 53 s | 26 × 13 sem ajustes; alguns quadrados do palco errados |
+| Gemini, `gemini-4-carbon-low` | 57 s | bancos bons; parte da parede do vitral virou chão |
+| Gemini, `gemini-4-neon-medium` | 105 s | boa, melhor que o Helium; pensa bem mais (7.700 tokens) |
 | Gemini, `gemini-4-carbon-medium` | mais de 150 s | não terminou |
+| Gemini, `gemini-4-neon-xhigh` (o mais potente) | 6 min 30 s | muito boa, perto do Opus; pensou 48.800 tokens. Com outros testes rodando junto, não terminou em 225 s |
+| Claude Sonnet dentro do Antigravity | 56 s | boa; gasta 5% de uma cota de 5 horas separada da do Gemini |
 
 - Opus, Sonnet e Haiku no esforço padrão e o Gemini Helium marcaram a parede do vitral (linhas 0 a 4) como parede. A leitura da Etapa 7, pela API com `gemini-3.8-flash`, tinha marcado parte dela como chão.
 - **Cota do Gemini:** as duas leituras juntas gastaram cerca de 1,3% da janela de 5 horas e 0,3% da semana. Nesse ritmo, os ~52 locais gastam por volta de um terço da janela de 5 horas.
@@ -144,7 +151,7 @@ Em **Configurações de IA**, cada provedor passa a ter duas formas de conexão:
 └──────────────────────────────────────────────────┘
 ```
 
-- **Assinatura:** o Croqui procura o programa oficial (`claude`, `agy`) e mostra a situação: "encontrado e logado", "encontrado, mas sem login" (com o comando para entrar) ou "não encontrado" (com o endereço de instalação). **Testar** faz uma chamada mínima de texto e confirma que responde.
+- **Assinatura:** o Croqui procura o programa oficial (`claude`, `agy`) e mostra a situação: "encontrado e logado", "encontrado, mas sem login" (com o comando para entrar) ou "não encontrado" (com o endereço de instalação). **Testar** confere o login e a cota, que são consultas de graça; não gasta tokens.
 - **Chave de API:** igual à Etapa 7.
 - O provedor que lê o banco continua sendo um só, escolhido no rodapé. A forma de conexão vem do provedor.
 
@@ -206,7 +213,8 @@ A cota aparece sempre como **% usada**, igual ao painel do Claude, com a hora em
 
 | Uso | O que acontece |
 |---|---|
-| até 74% | normal |
+| até 64% | normal |
+| 65% ou mais | só informa: "Você já usou 65% da sessão do Claude. Renova às 12:50." O medidor não muda de cor |
 | 75% ou mais | o medidor fica âmbar e aparece um aviso: "Você já usou 75% da sessão do Claude. Renova às 12:50." |
 | 90% ou mais | o medidor fica vermelho e a leitura do banco **pausa** e pergunta: "Continuar mesmo assim" ou "Parar por aqui". Os locais lidos já estão salvos |
 | 100% | a leitura para, como na seção 5 |
@@ -231,7 +239,7 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 ## Decisões tomadas pelo Claude (o usuário pode mudar)
 
 - **Modelo padrão pela assinatura:** Opus no Claude Code para ler o banco, porque foi o melhor no teste e cada local é lido uma vez só. Sonnet e Haiku ficam na lista. Para o pedido curto da Etapa 8, Sonnet. O esforço fica no padrão de cada modelo, porque o esforço baixo piorou a leitura.
-- **Avisos em 75% e pausa em 90%** da cota.
+- **Avisos em 65% e 75%, e pausa em 90%** da cota (o de 65% foi pedido pelo usuário).
 - **Modelo no Gemini:** no Antigravity, `gemini-helium-low`, o único que terminou a leitura completa no teste.
 - **Imagem de até 1.568 px com mínimo de 24 px por quadrado.** O número sai do tamanho que o Claude processa sem reduzir de novo e do menor quadrado em que os números da grade continuam legíveis.
 - **Haiku 5.5 como padrão da API do Claude.** É cerca de 40 vezes mais barato que o Opus 5.5. Se a qualidade da ocupação cair demais, voltar para Sonnet ou Opus é só escolher na lista.
@@ -254,3 +262,33 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 3. **Gemini pela assinatura:** entra agora (decisão do usuário, 2026-12-21). O usuário instalou o `agy`, e o teste passou.
 
 Também fica com quem construir decidir se a pendência "parar a fila depois de 2 ou 3 erros seguidos" entra junto.
+
+## Trocar de modelo, sabendo o que muda
+
+O mesmo seletor aparece em Configurações de IA e na janela Ler o banco, antes de confirmar. Cada modelo mostra para que serve, a vantagem, a desvantagem, o tempo e o gasto (baixo, médio ou alto). Os textos saem do que foi medido na Igreja 13x26:
+
+| Modelo | Bom para | Vantagem | Desvantagem | Tempo por local | Gasto |
+|---|---|---|---|---|---|
+| Claude **Opus** (padrão) | ler o banco | foi o mais fiel | gasta mais cota | cerca de 20 s | alto |
+| Claude **Sonnet** | ler o banco e pedidos de texto | quase tão fiel, com gasto menor | erra um pouco mais nos móveis | cerca de 25 s | médio |
+| Claude **Haiku** | cota curta | gasta cerca de 8 vezes menos que o Opus | mais lento; erra mais nos cantos | cerca de 55 s | baixo |
+| Gemini **Helium (Low)** (padrão) | ler muitos locais | gasta pouco | erra móveis e detalhes | cerca de 55 s | baixo |
+| Gemini **Carbon (Low)** | alternativa ao Helium | acerta mais os bancos | pode marcar parede desenhada como chão | cerca de 1 min | baixo |
+| Gemini **Neon (Medium)** | poucos locais difíceis | bem mais fiel que o Helium | lento e gasta bem mais | cerca de 2 min | médio |
+| Gemini **Neon (XHigh)** | um local difícil por vez | o mais fiel do Gemini, perto do Opus | muito lento: os ~52 locais levariam mais de 5 horas | cerca de 6 min e meio | alto |
+| **Claude Sonnet pelo Antigravity** | reserva, quando a cota do Claude acabar | usa outra cota, da assinatura do Google | cabem só uns 20 locais por janela de 5 horas | cerca de 1 min | alto |
+
+Na chave de API, a lista continua vindo do Testar, sem explicação para modelos que o Croqui não conhece.
+
+## Gasto mínimo de tokens
+
+Medido com o Opus na mesma leitura, pelo preço de tabela:
+
+- **Sem gravar cache:** cada imagem é lida uma vez só, e gravar cache custa o dobro. Desligar (`DISABLE_PROMPT_CACHING=1`) baixou o peso de 0,066 para 0,050, com a mesma qualidade.
+- **Imagem em 1.568 px:** reduzir para 1.092 px economizou só 800 tokens de entrada, e a leitura ficou pior e saiu mais longa. Fica 1.568.
+- **Esforço padrão:** o esforço baixo economiza, mas estraga a leitura.
+- **Nada em excesso no pedido:** sem ferramentas, sem as configurações do usuário e sem o texto padrão do Claude Code (3.400 tokens por leitura; uma chamada comum leva mais de 33.000).
+- **Uma leitura por local**, mesmo com muitas variações, e nunca de novo depois de salva.
+- **Ler aos poucos:** a janela deixa escolher quantos locais ler agora. No fim, mostra quanto da sessão a leitura gastou.
+- **Parar cedo:** três locais seguidos com erro param a fila.
+- **Consultas de graça:** login e cota não gastam tokens.

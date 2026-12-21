@@ -33,7 +33,9 @@
    - **Claude Code testado nesta máquina:** leu um mapa pela assinatura em 7 segundos, com todas as ferramentas desligadas. Detalhes na proposta.
    - **Antigravity testado nesta máquina (`agy` 1.6.1):** lê a imagem pela assinatura, com comandos, escrita e arquivos do usuário bloqueados. É mais lento que o Claude (53 s contra 26 s na mesma leitura completa), e um dos modelos não terminou.
    - **Pedido do usuário em 2026-12-21:** ver a cota em % no Croqui, com avisos (75% avisa, 90% pausa a leitura), e poder usar o Opus. Testado: o Opus foi o melhor na leitura e virou o padrão; a cota dos dois programas sai de graça.
-   - **Próximo passo:** o usuário aprova a proposta; depois vêm o plano e a construção. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
+   - **Proposta aprovada em 2026-12-21**, com mais pedidos do usuário: aviso em 65%, guia para trocar de modelo e o mínimo de tokens. Testados também o Gemini mais potente (Neon XHigh: muito bom, 6 min e meio por local) e o Claude Sonnet dentro do Antigravity (reserva, com cota separada).
+   - **Plano escrito:** `docs/superpowers/plans/2026-12-21-ia-pelas-assinaturas.md` (Etapa 7B, 10 tarefas).
+   - **Próximo passo:** o usuário aprova o plano; depois, construir no ramo `etapa-7b-assinaturas`. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -74,7 +76,8 @@
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
-| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | **Próxima** |
+| 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | **Próxima** (plano escrito) |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | Depois da 7B |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
 | 11. Névoa | Áreas escurecidas | A fazer |
