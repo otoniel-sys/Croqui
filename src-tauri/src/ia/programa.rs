@@ -54,7 +54,7 @@ pub fn ambiente_limpo(vars: impl Iterator<Item = (OsString, OsString)>) -> Vec<(
 
 /// Procura nos lugares conhecidos (caminhos completos) e depois em cada pasta do PATH.
 pub fn achar(arquivo: &str, lugares: &[PathBuf], path: Option<&OsStr>) -> Option<PathBuf> {
-    let do_path = path.map(|p| std::env::split_paths(p).map(|pasta| pasta.join(arquivo)).collect()).unwrap_or(Vec::new());
+    let do_path: Vec<PathBuf> = path.map(|p| std::env::split_paths(p).map(|pasta| pasta.join(arquivo)).collect()).unwrap_or_default();
     lugares.iter().cloned().chain(do_path).find(|caminho| caminho.is_file())
 }
 

@@ -105,7 +105,7 @@ export function LerBanco() {
           <p>{pausa}</p>
           {provedor && <CotaDaAssinatura provedor={provedor} />}
           <p className={css.nota}>
-            {feitos} de {total} lidos, e já salvos. Se parar, é só continuar depois de onde parou.
+            {feitos} de {total} feitos, e o que foi lido já está salvo. Se parar, é só ler o resto depois.
           </p>
         </>,
       );
@@ -120,6 +120,7 @@ export function LerBanco() {
       </>,
       <>
         <Loading texto={`${feitos} de ${total}`} progresso={total > 0 ? feitos / total : 0} />
+        {!atual && !parando && <p className={css.atual}>Conferindo o login e a cota…</p>}
         {atual && (
           <p className={css.atual}>
             Lendo {atual}… {inicioDoAtual !== null && <Cronometro key={inicioDoAtual} inicio={inicioDoAtual} />}

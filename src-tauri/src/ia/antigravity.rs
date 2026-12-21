@@ -99,8 +99,7 @@ pub fn ler(saida: &Saida) -> Result<RespostaIa, ErroIa> {
         .stdout
         .lines()
         .filter_map(|linha| serde_json::from_str::<Value>(linha).ok())
-        .filter(|evento| evento["event"] == "result")
-        .last()
+        .rfind(|evento| evento["event"] == "result")
         .map(|evento| evento["result"].clone())
         .unwrap_or_default();
     if resultado["status"] == "SUCCESS" {

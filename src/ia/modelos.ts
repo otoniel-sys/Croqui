@@ -21,7 +21,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Ler o banco com o melhor resultado',
       vantagem: 'Foi o mais fiel de todos nos testes',
       desvantagem: 'Gasta mais cota',
-      tempo: 'cerca de 20 s',
+      tempo: 'Cerca de 20 s',
       gasto: 'alto',
     },
     {
@@ -30,7 +30,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Ler o banco gastando menos',
       vantagem: 'Quase tão fiel quanto o Opus',
       desvantagem: 'Erra um pouco mais nos móveis',
-      tempo: 'cerca de 25 s',
+      tempo: 'Cerca de 25 s',
       gasto: 'médio',
     },
     {
@@ -39,7 +39,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Quando a cota está curta',
       vantagem: 'Gasta cerca de 8 vezes menos que o Opus',
       desvantagem: 'Mais lento, e erra mais nos cantos',
-      tempo: 'cerca de 55 s',
+      tempo: 'Cerca de 55 s',
       gasto: 'baixo',
     },
   ],
@@ -50,7 +50,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Ler muitos locais',
       vantagem: 'Gasta pouco',
       desvantagem: 'Erra móveis e detalhes',
-      tempo: 'cerca de 55 s',
+      tempo: 'Cerca de 55 s',
       gasto: 'baixo',
     },
     {
@@ -59,7 +59,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Alternativa ao Helium',
       vantagem: 'Acerta mais os bancos e as fileiras de móveis',
       desvantagem: 'Pode marcar parede desenhada como chão',
-      tempo: 'cerca de 1 min',
+      tempo: 'Cerca de 1 min',
       gasto: 'baixo',
     },
     {
@@ -68,7 +68,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Poucos locais difíceis',
       vantagem: 'Bem mais fiel que o Helium',
       desvantagem: 'Lento, e gasta bem mais',
-      tempo: 'cerca de 2 min',
+      tempo: 'Cerca de 2 min',
       gasto: 'médio',
     },
     {
@@ -77,7 +77,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Um local difícil por vez',
       vantagem: 'O mais fiel do Gemini, perto do Opus',
       desvantagem: 'Muito lento: o banco inteiro levaria mais de 5 horas',
-      tempo: 'cerca de 6 min e meio',
+      tempo: 'Cerca de 6 min e meio',
       gasto: 'alto',
     },
     {
@@ -86,7 +86,7 @@ export const MODELOS_ASSINATURA: Record<'claude' | 'gemini', readonly InfoModelo
       paraQue: 'Reserva, quando a cota do Claude acabar',
       vantagem: 'Usa outra cota, a da assinatura do Google',
       desvantagem: 'Cabem só uns 20 locais a cada 5 horas',
-      tempo: 'cerca de 1 min',
+      tempo: 'Cerca de 1 min',
       gasto: 'alto',
     },
   ],
