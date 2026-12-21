@@ -4,6 +4,7 @@
 //! A interface manda um pedido neutro (`PedidoIa`); o adaptador do provedor monta a requisição,
 //! `enviar` faz o HTTP e o adaptador lê a resposta, devolvendo só o texto.
 
+pub mod antigravity;
 pub mod claude;
 pub mod claude_code;
 pub mod cofre;

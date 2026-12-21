@@ -1,0 +1,2 @@
+{"event":"init","conversation_id":"b9483a61","init":{"model":"gemini-helium-low"}}
+{"event":"result","result":{"status":"SUCCESS","response":"{}","structured_output":{"descricao":"Uma igreja.","etiquetas":[],"comodos":[],"ocupacao":["...."],"passagens":[]},"usage":{"input_tokens":27683,"output_tokens":3095}}}
