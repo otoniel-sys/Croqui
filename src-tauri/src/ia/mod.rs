@@ -9,6 +9,7 @@ pub mod cofre;
 pub mod gemini;
 pub mod imagem;
 pub mod openai;
+pub mod programa;
 
 use base64::Engine;
 use cofre::{Cofre, CofreWindows};
