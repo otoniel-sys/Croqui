@@ -117,6 +117,9 @@
   background: var(--cor-controle);
   user-select: text;
 }
+.entrada:disabled {
+  opacity: 0.45;
+}
 .entradaCor {
   padding: var(--espaco-4);
   cursor: pointer;

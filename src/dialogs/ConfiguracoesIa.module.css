@@ -50,6 +50,17 @@
   color: var(--cor-texto-suave);
   font-size: var(--texto-12);
 }
+.comando {
+  padding: var(--espaco-4) var(--espaco-8);
+  border-radius: var(--raio-4);
+  background: var(--cor-app);
+  color: var(--cor-texto);
+  font-size: var(--texto-12);
+  user-select: text;
+}
+.dica .comando {
+  padding: 0 var(--espaco-4);
+}
 .rodape {
   display: grid;
   gap: var(--espaco-8);

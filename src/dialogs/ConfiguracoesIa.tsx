@@ -4,6 +4,7 @@ import { ErrorState, Loading } from '../components/ui/Estados';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Select } from '../components/ui/Select';
+import { TEM_ASSINATURA, comModelo, conexaoDe } from '../ia/conexao';
 import {
   PROVEDORES,
   ROTULO_PROVEDOR,
@@ -12,11 +13,16 @@ import {
   eErroIa,
   guardarChave,
   testarIa,
+  type Conexao,
   type Provedor,
+  type Situacao,
 } from '../platform/ia';
 import { mensagemDe, useAvisoStore } from '../store/avisoStore';
+import { useBancoStore } from '../store/bancoStore';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useUiStore } from '../store/uiStore';
+import { SecaoAssinatura } from './SecaoAssinatura';
+import { useSituacoes } from './useSituacoes';
 import css from './ConfiguracoesIa.module.css';
 
 const ONDE_PEGAR: Record<Provedor, string> = {
@@ -27,10 +33,18 @@ const ONDE_PEGAR: Record<Provedor, string> = {
 
 type Chaves = { estado: 'carregando' } | { estado: 'erro'; mensagem: string } | { estado: 'pronto'; lista: Provedor[] };
 
+const ROTULO_SITUACAO: Record<Situacao, string> = {
+  pronto: 'Conectado pelo seu plano',
+  semLogin: 'Sem login',
+  naoEncontrado: 'Não instalado',
+  loginApi: 'Logado com chave de API',
+  desconhecido: 'Login não confirmado',
+};
+
 const avisar = (tipo: 'sucesso' | 'erro', texto: string) => useAvisoStore.getState().avisar(tipo, texto);
 const mensagemDoErro = (erro: unknown) => (eErroIa(erro) ? erro.mensagem : mensagemDe(erro));
 
-/** Chaves, modelo de cada provedor e provedor que lê o banco. */
+/** Conexão (assinatura ou chave), cota e modelo de cada provedor, e o provedor que lê o banco. */
 export function ConfiguracoesIa() {
   const fechar = useUiStore((estado) => estado.fecharDialogo);
   const ia = useBibliotecaStore((estado) => estado.ia);
@@ -45,6 +59,7 @@ export function ConfiguracoesIa() {
   }, []);
 
   useEffect(buscar, [buscar]);
+  const { situacoes, conferir } = useSituacoes(TEM_ASSINATURA);
 
   const tentarDeNovo = () => {
     setChaves({ estado: 'carregando' });
@@ -64,8 +79,21 @@ export function ConfiguracoesIa() {
     const atual = useBibliotecaStore.getState().ia;
     const modelos = { ...atual.modelos };
     delete modelos[provedor];
-    definirIa({ modelos, provedor: atual.provedor === provedor ? null : atual.provedor });
+    definirIa({
+      modelos,
+      // Sem o modelo guardado, a conexão padrão seria a assinatura: a seção trocaria sozinha.
+      conexoes: { ...atual.conexoes, [provedor]: 'api' },
+      provedor: atual.provedor === provedor ? null : atual.provedor,
+    });
   };
+
+  /** Quem pode ler o banco agora. Enquanto o login é conferido, o provedor escolhido continua na lista. */
+  const conectados = PROVEDORES.filter((provedor) => {
+    if (conexaoDe(ia, provedor) === 'api') return comChave.includes(provedor);
+    const situacao = situacoes[provedor];
+    return situacao ? situacao === 'pronto' || situacao === 'desconhecido' : ia.provedor === provedor;
+  });
+  const escolhido = ia.provedor && conectados.includes(ia.provedor) ? ia.provedor : '';
 
   return (
     <Modal titulo="Configurações de IA" onFechar={fechar} acoes={<Button onClick={fechar}>Fechar</Button>}>
@@ -84,27 +112,34 @@ export function ConfiguracoesIa() {
               key={provedor}
               provedor={provedor}
               temChave={comChave.includes(provedor)}
+              situacao={situacoes[provedor]}
+              onConferir={() => conferir(provedor)}
               onGuardada={() => aoGuardar(provedor)}
               onApagada={() => aoApagar(provedor)}
             />
           ))}
           <div className={css.rodape}>
-            {comChave.length > 0 ? (
+            {conectados.length > 0 ? (
               <Select<Provedor | ''>
                 rotulo="Ler o banco com"
-                valor={ia.provedor && comChave.includes(ia.provedor) ? ia.provedor : ''}
+                valor={escolhido}
                 opcoes={[
-                  ...(ia.provedor && comChave.includes(ia.provedor) ? [] : [{ valor: '' as const, rotulo: 'Escolha' }]),
-                  ...comChave.map((p) => ({ valor: p, rotulo: ROTULO_PROVEDOR[p] })),
+                  ...(escolhido ? [] : [{ valor: '' as const, rotulo: 'Escolha' }]),
+                  ...conectados.map((p) => ({ valor: p, rotulo: ROTULO_PROVEDOR[p] })),
                 ]}
                 onChange={(valor) => valor && definirIa({ provedor: valor })}
               />
             ) : (
-              <p className={css.dica}>Guarde a chave de um provedor para ler o banco.</p>
+              <p className={css.dica}>Conecte um provedor para ler o banco.</p>
             )}
             <p className={css.nota}>
-              A chave fica no Gerenciador de Credenciais do Windows e não sai do Croqui, a não ser para o próprio
-              provedor. Os mapas lidos são enviados ao provedor escolhido, e cada leitura gasta da sua conta nele.
+              Os mapas lidos são enviados ao provedor escolhido. A assinatura usa a cota do seu plano, a mesma do Claude
+              Code e do claude.ai, sem custo extra. O Antigravity guarda as conversas neste computador.
+            </p>
+            <p className={css.nota}>
+              Pela chave, cada leitura gasta da sua conta no provedor. A chave fica no Gerenciador de Credenciais do
+              Windows e só vai para o próprio provedor. Na chave gratuita do Gemini, o Google pode usar o que for
+              enviado para melhorar os produtos dele.
             </p>
             <p className={css.nota}>
               Onde pegar a chave:{' '}
@@ -117,13 +152,52 @@ export function ConfiguracoesIa() {
   );
 }
 
-type PropsSecao = { provedor: Provedor; temChave: boolean; onGuardada: () => void; onApagada: () => void };
+type PropsChave = { provedor: Provedor; temChave: boolean; onGuardada: () => void; onApagada: () => void };
+type PropsSecao = PropsChave & { situacao: Situacao | undefined; onConferir: () => Promise<Situacao> };
 
-function SecaoProvedor({ provedor, temChave, onGuardada, onApagada }: PropsSecao) {
+function SecaoProvedor({ situacao, onConferir, ...chave }: PropsSecao) {
+  const { provedor, temChave } = chave;
+  const nome = ROTULO_PROVEDOR[provedor];
+  const conexao = useBibliotecaStore((estado) => conexaoDe(estado.ia, provedor));
+  const lendo = useBancoStore((estado) => estado.progresso !== null);
+  const pelaAssinatura = conexao === 'assinatura';
+  const conectado = pelaAssinatura ? situacao === 'pronto' : temChave;
+  const estado = pelaAssinatura ? situacao && ROTULO_SITUACAO[situacao] : temChave ? 'Chave guardada' : 'Sem chave';
+
+  return (
+    <section className={css.secao} aria-label={nome}>
+      <header className={css.cabecalho}>
+        <h3 className={css.nome}>{nome}</h3>
+        <span className={conectado ? css.comChave : css.semChave}>{estado ?? 'Conferindo…'}</span>
+      </header>
+      {TEM_ASSINATURA.includes(provedor) && (
+        <Select<Conexao>
+          rotulo="Conectar por"
+          valor={conexao}
+          disabled={lendo}
+          opcoes={[
+            { valor: 'assinatura', rotulo: 'Assinatura (usa a cota do plano)' },
+            { valor: 'api', rotulo: 'Chave de API (cobrada por uso)' },
+          ]}
+          onChange={(nova) => {
+            const { ia, definirIa } = useBibliotecaStore.getState();
+            definirIa({ conexoes: { ...ia.conexoes, [provedor]: nova } });
+          }}
+        />
+      )}
+      {pelaAssinatura ? (
+        <SecaoAssinatura provedor={provedor} situacao={situacao} onConferir={onConferir} />
+      ) : (
+        <SecaoChave {...chave} />
+      )}
+    </section>
+  );
+}
+
+/** Conexão pela chave de API: guardar, testar, trocar, apagar e escolher o modelo. */
+function SecaoChave({ provedor, temChave, onGuardada, onApagada }: PropsChave) {
   const nome = ROTULO_PROVEDOR[provedor];
   const modeloSalvo = useBibliotecaStore((estado) => estado.modeloDe(provedor));
-  const ia = useBibliotecaStore((estado) => estado.ia);
-  const definirIa = useBibliotecaStore((estado) => estado.definirIa);
   const [campo, setCampo] = useState('');
   const [trocando, setTrocando] = useState(false);
   const [ocupado, setOcupado] = useState<'guardando' | 'testando' | 'apagando' | null>(null);
@@ -180,12 +254,7 @@ function SecaoProvedor({ provedor, temChave, onGuardada, onApagada }: PropsSecao
   const mostrarCampo = !temChave || trocando;
 
   return (
-    <section className={css.secao} aria-label={nome}>
-      <header className={css.cabecalho}>
-        <h3 className={css.nome}>{nome}</h3>
-        <span className={temChave ? css.comChave : css.semChave}>{temChave ? 'Chave guardada' : 'Sem chave'}</span>
-      </header>
-
+    <>
       {mostrarCampo && (
         <form
           className={css.linha}
@@ -244,11 +313,14 @@ function SecaoProvedor({ provedor, temChave, onGuardada, onApagada }: PropsSecao
               ...(modeloSalvo ? [] : [{ valor: '', rotulo: 'Escolha um modelo' }]),
               ...opcoesModelo.map((m) => ({ valor: m, rotulo: m })),
             ]}
-            onChange={(modelo) => modelo && definirIa({ modelos: { ...ia.modelos, [provedor]: modelo } })}
+            onChange={(modelo) => {
+              const { ia, definirIa } = useBibliotecaStore.getState();
+              if (modelo) definirIa(comModelo(ia, provedor, modelo));
+            }}
           />
         ) : (
           <p className={css.dica}>Clique em Testar para ver os modelos.</p>
         ))}
-    </section>
+    </>
   );
 }

@@ -1,0 +1,53 @@
+.medidor {
+  --cor-do-nivel: var(--cor-borda-controle);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--espaco-4) var(--espaco-8);
+  font-size: var(--texto-12);
+  font-variant-numeric: tabular-nums;
+}
+.informa {
+  --cor-do-nivel: var(--cor-texto-suave);
+}
+.aviso {
+  --cor-do-nivel: var(--cor-aviso);
+}
+.critico,
+.esgotada {
+  --cor-do-nivel: var(--cor-critico);
+}
+.rotulo,
+.detalhe {
+  color: var(--cor-texto-suave);
+}
+.valor {
+  font-weight: var(--peso-600);
+}
+.aviso .valor,
+.critico .valor,
+.esgotada .valor {
+  color: var(--cor-do-nivel);
+}
+.trilho {
+  position: relative;
+  grid-column: 1 / -1;
+  height: var(--espaco-8);
+  border-radius: var(--raio-4);
+  background: var(--cor-controle);
+  overflow: hidden;
+}
+/* A marca de 90%, onde a leitura pausa e pergunta. */
+.trilho::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 90%;
+  width: var(--borda-foco);
+  background: var(--cor-painel);
+}
+.usado {
+  height: 100%;
+  background: var(--cor-do-nivel);
+}
+.detalhe {
+  grid-column: 1 / -1;
+}

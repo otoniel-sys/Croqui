@@ -1,0 +1,70 @@
+.escolha {
+  display: grid;
+  gap: var(--espaco-8);
+}
+.linha {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--espaco-8);
+}
+.linha > label {
+  flex: 1;
+}
+.ficha {
+  display: grid;
+  gap: var(--espaco-4);
+  font-size: var(--texto-12);
+  line-height: 1.35;
+}
+.vantagem,
+.desvantagem {
+  display: flex;
+  gap: var(--espaco-8);
+}
+/* Os sinais dizem o lado bom e o ruim sem depender da cor. */
+.vantagem::before,
+.desvantagem::before {
+  width: var(--espaco-8);
+  font-weight: var(--peso-600);
+  text-align: center;
+}
+.vantagem::before {
+  content: '+' / 'Vantagem:';
+  color: var(--cor-sucesso);
+}
+.desvantagem::before {
+  content: '−' / 'Desvantagem:';
+  color: var(--cor-perigo);
+}
+.numeros {
+  color: var(--cor-texto-suave);
+}
+.lista {
+  display: grid;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.opcao {
+  display: grid;
+  gap: var(--espaco-4);
+  width: 100%;
+  padding: var(--espaco-8) var(--espaco-12);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-6);
+  background: transparent;
+  text-align: left;
+}
+.opcao:hover:enabled {
+  background: var(--cor-painel-elevado);
+}
+.opcao[aria-pressed='true'] {
+  border-color: var(--cor-selecao);
+}
+.opcao:disabled {
+  opacity: 0.45;
+}
+.nome {
+  font-weight: var(--peso-600);
+}
