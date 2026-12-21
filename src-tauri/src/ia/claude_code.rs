@@ -129,7 +129,7 @@ pub fn ler_cota(stdout: &str) -> Option<Vec<JanelaCota>> {
     let texto = dados["result"].as_str()?;
     let ler = |comeco: &str, janela: Janela| {
         let linha = texto.lines().find(|linha| linha.starts_with(comeco))?;
-        let usado = linha.split_once(": ")?.1.split_once('%')?.0.trim().parse().ok()?;
+        let usado = linha.split_once(": ")?.1.split_once("% used")?.0.trim().parse().ok()?;
         let renova = linha.split_once("resets ").map(|(_, r)| r.split(" (").next().unwrap_or(r).trim().to_string());
         Some(JanelaCota { janela, usado, renova })
     };
@@ -267,5 +267,7 @@ mod tests {
         );
         assert_eq!(ler_cota(r#"{"result":"Outro texto"}"#), None);
         assert_eq!(ler_cota("nada"), None);
+        // Se um dia o texto disser o que resta, não pode virar o que foi usado.
+        assert_eq!(ler_cota(r#"{"result":"Current session: 0% left"}"#), None);
     }
 }

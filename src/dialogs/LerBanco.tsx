@@ -6,7 +6,7 @@ import { NumberInput } from '../components/ui/NumberInput';
 import type { Local } from '../biblioteca/locais';
 import { useLocais } from '../biblioteca/useLocais';
 import { conexaoDe } from '../ia/conexao';
-import { grupoDaCota, nivelDe, nomeDaCota, piorJanela, ROTULO_JANELA } from '../ia/cota';
+import { grupoDaCota, nivelDe, nomeDaCota, piorJanela, ROTULO_JANELA, textoDoAviso } from '../ia/cota';
 import { recusaDoLogin } from '../ia/programas';
 import { ROTULO_PROVEDOR } from '../platform/ia';
 import { naoLidos, useBancoStore } from '../store/bancoStore';
@@ -35,7 +35,7 @@ function Cronometro({ inicio }: { inicio: number }) {
 
 /** Confirmação, progresso e resultado da leitura do banco pela IA. Mostra um estado por vez. */
 export function LerBanco() {
-  const fechar = useUiStore((estado) => estado.fecharDialogo);
+  const fecharJanela = useUiStore((estado) => estado.fecharDialogo);
   const locais = useLocais();
   const carregandoMapas = useBibliotecaStore((estado) =>
     estado.pastas.some(
@@ -55,6 +55,8 @@ export function LerBanco() {
     progresso,
     ultimoGasto,
     motivoDaParada,
+    ultimaLeitura,
+    esquecerResultado,
     lerLocais,
     continuar,
     parar,
@@ -62,8 +64,11 @@ export function LerBanco() {
   } = useBancoStore();
   /** `null`: todos os que faltam. */
   const [quantidade, setQuantidade] = useState<number | null>(null);
-  /** Locais da última leitura pedida nesta janela, para mostrar o resultado quando ela termina. */
-  const [ultima, setUltima] = useState<Local[] | null>(null);
+  const fechar = () => {
+    // Fechar no meio da leitura guarda o resultado para quando a janela voltar.
+    if (!progresso) esquecerResultado();
+    fecharJanela();
+  };
 
   // Os números da cota podem ter mudado no Claude Code ou no claude.ai. A consulta não gasta tokens.
   useEffect(() => {
@@ -77,10 +82,9 @@ export function LerBanco() {
     useUiStore.getState().abrirConfiguracoesIa();
   };
 
-  const ler = (lista: Local[]) => {
-    setUltima(lista);
+  const ler = (lista: Local[], avisadoDaCota: boolean) => {
     // Com o login desconhecido, o botão é "Ler mesmo assim": clicar nele é o OK.
-    void lerLocais(lista, { aceitaLoginDesconhecido: situacao === 'desconhecido' });
+    void lerLocais(lista, { aceitaLoginDesconhecido: situacao === 'desconhecido', avisadoDaCota });
   };
 
   const botaoFechar = <Button onClick={fechar}>Fechar</Button>;
@@ -131,14 +135,17 @@ export function LerBanco() {
     );
   }
 
-  if (ultima) {
-    const comErro = ultima.filter((local) => erros[local.id] !== undefined);
-    const lidos = ultima.filter((local) => leituras[local.id] && erros[local.id] === undefined).length;
+  const pendentes = naoLidos(locais, leituras);
+
+  if (ultimaLeitura) {
+    const comErro = ultimaLeitura.filter((local) => erros[local.id] !== undefined);
+    const lidos = ultimaLeitura.filter((local) => leituras[local.id] && erros[local.id] === undefined).length;
     return janela(
       <>
         {comErro.length > 0 && (
-          <Button onClick={() => ler(comErro)}>Tentar de novo os que falharam</Button>
+          <Button onClick={() => ler(comErro, false)}>Tentar de novo os que falharam</Button>
         )}
+        {pendentes.length > comErro.length && <Button onClick={esquecerResultado}>Ler os que faltam</Button>}
         <Button variante="primary" onClick={fechar}>
           Fechar
         </Button>
@@ -210,7 +217,6 @@ export function LerBanco() {
     );
   }
 
-  const pendentes = naoLidos(locais, leituras);
   if (pendentes.length === 0) {
     return janela(botaoFechar, <p>{locais.length === 1 ? 'O único local do banco já foi lido.' : `Os ${locais.length} locais do banco já foram lidos.`}</p>);
   }
@@ -231,11 +237,11 @@ export function LerBanco() {
   const escolhidos = pendentes.slice(0, quantidade ?? pendentes.length);
   const imagens = escolhidos.reduce((soma, local) => soma + local.variacoes.length, 0);
   const pior = pelaAssinatura && cota ? piorJanela(cota) : null;
-  const quaseNoFim = pior && ['critico', 'esgotada'].includes(nivelDe(pior.usado));
+  const nivel = pior ? nivelDe(pior.usado) : 'normal';
   return janela(
     <>
       <Button onClick={fechar}>Cancelar</Button>
-      <Button variante="primary" disabled={pelaAssinatura && !situacao} onClick={() => ler(escolhidos)}>
+      <Button variante="primary" disabled={(pelaAssinatura && !situacao) || nivel === 'esgotada'} onClick={() => ler(escolhidos, nivel === 'critico')}>
         {situacao === 'desconhecido' ? 'Ler mesmo assim' : `Ler ${locaisNoPlural(escolhidos.length)}`}
       </Button>
     </>,
@@ -261,7 +267,10 @@ export function LerBanco() {
           <CotaDaAssinatura provedor={provedor} />
         </>
       )}
-      {quaseNoFim && (
+      {pior && nivel === 'esgotada' && (
+        <p className={css.alerta}>{textoDoAviso(nomeCota, pior, new Date())} Até lá, não dá para ler.</p>
+      )}
+      {pior && nivel === 'critico' && (
         <p className={css.alerta}>
           A {ROTULO_JANELA[pior.janela]} do {nomeCota} já está em {Math.floor(pior.usado)}%. A leitura pode parar no
           meio.

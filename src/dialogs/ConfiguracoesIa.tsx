@@ -49,6 +49,7 @@ export function ConfiguracoesIa() {
   const fechar = useUiStore((estado) => estado.fecharDialogo);
   const ia = useBibliotecaStore((estado) => estado.ia);
   const definirIa = useBibliotecaStore((estado) => estado.definirIa);
+  const lendo = useBancoStore((estado) => estado.progresso !== null);
   const [chaves, setChaves] = useState<Chaves>({ estado: 'carregando' });
 
   const buscar = useCallback(() => {
@@ -123,6 +124,7 @@ export function ConfiguracoesIa() {
               <Select<Provedor | ''>
                 rotulo="Ler o banco com"
                 valor={escolhido}
+                disabled={lendo}
                 opcoes={[
                   ...(escolhido ? [] : [{ valor: '' as const, rotulo: 'Escolha' }]),
                   ...conectados.map((p) => ({ valor: p, rotulo: ROTULO_PROVEDOR[p] })),

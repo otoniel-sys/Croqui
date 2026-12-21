@@ -6,9 +6,6 @@
   font-size: var(--texto-12);
   font-variant-numeric: tabular-nums;
 }
-.informa {
-  --cor-do-nivel: var(--cor-texto-suave);
-}
 .aviso {
   --cor-do-nivel: var(--cor-aviso);
 }

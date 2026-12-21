@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Button } from '../components/ui/Button';
+import { grupoDaCota } from '../ia/cota';
 import { programaDe } from '../ia/programas';
 import { ROTULO_PROVEDOR, type Provedor, type Situacao } from '../platform/ia';
 import { useAvisoStore } from '../store/avisoStore';
+import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useCotaStore } from '../store/cotaStore';
 import { CotaDaAssinatura } from './CotaDaAssinatura';
 import { EscolhaModelo } from './EscolhaModelo';
@@ -20,9 +22,12 @@ export function SecaoAssinatura({ provedor, situacao, onConferir }: Props) {
   const programa = programaDe(provedor);
   const podeLer = situacao === 'pronto' || situacao === 'desconhecido';
 
+  const grupo = useBibliotecaStore((estado) => grupoDaCota(provedor, estado.modeloDe(provedor)));
+
+  // De novo quando o modelo passa a gastar de outra cota (o Claude pelo Antigravity).
   useEffect(() => {
     if (podeLer) void useCotaStore.getState().atualizar(provedor);
-  }, [podeLer, provedor]);
+  }, [podeLer, provedor, grupo]);
 
   if (!programa) return null;
   if (!situacao) return <p className={css.dica}>Conferindo o login do {programa.nome}…</p>;

@@ -43,9 +43,18 @@ type BancoStore = {
   ultimoGasto: number | null;
   /** Por que a última leitura parou sozinha; `null` se foi até o fim ou se o usuário parou. */
   motivoDaParada: string | null;
+  /** Locais da última leitura, para mostrar o resultado mesmo se a janela foi fechada no meio. */
+  ultimaLeitura: Local[] | null;
+  esquecerResultado: () => void;
   carregar: () => Promise<void>;
-  /** `aceitaLoginDesconhecido`: o usuário já disse que quer ler mesmo sem confirmar que o login é do plano. */
-  lerLocais: (locais: Local[], opcoes?: { aceitaLoginDesconhecido?: boolean }) => Promise<void>;
+  /**
+   * - `aceitaLoginDesconhecido`: o usuário já disse que quer ler mesmo sem confirmar que o login é do plano.
+   * - `avisadoDaCota`: a confirmação já mostrou que a cota passou de 90%, então não pergunta de novo.
+   */
+  lerLocais: (
+    locais: Local[],
+    opcoes?: { aceitaLoginDesconhecido?: boolean; avisadoDaCota?: boolean },
+  ) => Promise<void>;
   /** Segue depois da pausa. */
   continuar: () => void;
   parar: () => void;
@@ -63,6 +72,8 @@ export function naoLidos(locais: Local[], leituras: Record<string, LeituraMapa>)
   return locais.filter((local) => !Object.hasOwn(leituras, local.id));
 }
 
+const nivelDaPior = (cota: JanelaCota[] | null): NivelCota => nivelDe((cota && piorJanela(cota)?.usado) ?? 0);
+
 export const useBancoStore = create<BancoStore>()((set, get) => {
   const registrarErro = (id: string, mensagem: string) => set(({ erros }) => ({ erros: { ...erros, [id]: mensagem } }));
   const mudarProgresso = (mudanca: Partial<ProgressoLeitura>) =>
@@ -79,9 +90,32 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
 
   const pausar = (motivo: string) => {
     mudarProgresso({ pausa: motivo, atual: null, inicioDoAtual: null });
-    // Com a janela fechada, a leitura ficaria parada sem ninguém saber. Outra janela aberta não é trocada.
-    if (!useUiStore.getState().dialogo) useUiStore.getState().abrirLerBanco();
-    return new Promise<void>((resolver) => (acordar = resolver));
+    const pararDeObservar = perguntarQuandoDer();
+    return new Promise<void>((resolver) => {
+      acordar = () => {
+        pararDeObservar();
+        resolver();
+      };
+    });
+  };
+
+  /**
+   * Abre Ler o banco para o usuário ver a pausa: com a janela fechada, a leitura ficaria parada sem
+   * ninguém saber. Outra janela aberta não é trocada; a pergunta espera ela fechar.
+   */
+  const perguntarQuandoDer = (): (() => void) => {
+    const { dialogo, abrirLerBanco } = useUiStore.getState();
+    if (!dialogo) abrirLerBanco();
+    if (!dialogo || dialogo.tipo === 'lerBanco') return () => {};
+    const parar = useUiStore.subscribe((ui) => {
+      if (ui.dialogo?.tipo === 'lerBanco') parar();
+      if (ui.dialogo) return;
+      // Uma janela pode fechar só para dar lugar a outra: confere no instante seguinte.
+      setTimeout(() => {
+        if (get().progresso?.pausa && !useUiStore.getState().dialogo) abrirLerBanco();
+      });
+    });
+    return parar;
   };
   const acordarFila = () => {
     acordar?.();
@@ -137,6 +171,9 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
     progresso: null,
     ultimoGasto: null,
     motivoDaParada: null,
+    ultimaLeitura: null,
+
+    esquecerResultado: () => set({ ultimaLeitura: null }),
 
     carregar: async () => {
       try {
@@ -154,7 +191,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       }
     },
 
-    lerLocais: async (locais, { aceitaLoginDesconhecido = false } = {}) => {
+    lerLocais: async (locais, { aceitaLoginDesconhecido = false, avisadoDaCota = false } = {}) => {
       const { ia, modeloDe } = useBibliotecaStore.getState();
       const provedor = ia.provedor;
       const modelo = provedor ? modeloDe(provedor) : null;
@@ -170,29 +207,59 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       }
 
       const vazio = { feitos: 0, atual: null, inicioDoAtual: null, pausa: null, parando: false };
-      set({ progresso: { total: locais.length, ...vazio }, ultimoGasto: null, motivoDaParada: null });
+      set({
+        progresso: { total: locais.length, ...vazio },
+        ultimaLeitura: locais,
+        ultimoGasto: null,
+        motivoDaParada: null,
+      });
 
       const assinatura = conexao === 'assinatura';
-      if (assinatura) {
+      const loginServe = async () => {
         const situacao = await situacaoAssinatura(provedor).catch(() => 'desconhecido' as const);
         const recusa = recusaDoLogin(provedor, situacao, aceitaLoginDesconhecido);
-        if (recusa) {
-          explicarParada(recusa);
-          set({ progresso: null });
-          return;
-        }
+        if (recusa) explicarParada(recusa);
+        return recusa === null;
+      };
+      if (assinatura && !(await loginServe())) {
+        set({ progresso: null });
+        return;
       }
       const cotaNoComeco = assinatura ? await useCotaStore.getState().atualizar(provedor) : null;
       let cota = cotaNoComeco;
-      const nivelDaCota = (): NivelCota => nivelDe(cota ? (piorJanela(cota)?.usado ?? 0) : 0);
-      // Quem começou em 90% ou mais já viu o aviso na confirmação.
-      let podePausar = nivelDaCota() !== 'critico' && nivelDaCota() !== 'esgotada';
+      let podePausar = !(avisadoDaCota && nivelDaPior(cota) === 'critico');
+
+      /** Antes de cada local: cota com folga (ou o OK do usuário) e login que não cobra por uso. */
+      const podeLerOProximo = async (): Promise<boolean> => {
+        const pior = cota && piorJanela(cota);
+        const nivel = nivelDaPior(cota);
+        if (pior && (nivel === 'critico' || nivel === 'esgotada')) {
+          const texto = textoDoAviso(nomeDaCota(grupoDaCota(provedor, modelo)), pior, new Date());
+          if (nivel === 'esgotada') {
+            // O aviso na tela já saiu do cotaStore.
+            set({ motivoDaParada: texto });
+            return false;
+          }
+          if (podePausar) {
+            podePausar = false;
+            await pausar(texto);
+          }
+        }
+        // O usuário pode ter trocado de conta no meio da fila. Conferir não gasta tokens.
+        return get().progresso?.parando === true || loginServe();
+      };
 
       let lidos = 0;
       let comErro = 0;
       let errosSeguidos = 0;
       let interrompida = false;
       for (const local of locais) {
+        if (get().progresso?.parando) break;
+        if (assinatura && !(await podeLerOProximo())) {
+          interrompida = true;
+          break;
+        }
+        // Parar na pausa, ou enquanto o login era conferido.
         if (get().progresso?.parando) break;
         mudarProgresso({ atual: local.nome, inicioDoAtual: Date.now() });
         const leitura = await lerUm(local, provedor, modelo, conexao);
@@ -210,20 +277,6 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
           explicarParada('Três locais seguidos deram erro. A leitura parou para não gastar à toa.');
           interrompida = true;
           break;
-        }
-        const pior = cota && piorJanela(cota);
-        const nivel = nivelDaCota();
-        if (!pior || (nivel !== 'critico' && nivel !== 'esgotada')) continue;
-        const texto = textoDoAviso(nomeDaCota(grupoDaCota(provedor, modelo)), pior, new Date());
-        if (nivel === 'esgotada') {
-          // O aviso na tela já saiu do cotaStore.
-          set({ motivoDaParada: texto });
-          interrompida = true;
-          break;
-        }
-        if (podePausar && !get().progresso?.parando) {
-          podePausar = false;
-          await pausar(texto);
         }
       }
 

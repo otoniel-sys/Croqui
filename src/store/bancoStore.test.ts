@@ -274,6 +274,19 @@ describe('bancoStore: assinatura', () => {
     const leitura = useBancoStore.getState().lerLocais(locais());
     await pausado(useBancoStore);
     expect(useUiStore.getState().dialogo?.tipo).toBe('novoMapa');
+
+    // Trocar uma janela por outra ainda não é hora; quando todas fecham, a pergunta aparece.
+    useUiStore.getState().fecharDialogo();
+    useUiStore.getState().abrirConfiguracoesIa();
+    await new Promise((resolver) => setTimeout(resolver, 5));
+    expect(useUiStore.getState().dialogo?.tipo).toBe('configuracoesIa');
+    useUiStore.getState().fecharDialogo();
+    await vi.waitFor(() => expect(useUiStore.getState().dialogo?.tipo).toBe('lerBanco'));
+
+    // Fechar a própria pergunta é escolha do usuário.
+    useUiStore.getState().fecharDialogo();
+    await new Promise((resolver) => setTimeout(resolver, 5));
+    expect(useUiStore.getState().dialogo).toBeNull();
     useBancoStore.getState().parar();
     await leitura;
   });
@@ -298,11 +311,51 @@ describe('bancoStore: assinatura', () => {
     expect(useBancoStore.getState().progresso).toBeNull();
   });
 
+  it('começando em 92% sem o aviso na tela, pausa antes do primeiro local', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.cotaIa.mockResolvedValue(sessao(92));
+    ia.pedirIa.mockResolvedValue(comCota(93));
+    const leitura = useBancoStore.getState().lerLocais(locais());
+    await pausado(useBancoStore);
+    expect(ia.pedirIa).not.toHaveBeenCalled();
+    useBancoStore.getState().continuar();
+    await leitura;
+    expect(ia.pedirIa).toHaveBeenCalledTimes(3);
+  });
+
+  it('começando em 100%, não manda nenhum pedido', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.cotaIa.mockResolvedValue(sessao(100));
+    await useBancoStore.getState().lerLocais(locais(), { avisadoDaCota: true });
+    expect(ia.pedirIa).not.toHaveBeenCalled();
+    expect(useBancoStore.getState().motivoDaParada).toBe('Você já usou 100% da sessão do Claude.');
+  });
+
+  it('login que vira cobrado no meio da fila para antes do próximo local', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    ia.pedirIa.mockImplementation(async () => {
+      ia.situacaoAssinatura.mockResolvedValue('loginApi');
+      return RESPOSTA;
+    });
+    await useBancoStore.getState().lerLocais(locais());
+    expect(ia.pedirIa).toHaveBeenCalledTimes(1);
+    expect(useBancoStore.getState().motivoDaParada).toMatch(/cobrada à parte/);
+  });
+
+  it('o resultado fica guardado até o usuário fechar', async () => {
+    const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
+    const lista = locais();
+    await useBancoStore.getState().lerLocais(lista);
+    expect(useBancoStore.getState().ultimaLeitura).toEqual(lista);
+    useBancoStore.getState().esquecerResultado();
+    expect(useBancoStore.getState().ultimaLeitura).toBeNull();
+  });
+
   it('começando em 92%, a confirmação já valeu: não pausa', async () => {
     const { useBancoStore } = await novosStores({ conexao: 'assinatura' });
     ia.cotaIa.mockResolvedValue(sessao(92));
     ia.pedirIa.mockResolvedValue(comCota(94));
-    await useBancoStore.getState().lerLocais(locais());
+    await useBancoStore.getState().lerLocais(locais(), { avisadoDaCota: true });
     expect(ia.pedirIa).toHaveBeenCalledTimes(3);
   });
 

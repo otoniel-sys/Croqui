@@ -14,7 +14,7 @@ export function Medidor({ rotulo, valor, nivel, detalhe }: Props) {
   const usado = Math.min(100, Math.max(0, valor));
   const texto = `${Math.floor(usado)}%`;
   return (
-    <div className={`${css.medidor} ${css[nivel]}`}>
+    <div className={`${css.medidor} ${css[nivel] ?? ''}`}>
       <span className={css.rotulo}>{rotulo}</span>
       <span className={css.valor}>{texto}</span>
       <div
