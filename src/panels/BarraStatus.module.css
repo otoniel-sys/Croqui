@@ -24,7 +24,8 @@
   color: var(--cor-selecao);
 }
 /* Botão sem moldura: a barra de status é mais baixa que um botão comum. */
-.leitura {
+.leitura,
+.cota {
   height: 100%;
   padding: 0 var(--espaco-8);
   border: none;
@@ -34,10 +35,22 @@
   font: inherit;
   cursor: pointer;
 }
-.leitura:hover {
+.cota {
+  color: var(--cor-texto-suave);
+}
+.cota.aviso {
+  color: var(--cor-aviso);
+}
+.cota.critico,
+.cota.esgotada {
+  color: var(--cor-critico);
+}
+.leitura:hover,
+.cota:hover {
   background: var(--cor-controle-hover);
 }
-.leitura:focus-visible {
+.leitura:focus-visible,
+.cota:focus-visible {
   outline: var(--borda-foco) solid var(--cor-selecao);
   outline-offset: calc(-1 * var(--borda-foco));
 }

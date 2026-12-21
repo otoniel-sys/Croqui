@@ -118,6 +118,7 @@ describe('bancoStore', () => {
     expect(banco.salvarLeitura).not.toHaveBeenCalled();
     expect(useBancoStore.getState().progresso).toBeNull();
     expect(textosDosAvisos(useAvisoStore.getState().avisos)).toContain('A chave do Claude foi recusada.');
+    expect(useBancoStore.getState().motivoDaParada).toBe('A chave do Claude foi recusada.');
   });
 
   it('limite de uso também para', async () => {
@@ -222,6 +223,10 @@ describe('bancoStore: três erros seguidos', () => {
     expect(textosDosAvisos(useAvisoStore.getState().avisos)).toEqual([
       'Três locais seguidos deram erro. A leitura parou para não gastar à toa.',
     ]);
+    expect(useBancoStore.getState().motivoDaParada).toMatch(/^Três locais seguidos/);
+    ia.pedirIa.mockResolvedValue(RESPOSTA);
+    await useBancoStore.getState().lerLocais(locais());
+    expect(useBancoStore.getState().motivoDaParada).toBeNull();
   });
 
   it('um acerto no meio zera a conta', async () => {
@@ -307,6 +312,7 @@ describe('bancoStore: assinatura', () => {
     await useBancoStore.getState().lerLocais(locais());
     expect(ia.pedirIa).toHaveBeenCalledTimes(1);
     expect(useBancoStore.getState().progresso).toBeNull();
+    expect(useBancoStore.getState().motivoDaParada).toBe('Você já usou 100% da sessão do Claude.');
   });
 
   it('sem a cota na resposta (Gemini), pergunta ao programa', async () => {
@@ -339,6 +345,7 @@ describe('bancoStore: assinatura', () => {
     expect(ia.pedirIa).not.toHaveBeenCalled();
     expect(useBancoStore.getState().progresso).toBeNull();
     expect(useAvisoStore.getState().avisos.map((aviso) => aviso.tipo)).toEqual(['erro']);
+    expect(useBancoStore.getState().motivoDaParada).toBe(useAvisoStore.getState().avisos[0]!.texto);
   });
 
   it('login desconhecido lê com o OK do usuário', async () => {

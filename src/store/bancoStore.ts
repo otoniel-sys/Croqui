@@ -41,6 +41,8 @@ type BancoStore = {
   progresso: ProgressoLeitura | null;
   /** % da sessão que a última leitura gastou; `null` se não deu para saber. */
   ultimoGasto: number | null;
+  /** Por que a última leitura parou sozinha; `null` se foi até o fim ou se o usuário parou. */
+  motivoDaParada: string | null;
   carregar: () => Promise<void>;
   /** `aceitaLoginDesconhecido`: o usuário já disse que quer ler mesmo sem confirmar que o login é do plano. */
   lerLocais: (locais: Local[], opcoes?: { aceitaLoginDesconhecido?: boolean }) => Promise<void>;
@@ -65,6 +67,12 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
   const registrarErro = (id: string, mensagem: string) => set(({ erros }) => ({ erros: { ...erros, [id]: mensagem } }));
   const mudarProgresso = (mudanca: Partial<ProgressoLeitura>) =>
     set(({ progresso }) => ({ progresso: progresso && { ...progresso, ...mudanca } }));
+
+  /** A leitura não pode seguir. O motivo também aparece na janela Ler o banco. */
+  const explicarParada = (motivo: string) => {
+    avisar('erro', motivo);
+    set({ motivoDaParada: motivo });
+  };
 
   /** Acorda a fila que está esperando na pausa. */
   let acordar: (() => void) | null = null;
@@ -104,7 +112,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         // Se não grava, cada local seguinte seria pago e perdido.
         const mensagem = mensagemDe(erro);
         registrarErro(local.id, mensagem);
-        avisar('erro', mensagem);
+        explicarParada(mensagem);
         return { lido: false, interromper: true, cota };
       }
       set(({ leituras, erros }) => ({
@@ -116,7 +124,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       const mensagem = eErroIa(erro) ? erro.mensagem : mensagemDe(erro);
       registrarErro(local.id, mensagem);
       const interromper = eErroIa(erro) && (erro.tipo === 'chave' || erro.tipo === 'limite');
-      if (interromper) avisar('erro', mensagem);
+      if (interromper) explicarParada(mensagem);
       return { lido: false, interromper, cota };
     }
   }
@@ -128,6 +136,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
     erros: {},
     progresso: null,
     ultimoGasto: null,
+    motivoDaParada: null,
 
     carregar: async () => {
       try {
@@ -161,14 +170,14 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       }
 
       const vazio = { feitos: 0, atual: null, inicioDoAtual: null, pausa: null, parando: false };
-      set({ progresso: { total: locais.length, ...vazio }, ultimoGasto: null });
+      set({ progresso: { total: locais.length, ...vazio }, ultimoGasto: null, motivoDaParada: null });
 
       const assinatura = conexao === 'assinatura';
       if (assinatura) {
         const situacao = await situacaoAssinatura(provedor).catch(() => 'desconhecido' as const);
         const recusa = recusaDoLogin(provedor, situacao, aceitaLoginDesconhecido);
         if (recusa) {
-          avisar('erro', recusa);
+          explicarParada(recusa);
           set({ progresso: null });
           return;
         }
@@ -198,18 +207,23 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         if (assinatura) cota = await cotaDepoisDeLer(provedor, leitura.cota);
         if (lidos + comErro === locais.length) break;
         if (errosSeguidos === ERROS_SEGUIDOS) {
-          avisar('erro', 'Três locais seguidos deram erro. A leitura parou para não gastar à toa.');
+          explicarParada('Três locais seguidos deram erro. A leitura parou para não gastar à toa.');
           interrompida = true;
           break;
         }
         const pior = cota && piorJanela(cota);
-        if (nivelDaCota() === 'esgotada') {
+        const nivel = nivelDaCota();
+        if (!pior || (nivel !== 'critico' && nivel !== 'esgotada')) continue;
+        const texto = textoDoAviso(nomeDaCota(grupoDaCota(provedor, modelo)), pior, new Date());
+        if (nivel === 'esgotada') {
+          // O aviso na tela já saiu do cotaStore.
+          set({ motivoDaParada: texto });
           interrompida = true;
           break;
         }
-        if (pior && podePausar && nivelDaCota() === 'critico' && !get().progresso?.parando) {
+        if (podePausar && !get().progresso?.parando) {
           podePausar = false;
-          await pausar(textoDoAviso(nomeDaCota(grupoDaCota(provedor, modelo)), pior, new Date()));
+          await pausar(texto);
         }
       }
 

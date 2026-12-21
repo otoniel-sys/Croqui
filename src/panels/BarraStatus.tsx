@@ -1,6 +1,8 @@
+import { nivelDe, piorJanela, ROTULO_JANELA } from '../ia/cota';
 import { useBancoStore } from '../store/bancoStore';
 import { useEditorStore } from '../store/editorStore';
 import { useMapa, useTemAlteracoes } from '../store/mapaStore';
+import { useCotaEmUso } from '../store/useCotaEmUso';
 import { useUiStore } from '../store/uiStore';
 import css from './BarraStatus.module.css';
 
@@ -10,7 +12,25 @@ function LeituraEmAndamento() {
   if (!progresso) return null;
   return (
     <button type="button" className={css.leitura} onClick={() => useUiStore.getState().abrirLerBanco()}>
-      Lendo o banco {progresso.feitos}/{progresso.total}
+      {progresso.pausa === null ? 'Lendo o banco' : 'Leitura pausada'} {progresso.feitos}/{progresso.total}
+    </button>
+  );
+}
+
+/** Cota da assinatura que lê o banco, pela janela mais usada: clicar abre as Configurações de IA. */
+function CotaNaBarra() {
+  const emUso = useCotaEmUso();
+  const pior = emUso?.cota?.janelas && piorJanela(emUso.cota.janelas);
+  if (!emUso || !pior) return null;
+  const usado = `${Math.floor(pior.usado)}%`;
+  return (
+    <button
+      type="button"
+      className={`${css.cota} ${css[nivelDe(pior.usado)] ?? ''}`}
+      title={`Usou ${usado} da ${ROTULO_JANELA[pior.janela]} do ${emUso.nome}`}
+      onClick={() => useUiStore.getState().abrirConfiguracoesIa()}
+    >
+      {emUso.nome} {usado}
     </button>
   );
 }
@@ -26,6 +46,7 @@ export function BarraStatus() {
       <footer className={css.status}>
         Nenhum mapa aberto
         <LeituraEmAndamento />
+        <CotaNaBarra />
       </footer>
     );
   }
@@ -44,6 +65,7 @@ export function BarraStatus() {
         </span>
       )}
       <LeituraEmAndamento />
+      <CotaNaBarra />
       <span className={css.zoom} title="Zoom (Ctrl+0 enquadra o mapa)">
         {Math.round(zoom * 100)}%
       </span>
