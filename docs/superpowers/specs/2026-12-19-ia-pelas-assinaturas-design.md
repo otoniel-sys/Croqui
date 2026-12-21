@@ -1,6 +1,6 @@
 # IA pelas assinaturas e leitura mais barata — proposta
 
-**Situação:** em revisão, escrita em 2026-12-19.
+**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e teste do Claude Code). Falta o teste do Antigravity.
 **Relação com outros documentos:**
 - Muda a parte "Conectar a IA" de `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. Lá a IA era só "a chave do usuário"; agora ela também pode ser a assinatura do usuário.
 - Vale para o que a Etapa 7 já fez (ler o banco) e para o que a Etapa 8 vai fazer (gerar e povoar).
@@ -19,20 +19,35 @@ O Croqui é só para uso pessoal do usuário, no PC dele.
   - as assinaturas são o caminho principal, pelos programas oficiais de linha de comando de cada empresa, já instalados e logados no PC;
   - a API continua como reserva, com padrões baratos;
   - a geração de mapas (Etapa 8) é planejada para gastar o mínimo.
-- Assinaturas: Claude Pro e Google AI Pro hoje; ChatGPT Plus desejado.
+- **Entram agora o Claude Pro e o Google AI Pro (Gemini). O ChatGPT Plus fica para depois** (decidido em 2026-12-21). Até lá, o GPT continua só por chave de API.
 
-## O que se sabe dos programas oficiais (pesquisa de 2026-12-19)
+## O que se sabe dos programas oficiais
 
-| Assinatura | Programa | Modo automático | Imagem | Resposta em formato fixo | Situação |
-|---|---|---|---|---|---|
-| Claude Pro | Claude Code (`claude`) | `claude -p` | lê arquivo de imagem pela ferramenta de leitura | `--output-format json` (texto da resposta dentro) | **Confirmado** na página oficial da Anthropic: logado com o plano, `claude -p` gasta a cota da assinatura. A cobrança à parte anunciada para junho foi suspensa |
-| ChatGPT Plus | Codex (`codex`) | `codex exec` | `-i arquivo` | `--output-schema arquivo.json` | Confirmado por guias de terceiros; conferir com `codex exec --help` |
-| Google AI Pro | Antigravity CLI (`agy`) | `agy -p` | **não documentado** no modo automático | não documentado | O Gemini CLI deixou de atender o AI Pro em 2026-06-18; o substituto é o `agy`. Precisa de teste na máquina do usuário |
+### Claude Code (testado nesta máquina em 2026-12-21, versão 2.1.319)
 
-Limites:
-- Claude Pro: janela de 5 horas. A Anthropic avisa que os limites pensam em uso pessoal normal; lotes grandes sem ninguém acompanhando são para a API.
-- ChatGPT Plus: janela de 5 horas e limite semanal, divididos com o uso do próprio ChatGPT desde dezembro de 2026.
-- Google AI Pro no `agy`: desconhecido.
+Uma leitura curta de um mapa do banco funcionou pela assinatura, em 7 segundos:
+- **Imagem direto na entrada:** com `--input-format stream-json`, a imagem vai em base64 junto do texto. Não precisa de arquivo temporário nem da ferramenta de leitura.
+- **Todas as ferramentas desligadas:** `--tools ""`, `--safe-mode` e `--strict-mcp-config`. O programa confirmou que só sobrou a ferramenta interna da resposta estruturada.
+- **Resposta em formato fixo:** `--json-schema` devolve o objeto pronto em `structured_output`.
+- **Tipo de login, sem gastar cota:** `claude auth status` devolve JSON com `loggedIn`, `authMethod` ("claude.ai") e `subscriptionType` ("pro"). A resposta também traz e-mail e organização, que o Croqui não guarda nem mostra.
+- **Cota:** a saída `stream-json` traz o evento `rate_limit_event`, com o uso da janela de 5 horas e da semana e a hora em que cada uma renova.
+
+O teste não provocou o fim da cota, então o formato desse erro ainda não foi visto.
+
+### Antigravity (documentação oficial lida em 2026-12-21; falta testar)
+
+- **Permitido:** os termos citam como uso permitido o `agy` em modo automático e chamado por outro programa. É proibido tirar o login de dentro dele e usá-lo por fora. O Croqui só chama o programa.
+- **Saída:** `--output-format json` e `--json-schema` (no Windows, com o esquema num arquivo).
+- **Login:** `agy login --status`. **Cota:** `agy usage --json`, versão 1.5.22 ou mais nova.
+- **Cobrança extra:** só com "Use AI Credits" (`useG1Credits`) ligado; o padrão é desligado.
+- **Limites do AI Pro:** janela de 5 horas e limite semanal; o Google não publica os números.
+- **Imagem: não documentada.** A entrada `stream-json` só aceita texto. Resta pedir no texto que ele abra o arquivo da imagem.
+- **Ferramentas:** não há um botão único para desligar todas; há regras de negação nas configurações do usuário e `--sandbox`.
+- **Risco:** há relatos de que o modo automático trava no Windows em versões recentes (1.4.10).
+
+### Codex (ChatGPT Plus), para depois
+
+`codex exec` com `-i` (imagem) e `--output-schema`, segundo guias de terceiros. Conferir quando o usuário assinar e instalar.
 
 ## Objetivos
 
@@ -44,6 +59,7 @@ Limites:
 
 ## Fora do escopo
 
+- A ponte do Codex (ChatGPT Plus). Vira uma etapa pequena quando o usuário assinar; a estrutura já fica pronta para ela.
 - Pedidos em lote da API (50% mais baratos). Com modelos baratos, a leitura do banco já custa centavos; pode voltar depois.
 - Gerar imagens pelas assinaturas (Etapa 10). Fica para quando a Etapa 10 for planejada.
 - Modelos locais (Ollama etc.).
@@ -53,7 +69,7 @@ Limites:
 ## O que seria um fracasso, mesmo funcionando
 
 - **Gasto surpresa:** o Croqui passar sozinho da assinatura para a API paga quando a cota acaba, ou um programa oficial usar uma chave de API que esteja no computador em vez do login da assinatura.
-- **Programa oficial mexendo no PC:** o Claude Code e o Codex são agentes que podem rodar comandos e editar arquivos. Se o Croqui os chamar sem travas, uma imagem ou um texto pode levá-los a fazer algo no computador.
+- **Programa oficial mexendo no PC:** o Claude Code e o Antigravity são agentes que podem rodar comandos e editar arquivos. Se o Croqui os chamar sem travas, uma imagem ou um texto pode levá-los a fazer algo no computador.
 - **Quebrar as leituras já feitas:** as leituras atuais em `banco.json` deixarem de valer por causa de uma mudança no formato.
 - **Travar a interface** esperando um programa que não responde.
 - **Chave vazando** (as regras da Etapa 7 continuam).
@@ -87,29 +103,27 @@ Em **Configurações de IA**, cada provedor passa a ter duas formas de conexão:
 │ Claude Code encontrado e logado.   [Testar]      │
 │ Modelo  [ Sonnet          ▾]                     │
 └──────────────────────────────────────────────────┘
-┌ GPT ─────────────────────────── Não encontrado ┐
-│ Conectar por  (•) Assinatura (Codex)             │
-│               ( ) Chave de API                   │
-│ O Codex não está instalado. Como instalar: …     │
+┌ GPT ────────────────────────────────── Sem chave ┐
+│ Chave de API  [            ]                     │
 └──────────────────────────────────────────────────┘
 ```
 
-- **Assinatura:** o Croqui procura o programa oficial (`claude`, `codex`, `agy`) e mostra a situação: "encontrado e logado", "encontrado, mas sem login" (com o comando para entrar) ou "não encontrado" (com o endereço de instalação). **Testar** faz uma chamada mínima de texto e confirma que responde.
+- **Assinatura:** o Croqui procura o programa oficial (`claude`, `agy`) e mostra a situação: "encontrado e logado", "encontrado, mas sem login" (com o comando para entrar) ou "não encontrado" (com o endereço de instalação). **Testar** faz uma chamada mínima de texto e confirma que responde.
 - **Chave de API:** igual à Etapa 7.
 - O provedor que lê o banco continua sendo um só, escolhido no rodapé. A forma de conexão vem do provedor.
 - Para o Gemini, "Assinatura (Antigravity)" só aparece depois que o teste da seção 3 der certo. Até lá, o Gemini é só por chave de API (a faixa gratuita do Google AI Studio).
 
 ### 2. A ponte com os programas oficiais (lado Rust)
 
-O caminho de uma leitura continua o mesmo até o Rust: a interface manda o mesmo `PedidoIa` neutro. O Rust prepara a imagem com a grade (como hoje), grava num arquivo temporário e, em vez do HTTP, roda o programa oficial:
+O caminho de uma leitura continua o mesmo até o Rust: a interface manda o mesmo `PedidoIa` neutro. O Rust prepara a imagem com a grade (como hoje) e, em vez do HTTP, roda o programa oficial:
 
-- **Claude Code:** `claude -p` com o texto do pedido, as instruções, o caminho da imagem, saída JSON e o modelo escolhido. O texto da resposta sai do campo de resultado do JSON e segue para `lerRespostaLeitura`.
-- **Codex:** `codex exec` com a imagem em `-i`, o esquema da resposta (`ESQUEMA_RESPOSTA_JSON`) num arquivo em `--output-schema` e a última mensagem gravada num arquivo.
+- **Claude Code:** com as opções testadas acima. As instruções vão em `--system-prompt`; o texto do pedido e a imagem, pela entrada. O objeto de `structured_output` segue para `lerRespostaLeitura`.
 - **Antigravity:** só depois do teste da seção 3.
 
 Travas obrigatórias (contra o fracasso "programa mexendo no PC"):
-- o programa roda numa **pasta temporária vazia** criada só para aquela chamada, com a imagem dentro, e apagada depois;
-- **sem permissão para rodar comandos nem editar arquivos**: no Claude Code, só a ferramenta de leitura liberada; no Codex, a caixa de areia só de leitura e sem pedir aprovação;
+- o programa roda numa **pasta temporária** criada só para aquela chamada e apagada depois (no Claude Code, vazia; no Antigravity, só com a imagem);
+- **sem comandos e sem edição de arquivos**: no Claude Code, todas as ferramentas desligadas; no Antigravity, só a leitura da imagem. Se não der para garantir isso no Antigravity sem mexer nas configurações do usuário, a ponte dele não entra;
+- **só com login do plano**: o Croqui confere o tipo de login antes de começar a fila. Se for por API, recusa e explica como entrar com o plano. Se não conseguir saber, avisa e só segue com o OK do usuário;
 - **sem chave de API no ambiente do programa**: o Croqui tira `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` e `GEMINI_API_KEY` (e parecidas) das variáveis passadas ao programa, para ele usar o login da assinatura e não cobrar da API;
 - **tempo limite** por chamada, como na API, com o processo encerrado se passar;
 - roda fora da linha principal, como as chamadas de hoje.
@@ -126,10 +140,11 @@ Os flags exatos de cada programa mudam de versão para versão. O que está acim
 
 Antes de construir a ponte do Antigravity, um teste rápido na máquina do usuário responde:
 1. `agy -p` aceita uma imagem do disco no modo automático (por caminho no texto, por anexo ou de outro jeito)?
-2. A conta Google AI Pro tem cota para isso, e quanto?
-3. Dá para pegar só o texto da resposta?
+2. A conta Google AI Pro tem cota para isso, e quanto cada leitura gasta (`agy usage` antes e depois)?
+3. Dá para pegar só a resposta, sem travar, com o programa chamado por outro?
+4. Dá para impedir comandos e edição de arquivos sem mudar as configurações do usuário?
 
-Se as três respostas forem sim, a ponte do Antigravity entra como as outras. Se não, o Gemini fica só pela chave de API gratuita, e isso é anotado como limitação.
+Se as quatro respostas forem sim, a ponte do Antigravity entra como as outras. Se não, o Gemini fica só pela chave de API gratuita, e isso é anotado como limitação.
 
 ### 4. API mais barata (a reserva)
 
@@ -162,7 +177,7 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 
 ## Decisões tomadas pelo Claude (o usuário pode mudar)
 
-- **Modelo padrão pela assinatura:** Sonnet no Claude Code, porque gasta menos cota que o Opus e lê imagens bem. No Codex, o modelo padrão do próprio programa.
+- **Modelo padrão pela assinatura:** Sonnet no Claude Code, porque gasta menos cota que o Opus e lê imagens bem. No Antigravity, escolher depois do teste.
 - **Imagem de até 1.568 px com mínimo de 24 px por quadrado.** O número sai do tamanho que o Claude processa sem reduzir de novo e do menor quadrado em que os números da grade continuam legíveis.
 - **Haiku 5.5 como padrão da API do Claude.** É cerca de 40 vezes mais barato que o Opus 5.5. Se a qualidade da ocupação cair demais, voltar para Sonnet ou Opus é só escolher na lista.
 - **Sem troca automática** de assinatura para API quando a cota acaba, pela regra de não haver gasto surpresa.
@@ -178,15 +193,10 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 - Como testar a ponte sem os programas reais (por exemplo, saídas gravadas de cada programa, como as respostas gravadas da Etapa 7).
 - Como a ponte se encaixa no código da Etapa 7 (`ia/mod.rs`, adaptadores), desde que a interface continue mandando o mesmo `PedidoIa`.
 
-## Perguntas em aberto (do revisor, esperando o usuário)
+## Respostas às perguntas do revisor
 
-O revisor conferiu a máquina do usuário: dos programas oficiais, só o Claude Code está instalado. Codex e Antigravity não estão, e não há chave de API nas variáveis do sistema.
+1. **GPT pela assinatura:** depois (decisão do usuário, 2026-12-21).
+2. **Programa logado numa conta cobrada por uso:** recusar quando confirmado; avisar e pedir OK quando não der para saber (sugestão do Claude, que o usuário não contestou). No Claude Code dá para saber, com `claude auth status`.
+3. **Gemini pela assinatura:** entra agora (decisão do usuário, 2026-12-21), se passar no teste da seção 3. O usuário instala o `agy` e faz o login; o Claude roda o teste antes do plano.
 
-1. **O GPT entra pela assinatura nesta etapa?** O usuário ainda não assina o ChatGPT Plus, e o Codex não está instalado. Sem o programa, não dá para conferir os flags nem gravar saídas reais para os testes.
-   *Sugestão do Claude:* nesta etapa entra só o Claude pela assinatura, com a estrutura pronta para receber o Codex; o GPT continua por chave de API. A ponte do Codex vira uma etapa pequena quando o usuário assinar e instalar.
-2. **Programa logado numa conta cobrada por uso, e não no plano** (por exemplo, o Claude Code com uma conta do Console ou um `apiKeyHelper`, ou o Codex logado por chave). Isso não aparece nas variáveis de ambiente. Recusar ou avisar?
-   *Sugestão do Claude:* se o Croqui confirmar que o login é por API, recusa e explica como entrar com o plano; se não conseguir saber o tipo de login, avisa uma vez e só segue com o OK do usuário.
-3. **Gemini pela assinatura (Antigravity):** o teste da seção 3 precisa que o usuário instale o `agy` e entre com a conta Google AI Pro.
-   *Sugestão do Claude:* fica para depois, anotado como pendência; o Gemini segue pela chave gratuita. Se o usuário instalar agora, o teste vem no começo do plano.
-
-Também ficam com quem construir: isolar o `claude -p` das configurações globais do usuário (plugins, hooks, conectores MCP), mandar o pedido pela entrada padrão em vez da linha de comando, e decidir se a pendência "parar a fila depois de 2 ou 3 erros seguidos" entra junto.
+Também fica com quem construir decidir se a pendência "parar a fila depois de 2 ou 3 erros seguidos" entra junto.

@@ -2,7 +2,7 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-19, fim do dia)
+## Onde paramos (atualizado em 2026-12-21)
 
 **As Etapas 1 a 6 estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
@@ -29,8 +29,9 @@
      - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
 4. **IA pelas assinaturas e leitura mais barata (proposta em revisão, 2026-12-19).** Depois do teste, o usuário concluiu que pagar tokens de API não compensa. Ele assina o Claude Pro e o Google AI Pro e gostaria de usar também o ChatGPT Plus. Escolheu o **caminho misto**: as assinaturas são o caminho principal, pelos programas oficiais (`claude -p`, `codex exec` e, se o teste der certo, `agy -p`); a API fica de reserva, com padrões baratos (Haiku 5.5 e imagem menor); a Etapa 8 faz uma só chamada de texto, sem imagem. A proposta está em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md`. Um revisor já a leu.
-   - **Próximo passo, ao voltar:** o usuário responde as 3 perguntas da seção "Perguntas em aberto" da proposta (ver lá as sugestões do Claude). Depois disso, atualizar a proposta, pedir a aprovação e escrever o plano. Só então vem o plano da Etapa 8 (Gerar do banco e povoar), já seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
-   - Nesta máquina, só o Claude Code está instalado (`C:\Users\Usuario\.local\bin\claude.exe`). Codex e Antigravity não estão, e não há chave de API nas variáveis do sistema.
+   - **Decidido em 2026-12-21:** entram agora o Claude e o Gemini; o GPT fica para depois.
+   - **Claude Code testado nesta máquina:** leu um mapa pela assinatura em 7 segundos, com todas as ferramentas desligadas. Detalhes na proposta.
+   - **Próximo passo:** o usuário instala o Antigravity CLI (`agy`) e entra com a conta Google AI Pro; o Claude testa se ele lê imagem no modo automático (seção 3 da proposta). Depois: aprovação da proposta, plano e construção. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
