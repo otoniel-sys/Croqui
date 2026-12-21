@@ -5,6 +5,7 @@
 //! `enviar` faz o HTTP e o adaptador lê a resposta, devolvendo só o texto.
 
 pub mod claude;
+pub mod claude_code;
 pub mod cofre;
 pub mod gemini;
 pub mod imagem;
@@ -71,6 +72,53 @@ impl ErroIa {
     pub fn novo(tipo: TipoErroIa, mensagem: impl Into<String>) -> Self {
         ErroIa { tipo, mensagem: mensagem.into() }
     }
+}
+
+/// Como o Croqui fala com o provedor: pelo programa oficial, com o plano do usuário, ou pela API.
+#[derive(Deserialize, Serialize, Clone, Copy, PartialEq, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Conexao {
+    Assinatura,
+    #[default]
+    Api,
+}
+
+#[derive(Serialize, Clone, Copy, PartialEq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Janela {
+    /// As 5 horas.
+    Sessao,
+    Semana,
+}
+
+#[derive(Serialize, Clone, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct JanelaCota {
+    pub janela: Janela,
+    /// De 0 a 100.
+    pub usado: f64,
+    /// Quando renova, como o programa informou: segundos desde 1970, data ISO ou "Dec 21, 12:50pm".
+    pub renova: Option<String>,
+}
+
+#[derive(Serialize, Clone, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RespostaIa {
+    pub texto: String,
+    /// Só quando o programa informa a cota junto com a resposta.
+    pub cota: Option<Vec<JanelaCota>>,
+}
+
+/// Login do programa oficial.
+#[derive(Serialize, Clone, Copy, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub enum Situacao {
+    Pronto,
+    SemLogin,
+    NaoEncontrado,
+    /// Logado por chave de API, que é cobrada à parte.
+    LoginApi,
+    Desconhecido,
 }
 
 #[derive(Deserialize, Debug, Clone)]

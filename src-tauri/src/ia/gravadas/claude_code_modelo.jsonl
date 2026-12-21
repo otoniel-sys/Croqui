@@ -1,0 +1,4 @@
+{"type":"system","subtype":"init","apiKeySource":"none"}
+[claude-code:unrecognized_model] {"model":"claude-nao-existe","query_source":"sdk"}
+{"type":"assistant","error":"model_not_found","message":{"content":[]}}
+{"type":"result","subtype":"success","is_error":true,"api_error_status":404,"result":"There's an issue with the selected model (claude-nao-existe)."}

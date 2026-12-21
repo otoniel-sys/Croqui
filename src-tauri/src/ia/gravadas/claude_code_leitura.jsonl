@@ -1,0 +1,3 @@
+{"type":"system","subtype":"init","tools":["StructuredOutput"],"mcp_servers":[],"model":"claude-opus-5-5","apiKeySource":"none"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1797868200,"rateLimitType":"five_hour","unifiedWindows":{"five_hour":{"utilization":0.14,"resetsAt":1797868200,"status":"allowed"},"seven_day":{"utilization":0.3,"resetsAt":1797940800,"status":"allowed"}}}}
+{"type":"result","subtype":"success","is_error":false,"num_turns":2,"structured_output":{"descricao":"Uma igreja.","etiquetas":["igreja"],"comodos":[],"ocupacao":["...."],"passagens":["sul"]},"total_cost_usd":0.05}
