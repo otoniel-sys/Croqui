@@ -22,7 +22,7 @@
 - Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
 - Se quiser, comprar o pack de tokens de personagens. Sem ele, a Etapa 8 usa um token genérico quando faltar imagem.
 
-**3. Depois da Etapa 8:** Etapa 9 (exportar para o TTS). Ela precisa de um Saved Object real salvo no TTS pelo usuário, com um tile com imagem, um token e uma área de fog. O GPT pela assinatura também ficou para depois; por enquanto ele funciona só com chave de API.
+**3. Depois da Etapa 8:** Etapa 9 (exportar para o TTS). Já há exemplos reais de Saved Objects neste PC (ver "Anotações para a exportação"); antes de usá-los, perguntar ao usuário se servem de modelo. O GPT pela assinatura também ficou para depois; por enquanto ele funciona só com chave de API.
 
 ### O que foi feito em 2026-12-21
 
