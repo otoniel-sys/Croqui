@@ -20,6 +20,8 @@ O Croqui é só para uso pessoal do usuário, no PC dele.
   - a API continua como reserva, com padrões baratos;
   - a geração de mapas (Etapa 8) é planejada para gastar o mínimo.
 - **Entram agora o Claude Pro e o Google AI Pro (Gemini). O ChatGPT Plus fica para depois** (decidido em 2026-12-21). Até lá, o GPT continua só por chave de API.
+- **A cota aparece em % dentro do Croqui, com avisos quando o uso estiver alto** (pedido em 2026-12-21).
+- **O Opus tem que ser uma opção** (perguntado em 2026-12-21).
 
 ## O que se sabe dos programas oficiais
 
@@ -31,6 +33,7 @@ Uma leitura curta de um mapa do banco funcionou pela assinatura, em 7 segundos:
 - **Resposta em formato fixo:** `--json-schema` devolve o objeto pronto em `structured_output`.
 - **Tipo de login, sem gastar cota:** `claude auth status` devolve JSON com `loggedIn`, `authMethod` ("claude.ai") e `subscriptionType` ("pro"). A resposta também traz e-mail e organização, que o Croqui não guarda nem mostra.
 - **Cota:** a saída `stream-json` traz o evento `rate_limit_event`, com o uso da janela de 5 horas e da semana e a hora em que cada uma renova.
+- **Cota sem gastar:** `claude -p "/usage" --output-format json` responde em 2 segundos, com zero tokens. O resultado é um texto em inglês ("Current session: 20% used · resets Dec 21, 12:50pm"), então o formato pode mudar entre versões. Chamar o programa direto, sem passar pelo Git Bash, que transforma `/usage` em caminho.
 
 O teste não provocou o fim da cota, então o formato desse erro ainda não foi visto.
 
@@ -56,14 +59,17 @@ Mesmo mapa (`Igreja 13x26`), com o pedido e o esquema reais do Croqui, a grade n
 
 | Caminho | Tempo | Resultado |
 |---|---|---|
-| Claude, Sonnet | 26 s | 26 × 13 sem ajustes; a melhor das quatro |
+| Claude, Opus | 21 s | 26 × 13 sem ajustes; a melhor de todas, com os bancos e a escadaria mais fiéis |
+| Claude, Opus com esforço baixo | 11 s | boa; parte do vitral virou chão |
+| Claude, Sonnet | 26 s | 26 × 13 sem ajustes; boa |
+| Claude, Sonnet com esforço baixo | 7 s | ruim: bancos fora do lugar e a parede do vitral como chão |
 | Claude, Haiku | 54 s | 26 × 13 sem ajustes; escreve muito mais para chegar à resposta |
 | Gemini, `gemini-helium-low` | 53 s | 26 × 13 sem ajustes; alguns quadrados do palco errados |
 | Gemini, `gemini-4-carbon-medium` | mais de 150 s | não terminou |
 
-- As três que terminaram marcaram a parede do vitral (linhas 0 a 4) como parede. A leitura da Etapa 7, pela API com `gemini-3.8-flash`, tinha marcado parte dela como chão.
+- Opus, Sonnet e Haiku no esforço padrão e o Gemini Helium marcaram a parede do vitral (linhas 0 a 4) como parede. A leitura da Etapa 7, pela API com `gemini-3.8-flash`, tinha marcado parte dela como chão.
 - **Cota do Gemini:** as duas leituras juntas gastaram cerca de 1,3% da janela de 5 horas e 0,3% da semana. Nesse ritmo, os ~52 locais gastam por volta de um terço da janela de 5 horas.
-- **Cota do Claude:** não deu para isolar, porque esta conversa usa a mesma cota. As leituras e a conversa somadas gastaram 3% da janela de 5 horas.
+- **Cota do Claude:** não deu para isolar, porque esta conversa usa a mesma cota. Todos os testes e a conversa somados levaram a janela de 5 horas de 14% para 20%. Pelo preço de tabela, uma leitura com o Opus pesa cerca de 1,5 vez uma com o Sonnet. Estimativa: os ~52 locais com o Opus gastam menos da metade de uma janela de 5 horas.
 
 ### Codex (ChatGPT Plus), para depois
 
@@ -121,13 +127,17 @@ Em **Configurações de IA**, cada provedor passa a ter duas formas de conexão:
 │ Conectar por  (•) Assinatura (Claude Code)       │
 │               ( ) Chave de API                   │
 │ Claude Code encontrado e logado.   [Testar]      │
-│ Modelo  [ Sonnet          ▾]                     │
+│ Modelo  [ Opus            ▾]                     │
+│ Sessão (5 h)  ████░░░░░░░░░░░░ 20%  renova 12:50  │
+│ Semana        ██████░░░░░░░░░░ 31%  renova ter 9h │
 └──────────────────────────────────────────────────┘
 ┌ Gemini ───────────────────────────────── Pronto ┐
 │ Conectar por  (•) Assinatura (Antigravity)       │
 │               ( ) Chave de API                   │
 │ Antigravity encontrado e logado.   [Testar]      │
 │ Modelo  [ Gemini Helium (Low) ▾]                 │
+│ Sessão (5 h)  █░░░░░░░░░░░░░░░  5%  renova 16:15  │
+│ Semana        ░░░░░░░░░░░░░░░░  1%  renova seg 8h │
 └──────────────────────────────────────────────────┘
 ┌ GPT ────────────────────────────────── Sem chave ┐
 │ Chave de API  [            ]                     │
@@ -179,9 +189,33 @@ Testado em 2026-12-21, com os resultados do começo deste documento. A ponte do 
 
 - A leitura continua um local por vez. Pela assinatura, cada local deve levar mais tempo que pela API, porque o programa é aberto a cada chamada.
 - Quando a cota acaba, a fila para com o aviso da seção 2. Os locais já lidos ficam salvos, e Ler o banco oferece só os que faltam. **Nunca** troca sozinho para a API nem para outro provedor.
-- A janela de confirmação diz: "Ler 52 locais (203 imagens) pela assinatura do Claude Pro, modelo Sonnet? Usa a sua cota; ela pode acabar no meio, e você continua depois." Pela API, mantém o texto atual, que diz que gasta da conta.
+- A janela de confirmação diz: "Ler 52 locais (203 imagens) pela assinatura do Claude Pro, modelo Opus? Usa a sua cota; ela pode acabar no meio, e você continua depois." Pela API, mantém o texto atual, que diz que gasta da conta.
 
-### 6. Gerar mapas gastando pouco (vale para a Etapa 8)
+### 6. Cota à vista e avisos
+
+A cota aparece sempre como **% usada**, igual ao painel do Claude, com a hora em que renova. O Antigravity informa o que resta, então o Croqui converte.
+
+**Onde aparece:**
+- em Configurações de IA, na seção de cada assinatura: sessão de 5 horas e semana, com um botão Atualizar;
+- na janela Ler o banco, antes de confirmar e durante a leitura;
+- na barra de status, compacta, para o provedor que lê o banco: "Claude 20%". Mostra a maior das duas janelas; clicar abre as Configurações de IA.
+
+**Quando atualiza:** ao abrir o app, ao abrir as duas janelas acima, depois de cada local lido e no botão. Não fica consultando sozinho no resto do tempo. No Claude, durante a leitura, o número vem do `rate_limit_event` da própria chamada.
+
+**Avisos:**
+
+| Uso | O que acontece |
+|---|---|
+| até 74% | normal |
+| 75% ou mais | o medidor fica âmbar e aparece um aviso: "Você já usou 75% da sessão do Claude. Renova às 12:50." |
+| 90% ou mais | o medidor fica vermelho e a leitura do banco **pausa** e pergunta: "Continuar mesmo assim" ou "Parar por aqui". Os locais lidos já estão salvos |
+| 100% | a leitura para, como na seção 5 |
+
+Cada aviso aparece uma vez por janela de tempo, não a cada local. A pausa em 90% existe porque a cota do Claude é a mesma que o usuário gasta no Claude Code e no claude.ai: ler o banco não pode deixá-lo sem Claude sem perguntar.
+
+Se a cota não puder ser lida (programa mudou o texto, sem internet), o Croqui mostra "Cota indisponível" e a leitura funciona do mesmo jeito.
+
+### 7. Gerar mapas gastando pouco (vale para a Etapa 8)
 
 A proposta do gerador já põe a IA só para planejar, e o posicionamento dos tokens é feito pelo código do Croqui. Isto fica como regra:
 - gerar um mapa faz **uma chamada de texto, sem imagem**;
@@ -196,7 +230,9 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 
 ## Decisões tomadas pelo Claude (o usuário pode mudar)
 
-- **Modelo padrão pela assinatura:** Sonnet no Claude Code, porque gasta menos cota que o Opus e lê imagens bem. No Antigravity, `gemini-helium-low`, o único que terminou a leitura completa no teste.
+- **Modelo padrão pela assinatura:** Opus no Claude Code para ler o banco, porque foi o melhor no teste e cada local é lido uma vez só. Sonnet e Haiku ficam na lista. Para o pedido curto da Etapa 8, Sonnet. O esforço fica no padrão de cada modelo, porque o esforço baixo piorou a leitura.
+- **Avisos em 75% e pausa em 90%** da cota.
+- **Modelo no Gemini:** no Antigravity, `gemini-helium-low`, o único que terminou a leitura completa no teste.
 - **Imagem de até 1.568 px com mínimo de 24 px por quadrado.** O número sai do tamanho que o Claude processa sem reduzir de novo e do menor quadrado em que os números da grade continuam legíveis.
 - **Haiku 5.5 como padrão da API do Claude.** É cerca de 40 vezes mais barato que o Opus 5.5. Se a qualidade da ocupação cair demais, voltar para Sonnet ou Opus é só escolher na lista.
 - **Sem troca automática** de assinatura para API quando a cota acaba, pela regra de não haver gasto surpresa.

@@ -32,6 +32,7 @@
    - **Decidido em 2026-12-21:** entram agora o Claude e o Gemini; o GPT fica para depois.
    - **Claude Code testado nesta máquina:** leu um mapa pela assinatura em 7 segundos, com todas as ferramentas desligadas. Detalhes na proposta.
    - **Antigravity testado nesta máquina (`agy` 1.6.1):** lê a imagem pela assinatura, com comandos, escrita e arquivos do usuário bloqueados. É mais lento que o Claude (53 s contra 26 s na mesma leitura completa), e um dos modelos não terminou.
+   - **Pedido do usuário em 2026-12-21:** ver a cota em % no Croqui, com avisos (75% avisa, 90% pausa a leitura), e poder usar o Opus. Testado: o Opus foi o melhor na leitura e virou o padrão; a cota dos dois programas sai de graça.
    - **Próximo passo:** o usuário aprova a proposta; depois vêm o plano e a construção. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
