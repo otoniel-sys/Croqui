@@ -6,7 +6,8 @@ import { create } from 'zustand';
 import type { Local } from '../biblioteca/locais';
 import { esquemaLeitura, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
 import { lerBanco, salvarLeitura } from '../platform/banco';
-import { eErroIa, pedirIa, type Provedor } from '../platform/ia';
+import { conexaoDe } from '../ia/conexao';
+import { eErroIa, pedirIa, type Conexao, type Provedor } from '../platform/ia';
 import { mensagemDe, useAvisoStore } from './avisoStore';
 import { useBibliotecaStore } from './bibliotecaStore';
 
@@ -45,9 +46,8 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
     set(({ progresso }) => ({ progresso: progresso && { ...progresso, ...mudanca } }));
 
   /** Lê um local. `interromper`: a fila deve parar (chave recusada, limite de uso ou não deu para gravar). */
-  async function lerUm(local: Local, provedor: Provedor, modelo: string) {
+  async function lerUm(local: Local, provedor: Provedor, modelo: string, conexao: Conexao) {
     try {
-      const conexao = 'api';
       const resposta = await pedirIa(montarPedidoLeitura(local, provedor, modelo, conexao));
       const resultado = lerRespostaLeitura(resposta.texto, local, { provedor, modelo, conexao, agora: Date.now() });
       if ('erro' in resultado) {
@@ -109,6 +109,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
         return;
       }
       if (get().progresso) return;
+      const conexao = conexaoDe(ia, provedor);
       if (!get().carregado || get().erroAoCarregar !== null) {
         avisar('erro', 'As leituras já feitas ainda não abriram. Tente de novo em Ler o banco.');
         return;
@@ -121,7 +122,7 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
       for (const local of locais) {
         if (get().progresso?.parando) break;
         mudarProgresso({ atual: local.nome });
-        const { lido, interromper } = await lerUm(local, provedor, modelo);
+        const { lido, interromper } = await lerUm(local, provedor, modelo, conexao);
         if (lido) lidos++;
         else comErro++;
         mudarProgresso({ feitos: lidos + comErro });

@@ -38,7 +38,7 @@ async function novosStores({ carregado = true } = {}) {
   const { useBancoStore, naoLidos } = await import('./bancoStore');
   const { useBibliotecaStore } = await import('./bibliotecaStore');
   const { useAvisoStore } = await import('./avisoStore');
-  useBibliotecaStore.setState({ ia: { provedor: 'claude', modelos: {} } });
+  useBibliotecaStore.setState({ ia: { provedor: 'claude', modelos: {}, conexoes: { claude: 'api' } } });
   if (carregado) await useBancoStore.getState().carregar();
   return { useBancoStore, naoLidos, useBibliotecaStore, useAvisoStore };
 }

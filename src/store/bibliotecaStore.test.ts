@@ -140,13 +140,14 @@ describe('configuração da IA', () => {
     );
   });
 
-  it('modelo padrão: Claude tem, Gemini não', async () => {
+  it('modelo padrão: Claude e Gemini têm, GPT não', async () => {
     plataforma.lerConfig.mockResolvedValue({ config: configVazia, aviso: null });
     const store = await novoStore();
     await store.getState().iniciar();
 
-    expect(store.getState().modeloDe('claude')).toBe('claude-haiku-5-5');
-    expect(store.getState().modeloDe('gemini')).toBeNull();
+    expect(store.getState().modeloDe('claude')).toBe('opus');
+    expect(store.getState().modeloDe('gemini')).toBe('gemini-helium-low');
+    expect(store.getState().modeloDe('openai')).toBeNull();
   });
 });
 

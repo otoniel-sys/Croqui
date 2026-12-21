@@ -14,7 +14,8 @@ import {
 import { esquecerMapa, registrarMapa } from '../biblioteca/meusMapas';
 import { criarFila } from '../biblioteca/fila';
 import { mensagemDe, useAvisoStore } from './avisoStore';
-import { MODELO_PADRAO, type Provedor } from '../platform/ia';
+import { modeloEmUso } from '../ia/conexao';
+import type { Provedor } from '../platform/ia';
 import { agruparLocais } from '../biblioteca/locais';
 // Os dois stores se usam só dentro das ações, nunca ao carregar o módulo.
 import { naoLidos, useBancoStore } from './bancoStore';
@@ -55,7 +56,7 @@ type BibliotecaStore = {
   ia: ConfigIa;
   /** Muda a configuração da IA e grava pela fila de sempre. */
   definirIa: (mudanca: Partial<ConfigIa>) => void;
-  /** Modelo escolhido para o provedor, ou o padrão dele; `null` se ainda não há. */
+  /** Modelo do provedor na conexão em uso, ou o padrão dela; `null` se ainda não há. */
   modeloDe: (provedor: Provedor) => string | null;
 };
 
@@ -201,6 +202,6 @@ export const useBibliotecaStore = create<BibliotecaStore>()((set, get) => {
       guardar();
     },
 
-    modeloDe: (provedor) => get().ia.modelos[provedor] ?? MODELO_PADRAO[provedor] ?? null,
+    modeloDe: (provedor) => modeloEmUso(get().ia, provedor),
   };
 });
