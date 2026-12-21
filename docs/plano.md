@@ -28,14 +28,14 @@
      - Cemitério ficou com grade estimada (32×21): conferir e pôr o tamanho no nome da pasta;
      - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
    - Os descartes, inclusive a pasta 6 (originais com fundo branco), esperam a decisão do usuário.
-4. **IA pelas assinaturas e leitura mais barata (proposta em revisão, 2026-12-19).** Depois do teste, o usuário concluiu que pagar tokens de API não compensa. Ele assina o Claude Pro e o Google AI Pro e gostaria de usar também o ChatGPT Plus. Escolheu o **caminho misto**: as assinaturas são o caminho principal, pelos programas oficiais (`claude -p`, `codex exec` e, se o teste der certo, `agy -p`); a API fica de reserva, com padrões baratos (Haiku 5.5 e imagem menor); a Etapa 8 faz uma só chamada de texto, sem imagem. A proposta está em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md`. Um revisor já a leu.
-   - **Decidido em 2026-12-21:** entram agora o Claude e o Gemini; o GPT fica para depois.
-   - **Claude Code testado nesta máquina:** leu um mapa pela assinatura em 7 segundos, com todas as ferramentas desligadas. Detalhes na proposta.
-   - **Antigravity testado nesta máquina (`agy` 1.6.1):** lê a imagem pela assinatura, com comandos, escrita e arquivos do usuário bloqueados. É mais lento que o Claude (53 s contra 26 s na mesma leitura completa), e um dos modelos não terminou.
-   - **Pedido do usuário em 2026-12-21:** ver a cota em % no Croqui, com avisos (75% avisa, 90% pausa a leitura), e poder usar o Opus. Testado: o Opus foi o melhor na leitura e virou o padrão; a cota dos dois programas sai de graça.
-   - **Proposta aprovada em 2026-12-21**, com mais pedidos do usuário: aviso em 65%, guia para trocar de modelo e o mínimo de tokens. Testados também o Gemini mais potente (Neon XHigh: muito bom, 6 min e meio por local) e o Claude Sonnet dentro do Antigravity (reserva, com cota separada).
-   - **Plano escrito:** `docs/superpowers/plans/2026-12-21-ia-pelas-assinaturas.md` (Etapa 7B, 10 tarefas).
-   - **Próximo passo:** o usuário aprova o plano; depois, construir no ramo `etapa-7b-assinaturas`. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
+4. **Etapa 7B (IA pelas assinaturas): construída em 2026-12-21, falta o usuário testar no app.** Ramo `etapa-7b-assinaturas`, ainda fora do `main`. Proposta em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md` e plano em `docs/superpowers/plans/2026-12-21-ia-pelas-assinaturas.md` (10 tarefas feitas).
+   - **O que faz:** lê o banco pela assinatura do Claude Pro (Claude Code) ou do Google AI Pro (Antigravity), sem custo extra. Cada provedor escolhe entre Assinatura e Chave de API. O GPT continua só pela chave.
+   - **Cota em %** nas Configurações de IA, em Ler o banco e na barra de status. Em 65% informa, em 75% avisa, em 90% pausa e pergunta, em 100% para.
+   - **Guia de modelos** com vantagem, desvantagem, tempo e gasto. O padrão do Claude é o Opus; o do Gemini, o Helium (Low).
+   - **Gasto menor:** imagem de até 1.568 px, sem gravar cache, sem ferramentas; dá para escolher quantos locais ler; três erros seguidos param a fila.
+   - **Testado de verdade pela tela:** Casa Dupla 14x18 com o Opus e Plantação Assombrada 38x26 com o Helium, menos de 1% da sessão cada uma. As configurações do usuário foram devolvidas como estavam, então essas duas leituras não ficaram guardadas.
+   - 360 testes TS e 113 Rust passando, depois da revisão final (5 achados importantes corrigidos).
+   - **Próximo passo:** o usuário testa no app; com o OK dele, juntar no `main` e enviar. Depois, escrever o plano da Etapa 8 (uma só chamada de texto, sem imagem), incluindo as correções do teste da Etapa 7 listadas acima. O tempo do local atual já aparece na janela.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
@@ -55,13 +55,21 @@
 - miniatura do mapa em Meus mapas (vem com a exportação, na Etapa 9) e "Abrir recente" no menu Arquivo (o `ContextMenu` não tem submenu).
 
 **Ficou para depois (da revisão da Etapa 7, não atrapalha o uso):**
-- erros que valem para todos os locais (sem crédito, modelo inexistente, sem internet) não param a fila; parar depois de 2 ou 3 erros seguidos;
 - reduzir o battlemap para a IA com `thumbnail_exact` em vez de `resize_exact` (pico de ~650 MB num mapa de 12.000 px);
 - `limpar_mensagem` troca "sk-" no meio de palavras ("task-type");
 - `Requisicao` tem `Debug` automático com a chave nos cabeçalhos (esconder num `Debug` próprio);
 - a tela de resultado de Ler o banco não cita os locais que nem foram tentados depois de uma interrupção;
 - `banco.corrompido.json` é sobrescrito se o banco se danificar de novo;
 - um arquivo novo de outra proporção na mesma pasta muda o id de um local já lido, e a leitura fica órfã (resolver na Etapa 8).
+
+**Ficou para depois (da revisão da Etapa 7B, não atrapalha o uso):**
+- se o app fechar no meio de uma leitura do Gemini, a imagem reduzida fica em `C:\ProgramData\Croqui\leituras`; apagar as sobras ao abrir;
+- o Claude Code roda na pasta temporária do usuário, com as ferramentas desligadas; a proposta pede uma pasta vazia só para a chamada;
+- o teste de tempo limite não confere que os processos filhos morreram;
+- mensagens de limite: a do Claude pelo Antigravity fala em Gemini, a hora de renovar não aparece, e qualquer erro com "limit" vira "a cota acabou";
+- se o cofre do Windows falhar, as Configurações de IA escondem também as assinaturas;
+- Testar tira o foco do teclado;
+- a cota do Antigravity leva uns 8 segundos depois de cada local (é o tempo do programa).
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem e estão organizados nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git). Para testar, importe `mapas/battlemaps` como Mapas, `mapas/props` como Props e `tokens/prontos` como Tokens.
 
@@ -76,7 +84,7 @@
 | 5. Objetos no mapa | Arrastar da biblioteca, mover, girar, camadas, propriedades | Pronta (no `main` desde 2026-12-15) |
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
-| 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | **Próxima** (plano escrito) |
+| 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Construída, **falta o teste do usuário** |
 | 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | Depois da 7B |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |

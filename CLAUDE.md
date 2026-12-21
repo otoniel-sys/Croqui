@@ -13,6 +13,7 @@ Programa de Windows que **gera e povoa** mapas de RPG 2D (vista de cima, estilo 
 - Canvas do editor: Konva (`react-konva`) — camadas, arrastar, rotacionar, escalar, zoom
 - Estado: Zustand com histórico (desfazer/refazer)
 - Lado Rust (`src-tauri/`): acesso a arquivos, pasta de Saved Objects do TTS e conexão TCP com o TTS (modo ao vivo)
+- IA: pela assinatura do usuário, rodando os programas oficiais (Claude Code e Antigravity) com travas, ou pela chave de API; tudo em `src-tauri/src/ia/`. Nunca trocar de conexão ou de provedor sozinho
 - Upload de imagens: Supabase Storage (bucket público), porque o TTS multiplayer só carrega imagens por URL
 - Testes: Vitest para a lógica pura (conversão de coordenadas, exportação, gerador)
 
@@ -46,7 +47,7 @@ O TTS escuta editores externos em `localhost:39999` (External Editor API) e acei
 - Embutida: só assets com licença livre (CC0/CC-BY), com arquivo `LICENSES.md` listando origem.
 - Do usuário: importar pastas locais (mapas comprados de Patreon etc. são de uso pessoal — nunca embutir no app). Pastas e favoritos ficam em `biblioteca.json` na configuração do app; o Croqui nunca altera os arquivos dessas pastas.
 - Arte oficial de Ordem Paranormal também nunca vai embutida: o banco de tokens usa a pasta do usuário e o que a IA dele gerar.
-- Chaves de IA só no cofre de credenciais do Windows; nunca em arquivo, log, interface ou JS.
+- Chaves de IA só no cofre de credenciais do Windows; nunca em arquivo, log, interface ou JS. E-mail e organização da assinatura nunca são guardados nem mostrados.
 
 ## UI
 - Interface em português, tema escuro (combina com terror/Ordem Paranormal), aparência de programa profissional: barra de ferramentas, painel de camadas, painel de biblioteca, propriedades do objeto selecionado.
