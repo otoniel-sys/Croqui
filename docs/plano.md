@@ -8,7 +8,30 @@
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
-**Próximo passo, ao voltar:**
+### Ao voltar, comece por aqui
+
+**1. Pedir "pode escrever o plano da Etapa 8" (Gerar do banco e povoar).** Nenhum código dela foi escrito ainda. O plano deve incluir:
+- os itens da seção "Etapa 8" mais abaixo: descrever a cena, a IA escolher entre os mapas já lidos, montar o fundo e colocar os tokens em quadrados livres;
+- uma só chamada de texto por mapa, sem mandar imagem, para gastar pouco da assinatura;
+- as correções do teste da Etapa 7: botão "Importar outra pasta" sempre visível e aviso quando o tamanho no nome da pasta não serve para a imagem;
+- o que fazer quando a pasta ou a proporção de um local já lido muda, porque hoje a leitura antiga fica solta.
+
+**2. O que só o usuário pode fazer (dá para fazer antes ou durante a Etapa 8):**
+- Ler mais locais em Ler o banco (Ctrl+Shift+L), aos poucos, pela assinatura. Só 3 estão lidos: Cemitério, Igreja 13x26 e Igreja 13x26 - Porão. O gerador só vai escolher entre os locais lidos.
+- Pôr o tamanho certo em quadrados no nome das pastas `Cemitério` e `Igreja 13x26 - Porão`, que ficaram com a grade errada ou estimada. Depois de renomear, ler as duas de novo.
+- Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
+- Se quiser, comprar o pack de tokens de personagens. Sem ele, a Etapa 8 usa um token genérico quando faltar imagem.
+
+**3. Depois da Etapa 8:** Etapa 9 (exportar para o TTS). Ela precisa de um Saved Object real salvo no TTS pelo usuário, com um tile com imagem, um token e uma área de fog. O GPT pela assinatura também ficou para depois; por enquanto ele funciona só com chave de API.
+
+### O que foi feito em 2026-12-21
+
+- Proposta e plano da Etapa 7B aprovados, com os pedidos do usuário: Opus disponível, cota em %, aviso em 65% e guia de modelos.
+- Etapa 7B construída, revisada, testada pelo usuário no app, juntada no `main` e enviada ao GitHub.
+- Tudo encerrado: nada pela metade, nenhum ramo aberto para continuar.
+
+### Histórico das etapas
+
 1. **Etapa 6 concluída.** Testada no app pelo usuário em 2026-12-19 (9 de 9 itens passaram) e juntada no `main`.
 2. **Banco de imagens organizado (2026-12-19).** O pack ARSENAL PARANORMAL e as outras fontes (compradas ou de uso livre) foram avaliados um a um (4.779 arquivos) e reorganizados em três pastas na raiz do projeto, todas ignoradas no Git, cada uma com um `LEIA-ME.md`:
    - `mapas/battlemaps/<Local>/`: 47 locais, um por pasta, com as variações juntas (203 imagens);
@@ -16,14 +39,13 @@
    - `mapas/texturas/`: 115 pisos e paredes;
    - `tokens/prontos/`: 430 tokens;
    - `tokens/kit-de-criacao/`: 2.297 partes para montar tokens (Em pé, Caído, Rostos), ainda sem uso;
-   - `descartes/`: 379 arquivos em 5 grupos (repetidos, com grade repetida, metades do Roll20, fora do Croqui, sem utilidade), **esperando o usuário decidir o que apagar**.
+   - `descartes/`: 379 arquivos em 5 grupos (repetidos, com grade repetida, metades do Roll20, fora do Croqui, sem utilidade), mais a pasta 6 descrita abaixo, **esperando o usuário decidir o que apagar**.
 
    Também foram extraídos 21 mapas dos zips e 256 assets que só existiam nos pacotes do Dungeondraft, montados 8 mapas inteiros a partir das metades do Roll20 e recortados 4 tokens de uma folha. `descartes/registro-da-organizacao.tsv` diz de onde veio cada arquivo. Nada foi apagado.
    Depois disso, o usuário acrescentou 55 criaturas de Ordem Paranormal. Elas ficaram em `tokens/prontos/Criaturas/` por elemento (Conhecimento, Energia, Morte, Sangue e Degolificada). Tirei o fundo branco de 12 delas, e os originais estão em `descartes/6 Originais com fundo branco`.
 3. **Etapa 7 (Conectar a IA e ler o banco): testada no app pelo usuário em 2026-12-19, com o Gemini (`gemini-3.8-flash`).** Leu Cemitério, Igreja 13x26 e Igreja 13x26 - Porão (cerca de 1,5 min por local), o Parar funcionou, e ao reabrir nada foi lido de novo. Plano em `docs/superpowers/plans/2026-12-19-conectar-ia-e-ler-banco.md`. As 10 tarefas foram feitas no ramo `etapa-7-ia-e-banco`: chaves no cofre do Windows, janela Configurações de IA (Ctrl+,), adaptadores do Claude, Gemini e GPT, imagem com grade numerada, conferência da resposta com `zod`, `banco.json` e a janela Ler o banco (Ctrl+Shift+L) com confirmação, progresso e Parar. 306 testes TS e 79 Rust passando, depois da revisão final (3 achados importantes corrigidos). Juntada no `main` e enviada em 2026-12-19.
    - Do teste no app, para corrigir depois:
      - o botão "Importar pasta" some quando a aba já tem uma pasta; deixar "Importar outra pasta" sempre visível;
-     - mostrar há quanto tempo o local atual está sendo lido, para não parecer travado;
      - pasta com o tamanho de outro mapa no nome (`Igreja 13x26 - Porão`) dá grade errada (50×60 pelos pixels); renomear com o tamanho do porão e avisar quando o tamanho do nome não serve para a imagem;
      - Cemitério ficou com grade estimada (32×21): conferir e pôr o tamanho no nome da pasta;
      - a contagem de locais com `battlemaps` inteira (esperado ~52) não foi anotada no teste.
@@ -35,7 +57,7 @@
    - **Gasto menor:** imagem de até 1.568 px, sem gravar cache, sem ferramentas; dá para escolher quantos locais ler; três erros seguidos param a fila.
    - **Testado de verdade pela tela:** Casa Dupla 14x18 com o Opus e Plantação Assombrada 38x26 com o Helium, menos de 1% da sessão cada uma. As configurações do usuário foram devolvidas como estavam, então essas duas leituras não ficaram guardadas.
    - 360 testes TS e 113 Rust passando, depois da revisão final (5 achados importantes corrigidos).
-   - **Próximo passo:** escrever o plano da Etapa 8 (uma só chamada de texto, sem imagem), incluindo as correções do teste da Etapa 7 listadas acima. O tempo do local atual já aparece na janela.
+   - A janela Ler o banco agora mostra há quanto tempo o local atual está sendo lido (era uma correção pedida no teste da Etapa 7).
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);

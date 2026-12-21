@@ -1,6 +1,6 @@
 # IA pelas assinaturas e leitura mais barata — proposta
 
-**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e testes do Claude Code e do Antigravity). **Aprovada pelo usuário em 2026-12-21**, com os pedidos dele daquele dia já incluídos.
+**Situação:** aprovada pelo usuário e **construída em 2026-12-21** (Etapa 7B, já no `main`). Escrita em 2026-12-19 e atualizada em 2026-12-21 com o escopo decidido pelo usuário, os testes do Claude Code e do Antigravity e os pedidos daquele dia.
 **Relação com outros documentos:**
 - Muda a parte "Conectar a IA" de `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. Lá a IA era só "a chave do usuário"; agora ela também pode ser a assinatura do usuário.
 - Vale para o que a Etapa 7 já fez (ler o banco) e para o que a Etapa 8 vai fazer (gerar e povoar).
