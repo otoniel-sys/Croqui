@@ -1,6 +1,6 @@
 # IA pelas assinaturas e leitura mais barata — proposta
 
-**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e teste do Claude Code). Falta o teste do Antigravity.
+**Situação:** em revisão, escrita em 2026-12-19 e atualizada em 2026-12-21 (escopo decidido pelo usuário e testes do Claude Code e do Antigravity). Esperando a aprovação do usuário.
 **Relação com outros documentos:**
 - Muda a parte "Conectar a IA" de `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`. Lá a IA era só "a chave do usuário"; agora ela também pode ser a assinatura do usuário.
 - Vale para o que a Etapa 7 já fez (ler o banco) e para o que a Etapa 8 vai fazer (gerar e povoar).
@@ -34,16 +34,36 @@ Uma leitura curta de um mapa do banco funcionou pela assinatura, em 7 segundos:
 
 O teste não provocou o fim da cota, então o formato desse erro ainda não foi visto.
 
-### Antigravity (documentação oficial lida em 2026-12-21; falta testar)
+### Antigravity (testado nesta máquina em 2026-12-21, `agy` 1.6.1)
 
 - **Permitido:** os termos citam como uso permitido o `agy` em modo automático e chamado por outro programa. É proibido tirar o login de dentro dele e usá-lo por fora. O Croqui só chama o programa.
-- **Saída:** `--output-format json` e `--json-schema` (no Windows, com o esquema num arquivo).
-- **Login:** `agy login --status`. **Cota:** `agy usage --json`, versão 1.5.22 ou mais nova.
-- **Cobrança extra:** só com "Use AI Credits" (`useG1Credits`) ligado; o padrão é desligado.
-- **Limites do AI Pro:** janela de 5 horas e limite semanal; o Google não publica os números.
-- **Imagem: não documentada.** A entrada `stream-json` só aceita texto. Resta pedir no texto que ele abra o arquivo da imagem.
-- **Ferramentas:** não há um botão único para desligar todas; há regras de negação nas configurações do usuário e `--sandbox`.
-- **Risco:** há relatos de que o modo automático trava no Windows em versões recentes (1.4.10).
+- **Imagem: funciona.** O pedido manda abrir o arquivo que está na pasta de trabalho, e ele o abre com `read_file`. A entrada `stream-json` só aceita texto.
+- **Resposta em formato fixo:** `--json-schema` com o esquema num arquivo devolve `structured_output`.
+- **Travas por chamada, sem tocar nas configurações do usuário:** `--settings` com `permissions.deny`. Testado:
+  - rodar comando: negado;
+  - criar arquivo: negado;
+  - abrir site: as ferramentas nem apareceram para o modelo;
+  - ler fora da pasta: **permitido por padrão**. Só foi negado com `read_file(C:/Users)` em `deny`. Como negar vale mais que permitir, a pasta de trabalho precisa ficar fora de `C:\Users` (testado em `C:\ProgramData`).
+- **Login:** `agy login --status` (saída 0 quando logado). **Cota:** `agy usage --json`, sem gastar.
+- **Cobrança extra:** só com `useG1Credits` ligado. O padrão é desligado, e o Croqui manda `false` em toda chamada.
+- **Tempo:** cerca de 30 segundos só para abrir e fechar. Uma das duas leituras completas (`gemini-4-carbon-medium`) não terminou em 150 segundos. Com `--print-timeout`, ele encerra sozinho, com saída 3 e `DEADLINE_EXCEEDED`.
+- **Onde fica:** `%LOCALAPPDATA%\agy\bin\agy.exe`; pode não estar no PATH do Croqui.
+- **Guarda as conversas** em `~/.gemini/antigravity-cli`, e não há opção para desligar isso.
+
+### Leitura completa comparada
+
+Mesmo mapa (`Igreja 13x26`), com o pedido e o esquema reais do Croqui, a grade numerada e a imagem reduzida para 1.568 px. Uma tentativa de cada, então os números são uma indicação:
+
+| Caminho | Tempo | Resultado |
+|---|---|---|
+| Claude, Sonnet | 26 s | 26 × 13 sem ajustes; a melhor das quatro |
+| Claude, Haiku | 54 s | 26 × 13 sem ajustes; escreve muito mais para chegar à resposta |
+| Gemini, `gemini-helium-low` | 53 s | 26 × 13 sem ajustes; alguns quadrados do palco errados |
+| Gemini, `gemini-4-carbon-medium` | mais de 150 s | não terminou |
+
+- As três que terminaram marcaram a parede do vitral (linhas 0 a 4) como parede. A leitura da Etapa 7, pela API com `gemini-3.8-flash`, tinha marcado parte dela como chão.
+- **Cota do Gemini:** as duas leituras juntas gastaram cerca de 1,3% da janela de 5 horas e 0,3% da semana. Nesse ritmo, os ~52 locais gastam por volta de um terço da janela de 5 horas.
+- **Cota do Claude:** não deu para isolar, porque esta conversa usa a mesma cota. As leituras e a conversa somadas gastaram 3% da janela de 5 horas.
 
 ### Codex (ChatGPT Plus), para depois
 
@@ -53,7 +73,7 @@ O teste não provocou o fim da cota, então o formato desse erro ainda não foi 
 
 1. Ler o banco e gerar mapas **sem custo além das assinaturas** que o usuário já paga.
 2. Quando a cota acabar, a leitura para e continua depois, sem perder nada e sem passar sozinha para algo pago.
-3. Quem usar a API gasta o mínimo: os ~52 locais por cerca de US$ 0,20 ou menos.
+3. Quem usar a API gasta o mínimo: os ~52 locais por cerca de US$ 0,35 (a leitura do teste com o Haiku custaria US$ 0,006).
 4. Gerar um mapa (Etapa 8) faz no máximo uma chamada pequena de texto à IA.
 5. Os três provedores continuam possíveis; nenhum é obrigatório.
 
@@ -103,6 +123,12 @@ Em **Configurações de IA**, cada provedor passa a ter duas formas de conexão:
 │ Claude Code encontrado e logado.   [Testar]      │
 │ Modelo  [ Sonnet          ▾]                     │
 └──────────────────────────────────────────────────┘
+┌ Gemini ───────────────────────────────── Pronto ┐
+│ Conectar por  (•) Assinatura (Antigravity)       │
+│               ( ) Chave de API                   │
+│ Antigravity encontrado e logado.   [Testar]      │
+│ Modelo  [ Gemini Helium (Low) ▾]                 │
+└──────────────────────────────────────────────────┘
 ┌ GPT ────────────────────────────────── Sem chave ┐
 │ Chave de API  [            ]                     │
 └──────────────────────────────────────────────────┘
@@ -111,18 +137,17 @@ Em **Configurações de IA**, cada provedor passa a ter duas formas de conexão:
 - **Assinatura:** o Croqui procura o programa oficial (`claude`, `agy`) e mostra a situação: "encontrado e logado", "encontrado, mas sem login" (com o comando para entrar) ou "não encontrado" (com o endereço de instalação). **Testar** faz uma chamada mínima de texto e confirma que responde.
 - **Chave de API:** igual à Etapa 7.
 - O provedor que lê o banco continua sendo um só, escolhido no rodapé. A forma de conexão vem do provedor.
-- Para o Gemini, "Assinatura (Antigravity)" só aparece depois que o teste da seção 3 der certo. Até lá, o Gemini é só por chave de API (a faixa gratuita do Google AI Studio).
 
 ### 2. A ponte com os programas oficiais (lado Rust)
 
 O caminho de uma leitura continua o mesmo até o Rust: a interface manda o mesmo `PedidoIa` neutro. O Rust prepara a imagem com a grade (como hoje) e, em vez do HTTP, roda o programa oficial:
 
 - **Claude Code:** com as opções testadas acima. As instruções vão em `--system-prompt`; o texto do pedido e a imagem, pela entrada. O objeto de `structured_output` segue para `lerRespostaLeitura`.
-- **Antigravity:** só depois do teste da seção 3.
+- **Antigravity:** a imagem preparada e o esquema vão para a pasta de trabalho; o pedido manda abrir a imagem. O objeto de `structured_output` segue para `lerRespostaLeitura`. Se a leitura não terminar no tempo, tenta mais uma vez.
 
 Travas obrigatórias (contra o fracasso "programa mexendo no PC"):
-- o programa roda numa **pasta temporária** criada só para aquela chamada e apagada depois (no Claude Code, vazia; no Antigravity, só com a imagem);
-- **sem comandos e sem edição de arquivos**: no Claude Code, todas as ferramentas desligadas; no Antigravity, só a leitura da imagem. Se não der para garantir isso no Antigravity sem mexer nas configurações do usuário, a ponte dele não entra;
+- o programa roda numa **pasta temporária** criada só para aquela chamada e apagada depois. No Claude Code ela fica vazia; no Antigravity, fica fora de `C:\Users` e só com a imagem e o esquema;
+- **sem comandos, sem edição e sem ler os arquivos do usuário**: no Claude Code, todas as ferramentas desligadas; no Antigravity, as regras de `--settings` testadas acima, mais a negação dos outros discos, se houver;
 - **só com login do plano**: o Croqui confere o tipo de login antes de começar a fila. Se for por API, recusa e explica como entrar com o plano. Se não conseguir saber, avisa e só segue com o OK do usuário;
 - **sem chave de API no ambiente do programa**: o Croqui tira `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` e `GEMINI_API_KEY` (e parecidas) das variáveis passadas ao programa, para ele usar o login da assinatura e não cobrar da API;
 - **tempo limite** por chamada, como na API, com o processo encerrado se passar;
@@ -136,15 +161,9 @@ Erros, com os mesmos tipos de `ErroIa` da Etapa 7:
 
 Os flags exatos de cada programa mudam de versão para versão. O que está acima veio da documentação e de guias de dezembro de 2026; quem construir confere com o `--help` da versão instalada na máquina do usuário.
 
-### 3. Gemini pela assinatura: teste antes
+### 3. Gemini pela assinatura: passou no teste
 
-Antes de construir a ponte do Antigravity, um teste rápido na máquina do usuário responde:
-1. `agy -p` aceita uma imagem do disco no modo automático (por caminho no texto, por anexo ou de outro jeito)?
-2. A conta Google AI Pro tem cota para isso, e quanto cada leitura gasta (`agy usage` antes e depois)?
-3. Dá para pegar só a resposta, sem travar, com o programa chamado por outro?
-4. Dá para impedir comandos e edição de arquivos sem mudar as configurações do usuário?
-
-Se as quatro respostas forem sim, a ponte do Antigravity entra como as outras. Se não, o Gemini fica só pela chave de API gratuita, e isso é anotado como limitação.
+Testado em 2026-12-21, com os resultados do começo deste documento. A ponte do Antigravity entra nesta etapa. A chave gratuita continua como a outra forma de conexão do Gemini.
 
 ### 4. API mais barata (a reserva)
 
@@ -177,11 +196,10 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 
 ## Decisões tomadas pelo Claude (o usuário pode mudar)
 
-- **Modelo padrão pela assinatura:** Sonnet no Claude Code, porque gasta menos cota que o Opus e lê imagens bem. No Antigravity, escolher depois do teste.
+- **Modelo padrão pela assinatura:** Sonnet no Claude Code, porque gasta menos cota que o Opus e lê imagens bem. No Antigravity, `gemini-helium-low`, o único que terminou a leitura completa no teste.
 - **Imagem de até 1.568 px com mínimo de 24 px por quadrado.** O número sai do tamanho que o Claude processa sem reduzir de novo e do menor quadrado em que os números da grade continuam legíveis.
 - **Haiku 5.5 como padrão da API do Claude.** É cerca de 40 vezes mais barato que o Opus 5.5. Se a qualidade da ocupação cair demais, voltar para Sonnet ou Opus é só escolher na lista.
 - **Sem troca automática** de assinatura para API quando a cota acaba, pela regra de não haver gasto surpresa.
-- **Gemini pela assinatura só depois do teste.** A documentação não mostra como mandar uma imagem para o `agy` no modo automático.
 - **Sem pedidos em lote** agora: com os modelos baratos, o ganho é de centavos.
 
 ## Deixado para quem construir
@@ -197,6 +215,6 @@ A proposta do gerador já põe a IA só para planejar, e o posicionamento dos to
 
 1. **GPT pela assinatura:** depois (decisão do usuário, 2026-12-21).
 2. **Programa logado numa conta cobrada por uso:** recusar quando confirmado; avisar e pedir OK quando não der para saber (sugestão do Claude, que o usuário não contestou). No Claude Code dá para saber, com `claude auth status`.
-3. **Gemini pela assinatura:** entra agora (decisão do usuário, 2026-12-21), se passar no teste da seção 3. O usuário instala o `agy` e faz o login; o Claude roda o teste antes do plano.
+3. **Gemini pela assinatura:** entra agora (decisão do usuário, 2026-12-21). O usuário instalou o `agy`, e o teste passou.
 
 Também fica com quem construir decidir se a pendência "parar a fila depois de 2 ou 3 erros seguidos" entra junto.

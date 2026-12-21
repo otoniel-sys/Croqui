@@ -31,7 +31,8 @@
 4. **IA pelas assinaturas e leitura mais barata (proposta em revisão, 2026-12-19).** Depois do teste, o usuário concluiu que pagar tokens de API não compensa. Ele assina o Claude Pro e o Google AI Pro e gostaria de usar também o ChatGPT Plus. Escolheu o **caminho misto**: as assinaturas são o caminho principal, pelos programas oficiais (`claude -p`, `codex exec` e, se o teste der certo, `agy -p`); a API fica de reserva, com padrões baratos (Haiku 5.5 e imagem menor); a Etapa 8 faz uma só chamada de texto, sem imagem. A proposta está em `docs/superpowers/specs/2026-12-19-ia-pelas-assinaturas-design.md`. Um revisor já a leu.
    - **Decidido em 2026-12-21:** entram agora o Claude e o Gemini; o GPT fica para depois.
    - **Claude Code testado nesta máquina:** leu um mapa pela assinatura em 7 segundos, com todas as ferramentas desligadas. Detalhes na proposta.
-   - **Próximo passo:** o usuário instala o Antigravity CLI (`agy`) e entra com a conta Google AI Pro; o Claude testa se ele lê imagem no modo automático (seção 3 da proposta). Depois: aprovação da proposta, plano e construção. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
+   - **Antigravity testado nesta máquina (`agy` 1.6.1):** lê a imagem pela assinatura, com comandos, escrita e arquivos do usuário bloqueados. É mais lento que o Claude (53 s contra 26 s na mesma leitura completa), e um dos modelos não terminou.
+   - **Próximo passo:** o usuário aprova a proposta; depois vêm o plano e a construção. Só então vem o plano da Etapa 8, seguindo essas regras de custo e incluindo as correções do teste no app listadas acima.
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
 - botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
