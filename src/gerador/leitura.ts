@@ -21,7 +21,7 @@ export const esquemaRespostaLeitura = z.strictObject({
 /** Campos que o modo estrito de algum provedor recusa. Os limites de `z.int()` entram aqui. */
 const CAMPOS_RECUSADOS = new Set(['$schema', 'minimum', 'maximum', 'minLength', 'maxLength', 'format', 'pattern']);
 
-function limparEsquema(no: unknown): unknown {
+export function limparEsquema(no: unknown): unknown {
   if (Array.isArray(no)) return no.map(limparEsquema);
   if (typeof no !== 'object' || no === null) return no;
   return Object.fromEntries(
@@ -96,7 +96,7 @@ export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: st
   };
 }
 
-function caminhoLegivel(caminho: readonly PropertyKey[]): string {
+export function caminhoLegivel(caminho: readonly PropertyKey[]): string {
   if (caminho.length === 0) return 'resposta';
   return caminho
     .map((parte, i) => (typeof parte === 'number' ? `[${parte}]` : `${i > 0 ? '.' : ''}${String(parte)}`))
