@@ -15,24 +15,13 @@ import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useCotaStore } from '../store/cotaStore';
 import { useUiStore } from '../store/uiStore';
 import { CotaDaAssinatura } from './CotaDaAssinatura';
+import { Cronometro } from './Cronometro';
 import { EscolhaModelo } from './EscolhaModelo';
 import { useSituacoes } from './useSituacoes';
 import css from './LerBanco.module.css';
 
 const locaisNoPlural = (n: number) => (n === 1 ? '1 local' : `${n} locais`);
 const imagensNoPlural = (n: number) => (n === 1 ? '1 imagem' : `${n} imagens`);
-
-/** Segundos desde que o local atual começou: alguns modelos levam minutos, e a barra só anda no fim. */
-function Cronometro({ inicio }: { inicio: number }) {
-  const [agora, setAgora] = useState(inicio);
-  useEffect(() => {
-    const relogio = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(relogio);
-  }, []);
-  const segundos = Math.max(0, Math.floor((agora - inicio) / 1000));
-  const minutos = Math.floor(segundos / 60);
-  return <>{minutos > 0 ? `${minutos} min ${segundos % 60} s` : `${segundos} s`}</>;
-}
 
 /** Confirmação, progresso e resultado da leitura do banco pela IA. Mostra um estado por vez. */
 export function LerBanco() {

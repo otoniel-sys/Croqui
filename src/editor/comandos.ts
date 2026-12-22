@@ -1,6 +1,6 @@
 import {
   Copy, FilePlus2, FolderOpen, FolderPlus, Grid3x3, Maximize, MousePointer2, PanelLeft, PanelRight,
-  Redo2, RotateCcw, RotateCw, Save, SaveAll, ScanSearch, Settings, SquareDashed, Trash2, Undo2,
+  Redo2, RefreshCw, RotateCcw, RotateCw, Save, SaveAll, ScanSearch, Settings, SquareDashed, Trash2, Undo2, WandSparkles,
   BringToFront, SendToBack, X, type LucideIcon,
 } from 'lucide-react';
 import type { Mapa } from '../model/esquema';
@@ -30,11 +30,16 @@ function naSelecao(operacao: (mapa: Mapa, ids: readonly string[]) => Mapa): bool
 
 export type Comando = {
   rotulo: string;
-  atalho: string;
+  /** Sem atalho, o comando só aparece no menu. */
+  atalho?: string;
   icone: LucideIcon;
   /** Sem esta função, o comando aparece desativado. */
   executar?: () => void;
+  /** Se devolver `false`, o comando aparece desativado e o atalho não faz nada. */
+  ativo?: () => boolean;
 };
+
+const geracaoDoMapa = () => useMapaStore.getState().historico?.presente.geracao ?? null;
 
 /** Lista única de comandos: menus, barra de ferramentas e atalhos usam estes mesmos itens. */
 export const COMANDOS = {
@@ -155,6 +160,21 @@ export const COMANDOS = {
     atalho: 'Ctrl+2',
     icone: PanelRight,
     executar: () => useUiStore.getState().alternarPainel('direito'),
+  },
+  gerarMapa: {
+    rotulo: 'Gerar mapa…',
+    atalho: 'Ctrl+G',
+    icone: WandSparkles,
+    executar: () => protegerAlteracoes(() => useUiStore.getState().abrirGerarMapa()),
+  },
+  gerarDeNovo: {
+    rotulo: 'Gerar de novo',
+    icone: RefreshCw,
+    ativo: () => geracaoDoMapa() !== null,
+    executar: () => {
+      const geracao = geracaoDoMapa();
+      if (geracao) protegerAlteracoes(() => useUiStore.getState().abrirGerarMapa(geracao.descricao));
+    },
   },
   lerBanco: {
     rotulo: 'Ler o banco com IA…',

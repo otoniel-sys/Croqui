@@ -19,7 +19,7 @@ const MENUS: readonly { nome: string; grupos: readonly Grupo[] }[] = [
       ['paraFrente', 'paraTras'],
     ],
   },
-  { nome: 'IA', grupos: [['lerBanco'], ['configuracoesIa']] },
+  { nome: 'IA', grupos: [['gerarMapa', 'gerarDeNovo'], ['lerBanco'], ['configuracoesIa']] },
   { nome: 'Ferramentas', grupos: [['selecionar', 'nevoa']] },
   { nome: 'Exibir', grupos: [['grade', 'enquadrar'], ['painelEsquerdo', 'painelDireito']] },
 ];
@@ -36,8 +36,9 @@ function itensDoMenu(grupos: readonly Grupo[]): ItemMenu[] {
   return grupos.flatMap((grupo, indice): ItemMenu[] => [
     ...(indice > 0 ? [{ tipo: 'separador' as const }] : []),
     ...grupo.map((id) => {
-      const { rotulo, atalho, executar } = comando(id);
-      return { tipo: 'acao' as const, rotulo, atalho, executar };
+      const { rotulo, atalho, executar, ativo } = comando(id);
+      // Calculado ao abrir o menu: Gerar de novo depende do mapa aberto.
+      return { tipo: 'acao' as const, rotulo, atalho, executar: ativo?.() === false ? undefined : executar };
     }),
   ]);
 }

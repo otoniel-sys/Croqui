@@ -4,7 +4,7 @@ import { atualizarCamada, moverObjetos } from '../model/operacoes';
 import { useEditorStore } from '../store/editorStore';
 import { useMapaStore } from '../store/mapaStore';
 import { useUiStore } from '../store/uiStore';
-import { COMANDOS } from './comandos';
+import { COMANDOS, type Comando } from './comandos';
 
 const mapa = () => useMapaStore.getState().historico?.presente;
 const selecao = () => useEditorStore.getState().selecao;
@@ -115,7 +115,28 @@ describe('comandos da IA', () => {
   });
 
   it('nenhum atalho se repete', () => {
-    const atalhos = Object.values(COMANDOS).map((comando) => comando.atalho.toLowerCase());
+    const atalhos = Object.values<Comando>(COMANDOS).flatMap(({ atalho }) => (atalho ? [atalho.toLowerCase()] : []));
     expect(new Set(atalhos).size).toBe(atalhos.length);
+  });
+});
+
+describe('gerar mapa', () => {
+  beforeEach(() => useUiStore.setState({ dialogo: null }));
+
+  it('Ctrl+G abre a janela vazia', () => {
+    useMapaStore.getState().abrirMapa(mapaDeExemplo());
+    expect(COMANDOS.gerarMapa.atalho).toBe('Ctrl+G');
+    COMANDOS.gerarMapa.executar();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'gerarMapa', descricao: '' });
+  });
+
+  it('gerar de novo só vale para um mapa gerado, e traz a descrição dele', () => {
+    useMapaStore.getState().abrirMapa(mapaDeExemplo());
+    expect(COMANDOS.gerarDeNovo.ativo()).toBe(false);
+
+    useMapaStore.getState().abrirMapa({ ...mapaDeExemplo(), geracao: { descricao: 'Porão com zumbis' } });
+    expect(COMANDOS.gerarDeNovo.ativo()).toBe(true);
+    COMANDOS.gerarDeNovo.executar();
+    expect(useUiStore.getState().dialogo).toEqual({ tipo: 'gerarMapa', descricao: 'Porão com zumbis' });
   });
 });

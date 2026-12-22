@@ -17,8 +17,8 @@ export function useAtalhos() {
     const aoApertar = (evento: KeyboardEvent) => {
       if (atalhosBloqueados(evento)) return;
 
-      const encontrado = LISTA.find((item) => combinaAtalho(evento, item.atalho));
-      if (!encontrado) return;
+      const encontrado = LISTA.find((item) => item.atalho && combinaAtalho(evento, item.atalho));
+      if (!encontrado || encontrado.ativo?.() === false) return;
 
       // Impede o navegador interno de usar a mesma tecla (ex.: Ctrl+O, Ctrl+S).
       evento.preventDefault();

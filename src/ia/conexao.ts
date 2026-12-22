@@ -19,7 +19,7 @@ export function modeloEmUso(ia: ConfigIa, provedor: Provedor): string | null {
 }
 
 /** Gerar é uma chamada de texto curta: pela assinatura não precisa do modelo mais caro. */
-const MODELO_PARA_GERAR: Partial<Record<Provedor, string>> = { claude: 'sonnet', gemini: 'gemini-helium-low' };
+export const MODELO_PARA_GERAR: Partial<Record<Provedor, string>> = { claude: 'sonnet', gemini: 'gemini-helium-low' };
 
 /** Modelo para gerar mapas. Pela chave, o mesmo da leitura (o usuário escolheu da lista do Testar). */
 export function modeloParaGerar(ia: ConfigIa, provedor: Provedor): string | null {
