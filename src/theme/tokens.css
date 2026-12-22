@@ -28,6 +28,11 @@
   --cor-grade: rgb(0 0 0 / 45%);
   --cor-borda-mapa: #4b565a;
   --cor-imagem-faltando: #2a1416;
+  /* Token genérico, quando o banco não tem imagem: uma cor por categoria. */
+  --cor-token-jogador: #3f7fbf;
+  --cor-token-npc: #8a8f5a;
+  --cor-token-criatura: #a32a32;
+  --cor-token-item: #c49a3a;
 
   --espaco-4: 4px;
   --espaco-8: 8px;

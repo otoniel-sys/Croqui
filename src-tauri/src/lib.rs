@@ -19,6 +19,10 @@ fn arquivo_banco(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(arquivo_config(app)?.with_file_name("banco.json"))
 }
 
+fn pasta_tokens_genericos(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(arquivo_config(app)?.with_file_name("tokens-genericos"))
+}
+
 fn pasta_miniaturas(app: &AppHandle) -> Result<PathBuf, String> {
     let pasta = app.path().app_cache_dir().map_err(|e| e.to_string())?;
     Ok(pasta.join("miniaturas"))
@@ -34,6 +38,16 @@ async fn em_segundo_plano<T: Send + 'static>(
 /// Libera a pasta para a interface exibir as imagens dela.
 fn liberar_pasta(app: &AppHandle, pasta: &str) -> Result<(), String> {
     app.asset_protocol_scope().allow_directory(pasta, true).map_err(|e| e.to_string())
+}
+
+/// Grava o token genérico e libera a pasta dele para o editor exibir. Devolve o caminho com `/`.
+#[tauri::command]
+async fn salvar_token_generico(app: AppHandle, nome: String, png: Vec<u8>) -> Result<String, String> {
+    let pasta = pasta_tokens_genericos(&app)?;
+    let liberar = pasta.to_string_lossy().into_owned();
+    let destino = em_segundo_plano(move || banco::salvar_token_generico_em(&pasta, &nome, &png)).await?;
+    liberar_pasta(&app, &liberar)?;
+    Ok(destino.to_string_lossy().replace('\\', "/"))
 }
 
 #[tauri::command]
@@ -143,6 +157,7 @@ pub fn run() {
             ler_banco,
             salvar_leitura,
             esquecer_leitura,
+            salvar_token_generico,
             ler_projeto,
             salvar_projeto,
             existe_arquivo,
