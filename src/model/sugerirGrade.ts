@@ -11,7 +11,11 @@ export type SugestaoGrade = {
   colunas: number;
   linhas: number;
   origem: 'nome' | 'pixels' | 'estimativa';
+  /** Havia um tamanho no nome do arquivo ou de uma pasta, mas a proporção dele não serve para a imagem. */
+  nomeRecusado?: { colunas: number; linhas: number };
 };
+
+type TamanhoDoNome = { colunas: number; linhas: number };
 
 /** Acima disto, a imagem esticada fica visivelmente deformada. */
 export const DISTORCAO_TOLERADA = 0.02;
@@ -39,17 +43,36 @@ function nomesCandidatos(arquivo: string): string[] {
   return [nomeDoArquivo(arquivo), ...pastas];
 }
 
-function peloNome(larguraPx: number, alturaPx: number, arquivo: string): SugestaoGrade | null {
+/** O tamanho achado no nome; ou, se nenhum serve, o primeiro que foi recusado pela proporção. */
+function peloNome(
+  larguraPx: number,
+  alturaPx: number,
+  arquivo: string,
+): { achado: SugestaoGrade } | { recusado: TamanhoDoNome | null } {
+  let recusado: TamanhoDoNome | null = null;
   for (const nome of nomesCandidatos(arquivo)) {
     const achado = peloTexto(larguraPx, alturaPx, nome);
-    if (achado) return achado;
+    if (achado) return { achado };
+    recusado ??= primeiroTamanho(nome);
+  }
+  return { recusado };
+}
+
+function tamanhosDoTexto(texto: string): RegExpExecArray[] {
+  return [...texto.matchAll(TAMANHO_NO_NOME)].reverse();
+}
+
+function primeiroTamanho(texto: string): TamanhoDoNome | null {
+  for (const [, a, b] of tamanhosDoTexto(texto)) {
+    const colunas = Number(a);
+    const linhas = Number(b);
+    if (dentroDoLimite(colunas) && dentroDoLimite(linhas)) return { colunas, linhas };
   }
   return null;
 }
 
 function peloTexto(larguraPx: number, alturaPx: number, texto: string): SugestaoGrade | null {
-  const encontrados = [...texto.matchAll(TAMANHO_NO_NOME)].reverse();
-  for (const [, a, b] of encontrados) {
+  for (const [, a, b] of tamanhosDoTexto(texto)) {
     for (const [colunas, linhas] of [
       [Number(a), Number(b)],
       [Number(b), Number(a)],
@@ -84,11 +107,10 @@ function estimar(larguraPx: number, alturaPx: number): SugestaoGrade {
 }
 
 export function sugerirGrade(larguraPx: number, alturaPx: number, arquivo: string): SugestaoGrade {
-  return (
-    peloNome(larguraPx, alturaPx, arquivo) ??
-    pelosPixels(larguraPx, alturaPx) ??
-    estimar(larguraPx, alturaPx)
-  );
+  const pistaDoNome = peloNome(larguraPx, alturaPx, arquivo);
+  if ('achado' in pistaDoNome) return pistaDoNome.achado;
+  const sugestao = pelosPixels(larguraPx, alturaPx) ?? estimar(larguraPx, alturaPx);
+  return pistaDoNome.recusado ? { ...sugestao, nomeRecusado: pistaDoNome.recusado } : sugestao;
 }
 
 /** Uma textura de 512 px se repete a cada 4 quadrados de 140 px. */

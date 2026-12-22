@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import type { Local } from '../biblioteca/locais';
-import { esquemaLeitura, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
+import { esquemaLeitura, leituraDoLocal, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
 import { lerBanco, salvarLeitura } from '../platform/banco';
 import { conexaoDe } from '../ia/conexao';
 import { gastoDaSessao, nivelDe, nomeDaCota, grupoDaCota, piorJanela, textoDoAviso, type NivelCota } from '../ia/cota';
@@ -69,7 +69,7 @@ function semChave<T>(registro: Record<string, T>, chave: string): Record<string,
 }
 
 export function naoLidos(locais: Local[], leituras: Record<string, LeituraMapa>): Local[] {
-  return locais.filter((local) => !Object.hasOwn(leituras, local.id));
+  return locais.filter((local) => leituraDoLocal(local, leituras) === null);
 }
 
 const nivelDaPior = (cota: JanelaCota[] | null): NivelCota => nivelDe((cota && piorJanela(cota)?.usado) ?? 0);

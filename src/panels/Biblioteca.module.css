@@ -33,6 +33,13 @@
   flex: 1;
 }
 
+/* Sempre à vista: o ícone do cabeçalho sozinho passava despercebido. */
+.outraPasta {
+  display: flex;
+  justify-content: flex-end;
+  margin: calc(var(--espaco-8) * -1) 0 var(--espaco-8);
+}
+
 .estados {
   display: grid;
   gap: var(--espaco-12);

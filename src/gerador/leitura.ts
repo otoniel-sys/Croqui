@@ -4,7 +4,7 @@
  * contagem um pouco errada é corrigida com aviso, e uma muito errada vira erro.
  */
 import { z } from 'zod';
-import { normalizar } from '../biblioteca/itens';
+import { chaveDoCaminho, normalizar } from '../biblioteca/itens';
 import type { Local } from '../biblioteca/locais';
 import { sugerirGrade, type SugestaoGrade } from '../model/sugerirGrade';
 import type { Conexao, PedidoIa, Provedor } from '../platform/ia';
@@ -63,6 +63,24 @@ const MAX_ETIQUETAS = 12;
 export function gradeDoLocal(local: Local): SugestaoGrade {
   const { representante } = local;
   return sugerirGrade(representante.larguraPx, representante.alturaPx, representante.caminho);
+}
+
+/**
+ * Leitura do local: pela id ou, se a id mudou (outro arquivo de outra proporção entrou na pasta), a
+ * leitura do mesmo arquivo com a mesma grade. Grade diferente quer dizer que a pasta mudou de tamanho
+ * no nome, e o local precisa ser lido de novo.
+ */
+export function leituraDoLocal(local: Local, leituras: Record<string, LeituraMapa>): LeituraMapa | null {
+  const pelaId = leituras[local.id];
+  if (pelaId) return pelaId;
+  const arquivos = new Set(local.variacoes.map((variacao) => chaveDoCaminho(variacao.item.caminho)));
+  const { colunas, linhas } = gradeDoLocal(local);
+  return (
+    Object.values(leituras).find(
+      (leitura) =>
+        arquivos.has(chaveDoCaminho(leitura.arquivo)) && leitura.grade.colunas === colunas && leitura.grade.linhas === linhas,
+    ) ?? null
+  );
 }
 
 export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: string, conexao: Conexao): PedidoIa {
@@ -160,7 +178,7 @@ export function lerRespostaLeitura(
       arquivo: representante.caminho,
       larguraPx: representante.larguraPx,
       alturaPx: representante.alturaPx,
-      grade,
+      grade: { colunas: grade.colunas, linhas: grade.linhas, origem: grade.origem },
       provedor: extras.provedor,
       modelo: extras.modelo,
       conexao: extras.conexao,

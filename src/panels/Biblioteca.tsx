@@ -109,6 +109,12 @@ export function Biblioteca() {
             />
           </div>
 
+          <div className={css.outraPasta}>
+            <Button tamanho="sm" variante="ghost" onClick={importar}>
+              Importar outra pasta
+            </Button>
+          </div>
+
           <div className={css.estados}>
             {carregando && <Loading texto="Lendo a pasta…" />}
             {estados.map(({ pasta, estado }) =>

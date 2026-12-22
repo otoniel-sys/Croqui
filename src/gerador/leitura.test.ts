@@ -5,6 +5,7 @@ import {
   ESQUEMA_RESPOSTA_JSON,
   esquemaLeitura,
   gradeDoLocal,
+  leituraDoLocal,
   lerRespostaLeitura,
   montarPedidoLeitura,
 } from './leitura';
@@ -202,5 +203,46 @@ describe('esquemaLeitura', () => {
     const leitura = leituraDe(resposta()) as Record<string, unknown>;
     delete leitura.id;
     expect(esquemaLeitura.safeParse(leitura).success).toBe(false);
+  });
+});
+
+describe('grade guardada na leitura', () => {
+  it('não leva o aviso de tamanho recusado, que o esquema fechado não aceita', () => {
+    const [local] = agruparLocais([item(`${B}/Porão 13x26/porao.jpg`, 1500, 1800)]);
+    if (!local) throw new Error('local não criado');
+    const r = lerRespostaLeitura(
+      JSON.stringify({ descricao: 'Porão.', etiquetas: [], comodos: [], ocupacao: Array(18).fill('.'.repeat(15)), passagens: [] }),
+      local,
+      EXTRAS,
+    );
+    if ('erro' in r) throw new Error(r.erro);
+    expect(gradeDoLocal(local).nomeRecusado).toEqual({ colunas: 13, linhas: 26 });
+    expect(r.leitura.grade).toEqual({ colunas: 15, linhas: 18, origem: 'pixels' });
+    expect(esquemaLeitura.safeParse(r.leitura).success).toBe(true);
+  });
+});
+
+describe('leituraDoLocal', () => {
+  const lida = () => leituraDe(resposta());
+
+  it('acha pela id do local', () => {
+    const local = localPequeno();
+    expect(leituraDoLocal(local, { [local.id]: lida() })).toEqual(lida());
+  });
+
+  it('sem a id, acha a leitura do mesmo arquivo com a mesma grade', () => {
+    const local = localPequeno();
+    const antiga = { ...lida(), id: 'id-antiga', arquivo: local.representante.caminho.toUpperCase() };
+    expect(leituraDoLocal(local, { 'id-antiga': antiga })).toBe(antiga);
+  });
+
+  it('mesmo arquivo com outra grade não vale: a pasta mudou de tamanho', () => {
+    const local = localPequeno();
+    const antiga = { ...lida(), id: 'id-antiga', grade: { colunas: 8, linhas: 6, origem: 'nome' as const } };
+    expect(leituraDoLocal(local, { 'id-antiga': antiga })).toBeNull();
+  });
+
+  it('nenhuma leitura do local', () => {
+    expect(leituraDoLocal(localPequeno(), {})).toBeNull();
   });
 });

@@ -47,6 +47,11 @@ async function lerImagem(caminho: string): Promise<ImagemEscolhida> {
 const limitarGrade = (n: number) => Math.min(GRADE_MAX, Math.max(GRADE_MIN, Math.round(n)));
 
 function textoDaSugestao(sugestao: SugestaoGrade, imagem: ImagemEscolhida): string {
+  const recusado = sugestao.nomeRecusado;
+  if (recusado) {
+    const como = sugestao.origem === 'pixels' ? 'pelos pixels' : 'por estimativa';
+    return `O nome diz ${recusado.colunas}x${recusado.linhas}, mas a imagem não tem essa proporção. Usei ${sugestao.colunas} × ${sugestao.linhas} ${como}.`;
+  }
   switch (sugestao.origem) {
     case 'nome':
       return 'Tamanho lido do nome do arquivo.';

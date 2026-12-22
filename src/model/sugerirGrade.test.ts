@@ -15,7 +15,26 @@ describe('sugerirGrade', () => {
 
   it('ignora no nome resoluções em pixels e tamanhos que não batem com a imagem', () => {
     expect(sugerirGrade(1920, 1080, 'Taverna_1920x1080.png').origem).not.toBe('nome');
-    expect(sugerirGrade(3000, 2000, 'Mapa 10x10.png')).toEqual({ colunas: 30, linhas: 20, origem: 'pixels' });
+    expect(sugerirGrade(3000, 2000, 'Mapa 10x10.png')).toEqual({
+      colunas: 30, linhas: 20, origem: 'pixels', nomeRecusado: { colunas: 10, linhas: 10 },
+    });
+  });
+
+  describe('tamanho do nome que não serve para a imagem', () => {
+    it('avisa qual tamanho do nome foi recusado', () => {
+      expect(sugerirGrade(1500, 1800, 'C:/m/Igreja 13x26 - Porão/porao.jpg')).toMatchObject({
+        origem: 'pixels',
+        nomeRecusado: { colunas: 13, linhas: 26 },
+      });
+    });
+
+    it('sem recusa quando o nome serve', () => {
+      expect(sugerirGrade(1820, 3640, 'C:/m/Igreja 13x26/igreja.jpg')).toEqual({ colunas: 13, linhas: 26, origem: 'nome' });
+    });
+
+    it('sem recusa quando não há tamanho no nome', () => {
+      expect(sugerirGrade(1500, 1800, 'C:/m/Porão/porao.jpg')).not.toHaveProperty('nomeRecusado');
+    });
   });
 
   describe('pelo nome da pasta', () => {

@@ -177,6 +177,15 @@ describe('bancoStore', () => {
     await useBancoStore.getState().lerLocais(lista.slice(1, 2));
     expect(naoLidos(lista, useBancoStore.getState().leituras)).toEqual([lista[0], lista[2]]);
   });
+
+  it('naoLidos aceita a leitura antiga do mesmo arquivo com a mesma grade', async () => {
+    const { useBancoStore, naoLidos } = await novosStores();
+    const lista = locais();
+    await useBancoStore.getState().lerLocais(lista.slice(1, 2));
+    const leitura = useBancoStore.getState().leituras[lista[1]!.id]!;
+    const leituras = { 'id-que-mudou': { ...leitura, id: 'id-que-mudou' } };
+    expect(naoLidos(lista, leituras)).toEqual([lista[0], lista[2]]);
+  });
 });
 
 describe('bancoStore: banco que não abriu ou não grava', () => {
