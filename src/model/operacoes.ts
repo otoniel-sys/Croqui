@@ -6,7 +6,7 @@
  */
 import { gerarId as gerarIdPadrao } from './criar';
 import { normalizarRotacao } from './encaixe';
-import type { Camada, Fundo, Imagem, Mapa, Nevoa, Prop, Token } from './esquema';
+import { imagensDoFundo, type Camada, type Fundo, type Imagem, type Mapa, type Nevoa, type Prop, type Token } from './esquema';
 
 /** Menor largura ou altura, em quadrados, que um objeto ou névoa pode ter. */
 export const TAMANHO_MINIMO = 0.1;
@@ -90,7 +90,7 @@ export function adicionarImagem(mapa: Mapa, imagem: Imagem): Mapa {
 }
 
 export function definirFundo(mapa: Mapa, fundo: Fundo): Mapa {
-  if (fundo.tipo !== 'cor' && !imagemExiste(mapa, fundo.imagemId)) return mapa;
+  if (!imagensDoFundo(fundo).every((id) => imagemExiste(mapa, id))) return mapa;
   return { ...mapa, background: fundo };
 }
 

@@ -66,6 +66,11 @@ describe('mapa, imagens e fundo', () => {
       imagemId: 'img2',
     });
     expect(definirFundo(mapa, { tipo: 'imagem', imagemId: 'sumiu' })).toBe(mapa);
+    const partes = [{ imagemId: 'img1', x: 0, y: 0, colunas: 5, linhas: 8 }];
+    expect(
+      definirFundo(mapa, { tipo: 'mosaico', cor: '#141414', partes: [...partes, { ...partes[0]!, imagemId: 'sumiu' }] }),
+    ).toBe(mapa);
+    expect(definirFundo(mapa, { tipo: 'mosaico', cor: '#141414', partes }).background.tipo).toBe('mosaico');
     expect(definirFundo(mapa, { tipo: 'cor', cor: '#000000' }).background).toEqual({
       tipo: 'cor',
       cor: '#000000',

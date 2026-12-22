@@ -21,7 +21,8 @@ import { useUiStore } from '../store/uiStore';
 import { Modal } from '../components/ui/Modal';
 import css from './NovoMapa.module.css';
 
-type TipoFundo = Fundo['tipo'];
+/** O mosaico só sai do Gerar mapa. */
+type TipoFundo = Exclude<Fundo['tipo'], 'mosaico'>;
 
 const OPCOES_FUNDO: readonly { valor: TipoFundo; rotulo: string }[] = [
   { valor: 'imagem', rotulo: 'Battlemap pronto (uma imagem)' },
