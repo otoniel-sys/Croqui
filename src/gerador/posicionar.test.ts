@@ -52,6 +52,16 @@ describe('acharComodo', () => {
     expect(acharComodo('', [CELAS, NAVE])).toBeNull();
     expect(acharComodo('cozinha', [CELAS, NAVE])).toBeNull();
   });
+
+  it('nome curto ou vazio só vale igual, não por estar dentro de outro', () => {
+    const curto: Retangulo = { nome: 'A', x: 0, y: 0, w: 2, h: 2 };
+    const bar: Retangulo = { nome: 'Bar', x: 2, y: 0, w: 2, h: 2 };
+    const vazio: Retangulo = { nome: '  ', x: 4, y: 0, w: 2, h: 2 };
+    expect(acharComodo('quarto', [curto, vazio])).toBeNull();
+    expect(acharComodo('a', [curto])).toBe(curto);
+    expect(acharComodo('barracão', [bar])).toBeNull();
+    expect(acharComodo('o bar', [bar])).toBe(bar);
+  });
 });
 
 describe('posicionar', () => {

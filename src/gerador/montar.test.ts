@@ -51,6 +51,13 @@ describe('montarFundo', () => {
     ]);
   });
 
+  it('dois andares da mesma pasta: o cômodo repetido leva o nome do arquivo', () => {
+    const terreo = { ...leitura('Igreja', 6, 6, [{ nome: 'Corredor', x: 0, y: 0, w: 2, h: 6 }]), arquivo: 'C:/m/Igreja/Igreja_Terreo.jpg' };
+    const porao = { ...leitura('Igreja', 6, 6, [{ nome: 'Corredor', x: 0, y: 0, w: 2, h: 6 }]), id: 'p', arquivo: 'C:/m/Igreja/Igreja_Porao.jpg' };
+    const fundo = montarFundo([terreo, porao], 'leste', ids());
+    expect(fundo.comodos.map((c) => c.nome)).toEqual(['Corredor (Igreja_Terreo)', 'Corredor (Igreja_Porao)']);
+  });
+
   it('dois locais ao sul: um embaixo do outro, alinhados pela esquerda', () => {
     const fundo = montarFundo([leitura('Casa', 10, 8), leitura('Porão', 6, 12)], 'sul', ids());
     expect([fundo.colunas, fundo.linhas]).toEqual([10, 20]);

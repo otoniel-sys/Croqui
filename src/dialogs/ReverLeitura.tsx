@@ -8,7 +8,7 @@ import { useLocais } from '../biblioteca/useLocais';
 import { corDoTema } from '../editor/corDoTema';
 import { useImagem } from '../editor/useImagem';
 import { gradeDoLocal, leituraDoLocal, type LeituraMapa } from '../gerador/leitura';
-import { pintar, quadradoNoPonto } from '../gerador/revisao';
+import { pintarLinha, quadradoNoPonto, type Quadrado } from '../gerador/revisao';
 import { mensagemDe, useAvisoStore } from '../store/avisoStore';
 import { useBancoStore } from '../store/bancoStore';
 import { useUiStore } from '../store/uiStore';
@@ -36,7 +36,8 @@ function useTamanho() {
 type PropsMapa = {
   leitura: LeituraMapa;
   ocupacao: string[];
-  onMudar: (ocupacao: string[]) => void;
+  /** Recebe a mudança como função: dois eventos antes de redesenhar não podem perder um quadrado. */
+  onMudar: (mudar: (atual: string[]) => string[]) => void;
 };
 
 /** O mapa com a grade, o véu nos quadrados `#` e os cômodos. Clicar troca; arrastar pinta. */
@@ -44,7 +45,7 @@ function MapaDaLeitura({ leitura, ocupacao, onMudar }: PropsMapa) {
   const { ref, largura, altura } = useTamanho();
   const imagem = useImagem(leitura.arquivo);
   /** Valor que o primeiro quadrado do gesto ganhou; os outros recebem o mesmo. */
-  const pincel = useRef<'.' | '#' | null>(null);
+  const pincel = useRef<{ valor: '.' | '#'; ultimo: Quadrado } | null>(null);
   const { colunas, linhas } = leitura.grade;
   const lado = Math.max(1, Math.floor(Math.min(largura / colunas, altura / linhas)));
 
@@ -56,12 +57,17 @@ function MapaDaLeitura({ leitura, ocupacao, onMudar }: PropsMapa) {
     const alvo = quadrado(evento);
     if (!alvo) return;
     const valor = ocupacao[alvo.linha]?.[alvo.coluna] === '#' ? '.' : '#';
-    pincel.current = valor;
-    onMudar(pintar(ocupacao, alvo.coluna, alvo.linha, valor));
+    pincel.current = { valor, ultimo: alvo };
+    onMudar((atual) => pintarLinha(atual, alvo, alvo, valor));
   };
   const aoMover = (evento: KonvaEventObject<PointerEvent>) => {
-    const alvo = pincel.current && quadrado(evento);
-    if (alvo && pincel.current) onMudar(pintar(ocupacao, alvo.coluna, alvo.linha, pincel.current));
+    const traco = pincel.current;
+    const alvo = traco && quadrado(evento);
+    if (!traco || !alvo) return;
+    const { ultimo, valor } = traco;
+    if (ultimo.coluna === alvo.coluna && ultimo.linha === alvo.linha) return;
+    traco.ultimo = alvo;
+    onMudar((atual) => pintarLinha(atual, ultimo, alvo, valor));
   };
   const soltar = () => {
     pincel.current = null;
@@ -186,7 +192,11 @@ export function ReverLeitura({ localId }: { localId: string }) {
       }
     >
       <div className={css.corpo}>
-        <MapaDaLeitura leitura={leitura} ocupacao={ocupacao} onMudar={setOcupacao} />
+        <MapaDaLeitura
+          leitura={leitura}
+          ocupacao={ocupacao}
+          onMudar={(mudar) => setOcupacao((atual) => atual && mudar(atual))}
+        />
         <aside className={css.lado} aria-label="Sobre o local">
           <h3 className={css.nome}>{local.nome}</h3>
           <p className={css.descricao}>{leitura.descricao}</p>

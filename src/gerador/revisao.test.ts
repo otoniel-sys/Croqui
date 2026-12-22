@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pintar, quadradoNoPonto } from './revisao';
+import { pintar, pintarLinha, quadradoNoPonto } from './revisao';
 
 describe('pintar', () => {
   it('troca só o quadrado pedido', () => {
@@ -19,6 +19,17 @@ describe('pintar', () => {
   it('o mesmo valor devolve a mesma lista, sem passo novo', () => {
     const ocupacao = ['.#'];
     expect(pintar(ocupacao, 1, 0, '#')).toBe(ocupacao);
+  });
+});
+
+describe('pintarLinha', () => {
+  it('pinta todos os quadrados entre dois pontos, sem pular', () => {
+    expect(pintarLinha(['....', '....'], { coluna: 0, linha: 0 }, { coluna: 3, linha: 1 }, '#')).toEqual(['##..', '..##']);
+    expect(pintarLinha(['.', '.', '.'], { coluna: 0, linha: 2 }, { coluna: 0, linha: 0 }, '#')).toEqual(['#', '#', '#']);
+  });
+
+  it('um ponto só pinta um quadrado', () => {
+    expect(pintarLinha(['..'], { coluna: 1, linha: 0 }, { coluna: 1, linha: 0 }, '#')).toEqual(['.#']);
   });
 });
 

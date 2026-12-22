@@ -37,6 +37,11 @@ function nomeDaLeitura(leitura: LeituraMapa): string {
   return partes.at(-2) ?? partes.at(-1) ?? leitura.arquivo;
 }
 
+/** Nome do arquivo, sem a pasta e a extensão. */
+function arquivoDaLeitura(leitura: LeituraMapa): string {
+  return (leitura.arquivo.split(/[\\/]/).at(-1) ?? leitura.arquivo).replace(/\.[^.]+$/, '');
+}
+
 function imagemDaLeitura(leitura: LeituraMapa, id: string): Imagem {
   return { id, arquivo: leitura.arquivo, larguraPx: leitura.larguraPx, alturaPx: leitura.alturaPx };
 }
@@ -76,11 +81,14 @@ export function montarFundo(
   copiar(a, 0, 0);
   copiar(b, deslocamento.x, deslocamento.y);
 
-  // Um nome nos dois locais ganha o nome do local entre parênteses, para a IA e o usuário saberem qual é.
+  // Um nome nos dois locais ganha o nome do local entre parênteses, para os avisos dizerem qual é.
+  // Dois andares da mesma pasta têm o mesmo nome de local: aí vale o nome do arquivo.
+  const mesmaPasta = nomeDaLeitura(a) === nomeDaLeitura(b);
+  const rotulo = (local: LeituraMapa) => (mesmaPasta ? arquivoDaLeitura(local) : nomeDaLeitura(local));
   const nomesDeB = new Set(b.comodos.map((c) => normalizar(c.nome)));
   const nomesDeA = new Set(a.comodos.map((c) => normalizar(c.nome)));
   const comodo = (c: Retangulo, repetidos: Set<string>, local: LeituraMapa, dx: number, dy: number): Retangulo => ({
-    nome: repetidos.has(normalizar(c.nome)) ? `${c.nome} (${nomeDaLeitura(local)})` : c.nome,
+    nome: repetidos.has(normalizar(c.nome)) ? `${c.nome} (${rotulo(local)})` : c.nome,
     x: c.x + dx,
     y: c.y + dy,
     w: c.w,

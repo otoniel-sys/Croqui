@@ -9,10 +9,10 @@ export const COR_DO_GENERICO: Record<CategoriaToken, `--${string}`> = {
   item: '--cor-token-item',
 };
 
-/** Primeira letra ou número do nome, sem acento e em maiúscula; sem nenhum, `?`. */
+/** Primeira letra ou número do nome, sem acento e em maiúscula; sem nenhum, `X` (o mesmo desenho do arquivo `-x`). */
 export function inicialDoNome(nome: string): string {
   const achada = /[a-z0-9]/.exec(normalizar(nome));
-  return achada ? achada[0].toUpperCase() : '?';
+  return achada ? achada[0].toUpperCase() : 'X';
 }
 
 /** `criatura-z.png`. O Rust só aceita esse formato. */

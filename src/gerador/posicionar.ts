@@ -16,11 +16,20 @@ const EMPATE = 1e-9;
 
 const palavras = (texto: string) => normalizar(texto).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-/** "cela" e "celas" são a mesma palavra; palavras curtas precisam ser iguais. */
+/** "cela" e "celas" são a mesma palavra (plural, gênero); "bar" e "barracão", não. Curtas só iguais. */
 function parecidas(a: string, b: string): boolean {
   if (a === b) return true;
   const [curta, longa] = a.length <= b.length ? [a, b] : [b, a];
-  return curta.length >= 3 && longa.startsWith(curta);
+  return curta.length >= 3 && longa.length - curta.length <= 2 && longa.startsWith(curta);
+}
+
+/** Nomes de 1 ou 2 letras ("A", "B") só valem iguais: dentro de outro, pegariam qualquer pedido. */
+const MIN_CONTIDO = 3;
+
+/** `parte` aparece em `todo` como palavras inteiras: "bar" está em "o bar", não em "barracão". */
+function dentroDe(parte: string, todo: string): boolean {
+  const p = palavras(parte).join(' ');
+  return p.length >= MIN_CONTIDO && ` ${palavras(todo).join(' ')} `.includes(` ${p} `);
 }
 
 /** O cômodo de `onde`: mesmo nome, depois um nome dentro do outro, depois o que divide mais palavras. */
@@ -30,7 +39,7 @@ export function acharComodo(onde: string, comodos: Retangulo[]): Retangulo | nul
   const nome = (comodo: Retangulo) => normalizar(comodo.nome).trim();
   const igual = comodos.find((comodo) => nome(comodo) === pedido);
   if (igual) return igual;
-  const contido = comodos.find((comodo) => nome(comodo).includes(pedido) || pedido.includes(nome(comodo)));
+  const contido = comodos.find((comodo) => dentroDe(pedido, nome(comodo)) || dentroDe(nome(comodo), pedido));
   if (contido) return contido;
 
   const doPedido = palavras(pedido);

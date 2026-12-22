@@ -5,8 +5,8 @@ describe('token genérico', () => {
   it('a inicial é a primeira letra ou número, sem acento e maiúscula', () => {
     expect(inicialDoNome('Ébano')).toBe('E');
     expect(inicialDoNome('  3 zumbis')).toBe('3');
-    expect(inicialDoNome('…')).toBe('?');
-    expect(inicialDoNome('')).toBe('?');
+    expect(inicialDoNome('…')).toBe('X');
+    expect(inicialDoNome('')).toBe('X');
   });
 
   it('o arquivo leva a categoria e a inicial em minúsculas; sem inicial, x', () => {

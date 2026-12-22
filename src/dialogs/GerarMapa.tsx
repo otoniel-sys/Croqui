@@ -60,7 +60,7 @@ export function GerarMapa({ descricaoInicial }: { descricaoInicial: string }) {
   const modelo = useBibliotecaStore(({ ia }) => (ia.provedor ? modeloParaGerar(ia, ia.provedor) : null));
   const pelaAssinatura = useBibliotecaStore(({ ia }) => ia.provedor !== null && conexaoDe(ia, ia.provedor) === 'assinatura');
   const cota = useCotaStore((estado) => (provedor ? estado.cotas[provedor]?.janelas : null));
-  const { situacoes } = useSituacoes(provedor && pelaAssinatura ? [provedor] : []);
+  const { situacoes, conferir } = useSituacoes(provedor && pelaAssinatura ? [provedor] : []);
   const { leituras, carregado, erroAoCarregar, carregar } = useBancoStore();
   const lendoOBanco = useBancoStore((estado) => estado.progresso !== null);
   const { fase, inicio, erro, gerar, cancelar } = useGeradorStore();
@@ -102,6 +102,8 @@ export function GerarMapa({ descricaoInicial }: { descricaoInicial: string }) {
       aceitaCotaAlta: nivel === 'critico',
     });
     if (aberto) fecharJanela();
+    // O login pode ter mudado desde que a janela abriu: confere de novo para o próximo clique usar o atual.
+    else if (provedor && pelaAssinatura) void conferir(provedor);
   };
 
   const botaoFechar = <Button onClick={fechar}>Fechar</Button>;
