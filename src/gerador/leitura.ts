@@ -46,6 +46,8 @@ export const esquemaLeitura = esquemaRespostaLeitura.extend({
   conexao: z.enum(['assinatura', 'api']).optional(),
   lidoEm: z.int(),
   avisos: z.array(z.string()),
+  /** Quando o usuário corrigiu a ocupação em Rever leitura. As leituras não revistas não têm. */
+  revisadoEm: z.int().optional(),
 });
 export type LeituraMapa = z.infer<typeof esquemaLeitura>;
 

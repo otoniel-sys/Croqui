@@ -204,6 +204,13 @@ describe('esquemaLeitura', () => {
     delete leitura.id;
     expect(esquemaLeitura.safeParse(leitura).success).toBe(false);
   });
+
+  it('guarda quando a ocupação foi revista; as antigas não têm', () => {
+    const leitura = leituraDe(resposta());
+    expect(esquemaLeitura.safeParse(leitura).success).toBe(true);
+    expect(esquemaLeitura.parse({ ...leitura, revisadoEm: 5 }).revisadoEm).toBe(5);
+    expect(esquemaLeitura.safeParse({ ...leitura, revisadoEm: 'ontem' }).success).toBe(false);
+  });
 });
 
 describe('grade guardada na leitura', () => {

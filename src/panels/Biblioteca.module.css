@@ -182,3 +182,18 @@ button.miniatura:hover {
   color: var(--cor-texto-suave);
   font-size: var(--texto-12);
 }
+.marca {
+  position: absolute;
+  top: var(--espaco-4);
+  left: var(--espaco-4);
+  line-height: 1;
+}
+.textoMarca {
+  display: inline-block;
+  padding: var(--espaco-4);
+  border-radius: var(--raio-4);
+  background: var(--cor-fundo-modal);
+  color: var(--cor-sucesso);
+  font-size: var(--texto-12);
+  font-weight: var(--peso-500);
+}

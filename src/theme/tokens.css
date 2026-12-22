@@ -67,6 +67,10 @@
   --largura-alca: 6px;
   --largura-menu: 224px;
   --largura-modal: 480px;
+  --largura-modal-larga: 1080px;
+  /* Rever leitura: área do mapa e coluna do lado. */
+  --altura-area-mapa: 560px;
+  --largura-coluna-lateral: 240px;
   --largura-texto: 320px;
   --largura-desenho: 420px;
   --quadrado-canvas: 28px;

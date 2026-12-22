@@ -4,6 +4,7 @@ import { AlteracoesNaoSalvas } from './dialogs/AlteracoesNaoSalvas';
 import { ConfiguracoesIa } from './dialogs/ConfiguracoesIa';
 import { LerBanco } from './dialogs/LerBanco';
 import { GerarMapa } from './dialogs/GerarMapa';
+import { ReverLeitura } from './dialogs/ReverLeitura';
 import { NovoMapa } from './dialogs/NovoMapa';
 import { Canvas } from './editor/Canvas';
 import { CanvasVazio } from './editor/CanvasVazio';
@@ -64,6 +65,7 @@ export function App() {
       {dialogo?.tipo === 'configuracoesIa' && <ConfiguracoesIa />}
       {dialogo?.tipo === 'lerBanco' && <LerBanco />}
       {dialogo?.tipo === 'gerarMapa' && <GerarMapa key={dialogo.descricao} descricaoInicial={dialogo.descricao} />}
+      {dialogo?.tipo === 'reverLeitura' && <ReverLeitura key={dialogo.localId} localId={dialogo.localId} />}
     </div>
   );
 }

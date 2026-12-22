@@ -1,12 +1,17 @@
 import { FolderPlus, RefreshCw, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/Button';
+import { ContextMenu } from '../components/ui/ContextMenu';
 import { EmptyState, ErrorState, Loading } from '../components/ui/Estados';
 import { IconButton } from '../components/ui/IconButton';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Panel } from '../components/ui/Panel';
-import { ROTULO_CATEGORIA, filtrarItens, nomeDaPasta } from '../biblioteca/itens';
+import { ROTULO_CATEGORIA, filtrarItens, nomeDaPasta, type ItemBiblioteca } from '../biblioteca/itens';
+import type { Local } from '../biblioteca/locais';
+import { useLocais } from '../biblioteca/useLocais';
+import { leituraDoLocal } from '../gerador/leitura';
+import { useBancoStore } from '../store/bancoStore';
 import type { Categoria, PastaBiblioteca } from '../platform/biblioteca';
 import { protegerAlteracoes } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
@@ -32,6 +37,19 @@ export function Biblioteca() {
   const { importarPasta, carregarPasta, alternarFavorito, definirFiltro, definirAba } = useBibliotecaStore.getState();
   const abrirNovoMapa = useUiStore((estado) => estado.abrirNovoMapa);
   const [removendo, setRemovendo] = useState<PastaBiblioteca | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; item: ItemBiblioteca } | null>(null);
+  const locais = useLocais();
+  const leituras = useBancoStore((estado) => estado.leituras);
+  /** Local lido de cada imagem de mapa (todas as variações do local). */
+  const lidoPorImagem = useMemo(() => {
+    const lidos = new Map<string, Local>();
+    for (const local of locais) {
+      if (!leituraDoLocal(local, leituras)) continue;
+      for (const { item } of local.variacoes) lidos.set(item.caminho, local);
+    }
+    return lidos;
+  }, [locais, leituras]);
+  const menuDoLocal = menu ? lidoPorImagem.get(menu.item.caminho) : undefined;
 
   const { categoria } = filtro;
   const rotulo = ROTULO_CATEGORIA[categoria];
@@ -144,6 +162,12 @@ export function Biblioteca() {
                         : undefined
                     }
                     arrastavel={categoria !== 'mapas'}
+                    marca={
+                      categoria === 'mapas' && lidoPorImagem.has(item.caminho)
+                        ? { texto: 'Lido', dica: 'A IA já leu este local. Clique direito para rever a leitura.' }
+                        : undefined
+                    }
+                    onMenu={categoria === 'mapas' ? (x, y) => setMenu({ x, y, item }) : undefined}
                   />
                 </li>
               ))}
@@ -165,6 +189,28 @@ export function Biblioteca() {
       )}
 
       {removendo && <ConfirmarRemocao pasta={removendo} onFechar={() => setRemovendo(null)} />}
+      {menu && (
+        <ContextMenu
+          rotulo={menu.item.nome}
+          x={menu.x}
+          y={menu.y}
+          onFechar={() => setMenu(null)}
+          itens={[
+            {
+              tipo: 'acao',
+              rotulo: 'Novo mapa com esta imagem',
+              executar: () => protegerAlteracoes(() => abrirNovoMapa(menu.item.caminho)),
+            },
+            {
+              tipo: 'acao',
+              rotulo: 'Rever leitura',
+              executar: menuDoLocal
+                ? () => useUiStore.getState().abrirReverLeitura(menuDoLocal.id)
+                : undefined,
+            },
+          ]}
+        />
+      )}
     </Panel>
   );
 }

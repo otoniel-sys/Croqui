@@ -417,3 +417,34 @@ describe('bancoStore: assinatura', () => {
     expect(ia.pedirIa).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('revisarLeitura', () => {
+  it('grava a ocupação revista com a hora da revisão', async () => {
+    const { useBancoStore } = await novosStores();
+    await useBancoStore.getState().lerLocais(locais().slice(0, 1));
+    const [lida] = Object.values(useBancoStore.getState().leituras);
+    banco.salvarLeitura.mockClear();
+    vi.spyOn(Date, 'now').mockReturnValue(1234);
+
+    await useBancoStore.getState().revisarLeitura(lida!.id, ['#...', '....', '...#']);
+
+    const revista = useBancoStore.getState().leituras[lida!.id];
+    expect(revista).toMatchObject({ ocupacao: ['#...', '....', '...#'], revisadoEm: 1234, descricao: lida!.descricao });
+    expect(banco.salvarLeitura).toHaveBeenCalledWith(lida!.id, revista);
+    vi.restoreAllMocks();
+  });
+
+  it('recusa ocupação de outro tamanho, sem gravar', async () => {
+    const { useBancoStore } = await novosStores();
+    await useBancoStore.getState().lerLocais(locais().slice(0, 1));
+    const [lida] = Object.values(useBancoStore.getState().leituras);
+    banco.salvarLeitura.mockClear();
+
+    await expect(useBancoStore.getState().revisarLeitura(lida!.id, ['....', '....'])).rejects.toThrow(
+      'A ocupação não tem o tamanho da grade (4 × 3).',
+    );
+    await expect(useBancoStore.getState().revisarLeitura(lida!.id, ['....', '.....', '....'])).rejects.toThrow();
+    expect(banco.salvarLeitura).not.toHaveBeenCalled();
+    expect(useBancoStore.getState().leituras[lida!.id]).toEqual(lida);
+  });
+});

@@ -1,0 +1,64 @@
+.corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--largura-coluna-lateral);
+  gap: var(--espaco-16);
+}
+.area {
+  display: grid;
+  place-items: center;
+  height: min(var(--altura-area-mapa), calc(100vh - var(--altura-area-mapa) / 2));
+  min-width: 0;
+  overflow: hidden;
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-6);
+  background: var(--cor-canvas);
+}
+.palco {
+  cursor: crosshair;
+  touch-action: none;
+}
+.lado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-12);
+  min-width: 0;
+  overflow-y: auto;
+}
+.nome {
+  font: var(--peso-600) var(--texto-16) / 1.25 var(--fonte-titulo);
+}
+.descricao {
+  font-size: var(--texto-13);
+  line-height: 1.5;
+}
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-4);
+  list-style: none;
+}
+.etiquetas li {
+  padding: 0 var(--espaco-8);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio-4);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+}
+.contagem {
+  display: grid;
+  gap: var(--espaco-4);
+  font-size: var(--texto-14);
+  font-weight: var(--peso-500);
+  font-variant-numeric: tabular-nums;
+}
+.nota {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-12);
+  font-weight: var(--peso-400);
+  line-height: 1.45;
+}
+.alerta {
+  color: var(--cor-aviso);
+  font-size: var(--texto-12);
+  line-height: 1.45;
+}
