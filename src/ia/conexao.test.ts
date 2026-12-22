@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comModelo, conexaoDe, modeloEmUso } from './conexao';
+import { comModelo, conexaoDe, modeloEmUso, modeloParaGerar } from './conexao';
 
 describe('conexaoDe', () => {
   it('quem já usava a chave continua na chave', () => {
@@ -39,5 +39,22 @@ describe('comModelo', () => {
     expect(comModelo(vazia, 'claude', 'haiku')).toEqual({ ...vazia, modelosAssinatura: { claude: 'haiku' } });
     const api = { ...vazia, conexoes: { claude: 'api' as const }, modelosAssinatura: { claude: 'sonnet' } };
     expect(comModelo(api, 'claude', 'claude-opus-5-5')).toEqual({ ...api, modelos: { claude: 'claude-opus-5-5' } });
+  });
+});
+
+describe('modeloParaGerar', () => {
+  it('pela assinatura usa um modelo mais leve que o da leitura', () => {
+    expect(modeloParaGerar({ provedor: 'claude', modelos: {}, modelosAssinatura: { claude: 'opus' } }, 'claude')).toBe('sonnet');
+    expect(modeloParaGerar({ provedor: 'gemini', modelos: {} }, 'gemini')).toBe('gemini-helium-low');
+  });
+
+  it('a escolha para gerar vale mais', () => {
+    expect(modeloParaGerar({ provedor: 'claude', modelos: {}, modelosGerar: { claude: 'haiku' } }, 'claude')).toBe('haiku');
+  });
+
+  it('pela chave usa o modelo da chave', () => {
+    const ia = { provedor: 'claude' as const, modelos: { claude: 'claude-opus-5-5' }, modelosGerar: { claude: 'haiku' } };
+    expect(modeloParaGerar(ia, 'claude')).toBe('claude-opus-5-5');
+    expect(modeloParaGerar({ provedor: 'openai', modelos: {} }, 'openai')).toBeNull();
   });
 });

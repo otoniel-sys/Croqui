@@ -16,6 +16,8 @@ export type ConfigIa = {
   /** Só de quem já escolheu; ver `conexaoDe`. */
   conexoes?: Partial<Record<Provedor, Conexao>>;
   modelosAssinatura?: Partial<Record<Provedor, string>>;
+  /** Modelo da assinatura para gerar mapas; sem escolha, um mais leve que o da leitura. */
+  modelosGerar?: Partial<Record<Provedor, string>>;
 };
 export type ConfigBiblioteca = {
   versao: number;

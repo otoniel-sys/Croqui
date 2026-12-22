@@ -28,6 +28,11 @@
   --cor-grade: rgb(0 0 0 / 45%);
   --cor-borda-mapa: #4b565a;
   --cor-imagem-faltando: #2a1416;
+  /* Token genérico, quando o banco não tem imagem: uma cor por categoria. */
+  --cor-token-jogador: #3f7fbf;
+  --cor-token-npc: #8a8f5a;
+  --cor-token-criatura: #a32a32;
+  --cor-token-item: #c49a3a;
 
   --espaco-4: 4px;
   --espaco-8: 8px;
@@ -62,6 +67,10 @@
   --largura-alca: 6px;
   --largura-menu: 224px;
   --largura-modal: 480px;
+  --largura-modal-larga: 1080px;
+  /* Rever leitura: área do mapa e coluna do lado. */
+  --altura-area-mapa: 560px;
+  --largura-coluna-lateral: 240px;
   --largura-texto: 320px;
   --largura-desenho: 420px;
   --quadrado-canvas: 28px;

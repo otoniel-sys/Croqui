@@ -4,6 +4,7 @@ import { criarFila } from '../biblioteca/fila';
 import { escreverArraste } from '../editor/arraste';
 import type { ItemBiblioteca } from '../biblioteca/itens';
 import { enderecoMiniatura } from '../platform/biblioteca';
+import { Tooltip } from '../components/ui/Tooltip';
 import css from './Biblioteca.module.css';
 
 /** No máximo 3 miniaturas sendo criadas ao mesmo tempo, para não travar o disco. */
@@ -61,9 +62,13 @@ type Props = {
   onAbrir?: () => void;
   /** Tokens e props podem ser arrastados para o mapa. */
   arrastavel?: boolean;
+  /** Selo pequeno no canto (o local já foi lido), com a explicação no tooltip. */
+  marca?: { texto: string; dica: string };
+  /** Clique direito: abre o menu do item nesse ponto da tela. */
+  onMenu?: (x: number, y: number) => void;
 };
 
-export function Miniatura({ item, favorito, onFavoritar, onAbrir, arrastavel = false }: Props) {
+export function Miniatura({ item, favorito, onFavoritar, onAbrir, arrastavel = false, marca, onMenu }: Props) {
   const { ref, url, erro, falhou } = useMiniatura(item.caminho);
 
   const imagem = url ? (
@@ -73,7 +78,18 @@ export function Miniatura({ item, favorito, onFavoritar, onAbrir, arrastavel = f
   ) : null;
 
   return (
-    <div ref={ref} className={css.item} title={`${item.nome}\n${item.larguraPx} × ${item.alturaPx} px`}>
+    <div
+      ref={ref}
+      className={css.item}
+      title={`${item.nome}\n${item.larguraPx} × ${item.alturaPx} px`}
+      onContextMenu={
+        onMenu &&
+        ((evento) => {
+          evento.preventDefault();
+          onMenu(evento.clientX, evento.clientY);
+        })
+      }
+    >
       {onAbrir ? (
         <button type="button" className={css.miniatura} onClick={onAbrir} aria-label={`Abrir ${item.nome}`}>
           {imagem}
@@ -106,6 +122,13 @@ export function Miniatura({ item, favorito, onFavoritar, onAbrir, arrastavel = f
       >
         <Star size={14} fill={favorito ? 'currentColor' : 'none'} aria-hidden />
       </button>
+      {marca && (
+        <span className={css.marca}>
+          <Tooltip texto={marca.dica}>
+            <span className={css.textoMarca}>{marca.texto}</span>
+          </Tooltip>
+        </span>
+      )}
       <span className={css.nome}>{item.nome}</span>
     </div>
   );

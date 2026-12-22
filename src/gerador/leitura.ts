@@ -4,7 +4,7 @@
  * contagem um pouco errada é corrigida com aviso, e uma muito errada vira erro.
  */
 import { z } from 'zod';
-import { normalizar } from '../biblioteca/itens';
+import { chaveDoCaminho, normalizar } from '../biblioteca/itens';
 import type { Local } from '../biblioteca/locais';
 import { sugerirGrade, type SugestaoGrade } from '../model/sugerirGrade';
 import type { Conexao, PedidoIa, Provedor } from '../platform/ia';
@@ -21,7 +21,7 @@ export const esquemaRespostaLeitura = z.strictObject({
 /** Campos que o modo estrito de algum provedor recusa. Os limites de `z.int()` entram aqui. */
 const CAMPOS_RECUSADOS = new Set(['$schema', 'minimum', 'maximum', 'minLength', 'maxLength', 'format', 'pattern']);
 
-function limparEsquema(no: unknown): unknown {
+export function limparEsquema(no: unknown): unknown {
   if (Array.isArray(no)) return no.map(limparEsquema);
   if (typeof no !== 'object' || no === null) return no;
   return Object.fromEntries(
@@ -46,6 +46,8 @@ export const esquemaLeitura = esquemaRespostaLeitura.extend({
   conexao: z.enum(['assinatura', 'api']).optional(),
   lidoEm: z.int(),
   avisos: z.array(z.string()),
+  /** Quando o usuário corrigiu a ocupação em Rever leitura. As leituras não revistas não têm. */
+  revisadoEm: z.int().optional(),
 });
 export type LeituraMapa = z.infer<typeof esquemaLeitura>;
 
@@ -65,6 +67,25 @@ export function gradeDoLocal(local: Local): SugestaoGrade {
   return sugerirGrade(representante.larguraPx, representante.alturaPx, representante.caminho);
 }
 
+/**
+ * Leitura do local: pela id ou, se a id mudou (outro arquivo de outra proporção entrou na pasta), a
+ * leitura do mesmo arquivo com a mesma grade. Grade diferente quer dizer que a pasta mudou de tamanho
+ * no nome, e o local precisa ser lido de novo. O arquivo lido precisa continuar no local: renomeado ou
+ * apagado, o fundo do mapa gerado não abriria.
+ */
+export function leituraDoLocal(local: Local, leituras: Record<string, LeituraMapa>): LeituraMapa | null {
+  const arquivos = new Set(local.variacoes.map((variacao) => chaveDoCaminho(variacao.item.caminho)));
+  const pelaId = leituras[local.id];
+  if (pelaId && arquivos.has(chaveDoCaminho(pelaId.arquivo))) return pelaId;
+  const { colunas, linhas } = gradeDoLocal(local);
+  return (
+    Object.values(leituras).find(
+      (leitura) =>
+        arquivos.has(chaveDoCaminho(leitura.arquivo)) && leitura.grade.colunas === colunas && leitura.grade.linhas === linhas,
+    ) ?? null
+  );
+}
+
 export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: string, conexao: Conexao): PedidoIa {
   const { colunas, linhas } = gradeDoLocal(local);
   return {
@@ -78,7 +99,7 @@ export function montarPedidoLeitura(local: Local, provedor: Provedor, modelo: st
   };
 }
 
-function caminhoLegivel(caminho: readonly PropertyKey[]): string {
+export function caminhoLegivel(caminho: readonly PropertyKey[]): string {
   if (caminho.length === 0) return 'resposta';
   return caminho
     .map((parte, i) => (typeof parte === 'number' ? `[${parte}]` : `${i > 0 ? '.' : ''}${String(parte)}`))
@@ -160,7 +181,7 @@ export function lerRespostaLeitura(
       arquivo: representante.caminho,
       larguraPx: representante.larguraPx,
       alturaPx: representante.alturaPx,
-      grade,
+      grade: { colunas: grade.colunas, linhas: grade.linhas, origem: grade.origem },
       provedor: extras.provedor,
       modelo: extras.modelo,
       conexao: extras.conexao,

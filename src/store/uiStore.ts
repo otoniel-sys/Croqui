@@ -9,12 +9,16 @@ type EstadoPainel = { aberto: boolean; largura: number };
  * - `alteracoesNaoSalvas`: `continuar` é o que o usuário pediu (abrir, criar, fechar).
  * - `configuracoesIa`: chaves, provedor e modelos.
  * - `lerBanco`: confirmação e progresso da leitura dos mapas pela IA.
+ * - `reverLeitura`: conferir e corrigir a ocupação que a IA leu num local.
+ * - `gerarMapa`: descrição da cena para a IA; `descricao` já vem preenchida em Gerar de novo.
  */
 export type Dialogo =
   | { tipo: 'novoMapa'; imagem: string | null }
   | { tipo: 'alteracoesNaoSalvas'; continuar: () => void }
   | { tipo: 'configuracoesIa' }
-  | { tipo: 'lerBanco' };
+  | { tipo: 'lerBanco' }
+  | { tipo: 'gerarMapa'; descricao: string }
+  | { tipo: 'reverLeitura'; localId: string };
 
 type UiStore = {
   paineis: Record<Lado, EstadoPainel>;
@@ -26,6 +30,8 @@ type UiStore = {
   abrirAlteracoesNaoSalvas: (continuar: () => void) => void;
   abrirConfiguracoesIa: () => void;
   abrirLerBanco: () => void;
+  abrirGerarMapa: (descricao?: string) => void;
+  abrirReverLeitura: (localId: string) => void;
   fecharDialogo: () => void;
 };
 
@@ -45,6 +51,8 @@ export const useUiStore = create<UiStore>()((set) => {
     abrirAlteracoesNaoSalvas: (continuar) => set({ dialogo: { tipo: 'alteracoesNaoSalvas', continuar } }),
     abrirConfiguracoesIa: () => set({ dialogo: { tipo: 'configuracoesIa' } }),
     abrirLerBanco: () => set({ dialogo: { tipo: 'lerBanco' } }),
+    abrirGerarMapa: (descricao = '') => set({ dialogo: { tipo: 'gerarMapa', descricao } }),
+    abrirReverLeitura: (localId) => set({ dialogo: { tipo: 'reverLeitura', localId } }),
     fecharDialogo: () => set({ dialogo: null }),
     alternarPainel: (lado) => atualizar(lado, (painel) => ({ aberto: !painel.aberto })),
     redimensionarPainel: (lado, largura) =>

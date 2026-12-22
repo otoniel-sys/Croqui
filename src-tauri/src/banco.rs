@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// Uma gravação por vez: duas leituras terminando juntas não podem apagar uma à outra.
@@ -77,10 +77,58 @@ pub fn esquecer_leitura_em(arquivo: &Path, id: &str) -> Result<(), String> {
     })
 }
 
+/// `criatura-z.png`: categoria em minúsculas, hífen e uma letra ou um número. Nada de caminho.
+fn nome_de_generico_valido(nome: &str) -> bool {
+    let Some(base) = nome.strip_suffix(".png") else { return false };
+    let Some((categoria, inicial)) = base.split_once('-') else { return false };
+    let mut letras = inicial.chars();
+    let inicial_ok = matches!((letras.next(), letras.next()), (Some(c), None) if c.is_ascii_lowercase() || c.is_ascii_digit());
+    !categoria.is_empty() && categoria.chars().all(|c| c.is_ascii_lowercase()) && inicial_ok
+}
+
+/// Grava o PNG do token genérico (círculo com a cor da categoria e a inicial), desenhado pela
+/// interface. Fica na pasta de dados do app, nunca nas pastas do usuário.
+pub fn salvar_token_generico_em(pasta: &Path, nome: &str, png: &[u8]) -> Result<PathBuf, String> {
+    if !nome_de_generico_valido(nome) {
+        return Err(format!("Nome de token genérico inválido: {nome}"));
+    }
+    if png.is_empty() {
+        return Err("O desenho do token genérico veio vazio.".into());
+    }
+    let erro = |e: std::io::Error| format!("Não foi possível guardar o token genérico: {e}");
+    fs::create_dir_all(pasta).map_err(erro)?;
+    let destino = pasta.join(nome);
+    fs::write(&destino, png).map_err(erro)?;
+    Ok(destino)
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn token_generico_grava_e_devolve_o_caminho() {
+        let raiz = tempfile::tempdir().unwrap();
+        let pasta = raiz.path().join("tokens-genericos");
+        let caminho = salvar_token_generico_em(&pasta, "criatura-z.png", b"png1").unwrap();
+        assert_eq!(caminho, pasta.join("criatura-z.png"));
+        assert_eq!(fs::read(&caminho).unwrap(), b"png1");
+        salvar_token_generico_em(&pasta, "criatura-z.png", b"png2").unwrap();
+        assert_eq!(fs::read(&caminho).unwrap(), b"png2");
+        assert!(salvar_token_generico_em(&pasta, "npc-3.png", b"x").is_ok());
+    }
+
+    #[test]
+    fn token_generico_recusa_nome_estranho_e_png_vazio() {
+        let raiz = tempfile::tempdir().unwrap();
+        let pasta = raiz.path().join("tokens-genericos");
+        for nome in ["../x.png", "a.png", "criatura-z.exe", "criatura-zz.png", "Criatura-z.png", "criatura-Z.png", "-z.png", "a/b-c.png"] {
+            assert!(salvar_token_generico_em(&pasta, nome, b"x").is_err(), "{nome}");
+        }
+        assert!(salvar_token_generico_em(&pasta, "item-x.png", b"").is_err());
+        assert!(!raiz.path().join("x.png").exists());
+    }
 
     #[test]
     fn banco_ausente_e_vazio() {

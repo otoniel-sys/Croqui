@@ -29,6 +29,23 @@
   font-size: var(--texto-12);
   list-style: none;
 }
+.conferir {
+  display: grid;
+  gap: var(--espaco-4);
+  padding: var(--espaco-8) var(--espaco-12);
+  border: var(--borda-fina) solid var(--cor-aviso);
+  border-radius: var(--raio-6);
+  font-size: var(--texto-12);
+  line-height: 1.45;
+}
+.conferir ul {
+  display: grid;
+  gap: var(--espaco-4);
+  max-height: calc(var(--altura-md) * 4);
+  overflow-y: auto;
+  color: var(--cor-texto-suave);
+  list-style: none;
+}
 .nomeLocal {
   color: var(--cor-texto);
   font-weight: var(--peso-500);

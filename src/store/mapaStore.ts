@@ -23,8 +23,11 @@ type MapaStore = {
   salvo: Mapa | null;
   /** Conta quantos mapas foram abertos; o canvas usa para enquadrar cada mapa novo uma vez. */
   aberturas: number;
-  /** Abre um mapa. Sem `arquivo`, é um mapa novo, que só conta como não salvo depois de mudar. */
-  abrirMapa: (mapa: Mapa, arquivo?: string | null) => void;
+  /**
+   * Abre um mapa. Sem `arquivo`, é um mapa novo, que só conta como não salvo depois de mudar; com
+   * `naoSalvo`, já começa com alterações pendentes (o mapa gerado pela IA).
+   */
+  abrirMapa: (mapa: Mapa, arquivo?: string | null, opcoes?: { naoSalvo?: boolean }) => void;
   /** Registra que `mapa` foi gravado em `arquivo`. Mudanças feitas depois continuam pendentes. */
   marcarSalvo: (arquivo: string, mapa: Mapa) => void;
   /** Aplica uma operação de `model/operacoes` e grava um passo no histórico. */
@@ -51,8 +54,13 @@ export const useMapaStore = create<MapaStore>()((set) => {
     arquivo: null,
     salvo: null,
     aberturas: 0,
-    abrirMapa: (mapa, arquivo = null) =>
-      set(({ aberturas }) => ({ historico: criarHistorico(mapa), arquivo, salvo: mapa, aberturas: aberturas + 1 })),
+    abrirMapa: (mapa, arquivo = null, { naoSalvo = false } = {}) =>
+      set(({ aberturas }) => ({
+        historico: criarHistorico(mapa),
+        arquivo,
+        salvo: naoSalvo ? null : mapa,
+        aberturas: aberturas + 1,
+      })),
     marcarSalvo: (arquivo, mapa) => set({ arquivo, salvo: mapa }),
     alterar: (operacao) => comHistorico((h) => registrar(h, operacao(h.presente))),
     previa: (operacao) => comHistorico((h) => previa(h, operacao(h.previaDesde?.estado ?? h.presente))),

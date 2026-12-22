@@ -18,15 +18,30 @@ const esquemaGrade = z.object({
   pxPorQuadrado: z.number().int().positive(),
 });
 
+const cor = z.string().regex(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i, 'Cor inválida: use o formato #rrggbb');
+const quadradoInteiro = z.number().int().min(0);
+
+/** Um mapa dentro do mosaico, em quadrados: `x` e `y` são o canto superior esquerdo. */
+const esquemaParteMosaico = z.object({
+  imagemId: z.string(),
+  x: quadradoInteiro,
+  y: quadradoInteiro,
+  colunas: tamanhoGrade,
+  linhas: tamanhoGrade,
+});
+
 const esquemaFundo = z.discriminatedUnion('tipo', [
-  z.object({
-    tipo: z.literal('cor'),
-    cor: z.string().regex(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i, 'Cor inválida: use o formato #rrggbb'),
-  }),
+  z.object({ tipo: z.literal('cor'), cor }),
   /** A textura se repete a cada `quadrados` quadrados. */
   z.object({ tipo: z.literal('textura'), imagemId: z.string(), quadrados: tamanho }),
   /** A imagem é esticada para cobrir a grade inteira. */
   z.object({ tipo: z.literal('imagem'), imagemId: z.string() }),
+  /** Mapas lado a lado, cada um esticado no seu retângulo; `cor` pinta o que sobra. */
+  z.object({
+    tipo: z.literal('mosaico'),
+    cor,
+    partes: z.array(esquemaParteMosaico).min(1, 'O mosaico precisa de pelo menos um mapa'),
+  }),
 ]);
 
 const esquemaImagem = z.object({
@@ -90,6 +105,8 @@ const esquemaMapa = z
     tokens: z.array(esquemaToken),
     /** Sempre acima dos tokens. */
     fog: z.array(esquemaNevoa),
+    /** Pedido que gerou o mapa, para "Gerar de novo". */
+    geracao: z.object({ descricao: z.string() }).optional(),
   })
   .superRefine((mapa, ctx) => {
     const erro = (path: (string | number)[], message: string) =>
@@ -100,8 +117,16 @@ const esquemaMapa = z
     }
 
     const imagemExiste = (id: string) => Object.hasOwn(mapa.imagens, id);
-    if (mapa.background.tipo !== 'cor' && !imagemExiste(mapa.background.imagemId)) {
-      erro(['background', 'imagemId'], `Imagem "${mapa.background.imagemId}" não existe`);
+    const fundo = mapa.background;
+    if (fundo.tipo === 'mosaico') {
+      fundo.partes.forEach((parte, i) => {
+        if (!imagemExiste(parte.imagemId)) erro(['background', 'partes', i, 'imagemId'], `Imagem "${parte.imagemId}" não existe`);
+        if (parte.x + parte.colunas > mapa.grid.colunas || parte.y + parte.linhas > mapa.grid.linhas) {
+          erro(['background', 'partes', i], 'O mapa passa da grade');
+        }
+      });
+    } else if (fundo.tipo !== 'cor' && !imagemExiste(fundo.imagemId)) {
+      erro(['background', 'imagemId'], `Imagem "${fundo.imagemId}" não existe`);
     }
 
     const camadas = new Set<string>();
@@ -136,6 +161,7 @@ const esquemaMapa = z
 export type Mapa = z.infer<typeof esquemaMapa>;
 export type Grade = z.infer<typeof esquemaGrade>;
 export type Fundo = z.infer<typeof esquemaFundo>;
+export type ParteMosaico = z.infer<typeof esquemaParteMosaico>;
 export type Imagem = z.infer<typeof esquemaImagem>;
 export type Camada = z.infer<typeof esquemaCamada>;
 export type Objeto = z.infer<typeof esquemaObjeto>;
@@ -143,6 +169,18 @@ export type Prop = z.infer<typeof esquemaProp>;
 export type Token = z.infer<typeof esquemaToken>;
 export type CategoriaToken = Token['categoria'];
 export type Nevoa = z.infer<typeof esquemaNevoa>;
+
+/** Ids das imagens que o fundo usa. */
+export function imagensDoFundo(fundo: Fundo): string[] {
+  switch (fundo.tipo) {
+    case 'cor':
+      return [];
+    case 'mosaico':
+      return fundo.partes.map((parte) => parte.imagemId);
+    default:
+      return [fundo.imagemId];
+  }
+}
 
 export type ResultadoValidacao = { ok: true; mapa: Mapa } | { ok: false; erros: string[] };
 

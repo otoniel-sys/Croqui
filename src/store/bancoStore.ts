@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import type { Local } from '../biblioteca/locais';
-import { esquemaLeitura, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
+import { esquemaLeitura, leituraDoLocal, lerRespostaLeitura, montarPedidoLeitura, type LeituraMapa } from '../gerador/leitura';
 import { lerBanco, salvarLeitura } from '../platform/banco';
 import { conexaoDe } from '../ia/conexao';
 import { gastoDaSessao, nivelDe, nomeDaCota, grupoDaCota, piorJanela, textoDoAviso, type NivelCota } from '../ia/cota';
@@ -58,6 +58,8 @@ type BancoStore = {
   /** Segue depois da pausa. */
   continuar: () => void;
   parar: () => void;
+  /** Grava a ocupação corrigida pelo usuário. Rejeita se ela não tem o tamanho da grade. */
+  revisarLeitura: (id: string, ocupacao: string[]) => Promise<void>;
 };
 
 const avisar = (tipo: 'sucesso' | 'erro', texto: string) => useAvisoStore.getState().avisar(tipo, texto);
@@ -69,7 +71,7 @@ function semChave<T>(registro: Record<string, T>, chave: string): Record<string,
 }
 
 export function naoLidos(locais: Local[], leituras: Record<string, LeituraMapa>): Local[] {
-  return locais.filter((local) => !Object.hasOwn(leituras, local.id));
+  return locais.filter((local) => leituraDoLocal(local, leituras) === null);
 }
 
 const nivelDaPior = (cota: JanelaCota[] | null): NivelCota => nivelDe((cota && piorJanela(cota)?.usado) ?? 0);
@@ -299,6 +301,18 @@ export const useBancoStore = create<BancoStore>()((set, get) => {
     parar: () => {
       mudarProgresso({ parando: true, pausa: null });
       acordarFila();
+    },
+
+    revisarLeitura: async (id, ocupacao) => {
+      const leitura = get().leituras[id];
+      if (!leitura) throw new Error('Esta leitura não existe mais. Leia o local de novo.');
+      const { colunas, linhas } = leitura.grade;
+      if (ocupacao.length !== linhas || ocupacao.some((linha) => linha.length !== colunas || /[^.#]/.test(linha))) {
+        throw new Error(`A ocupação não tem o tamanho da grade (${colunas} × ${linhas}).`);
+      }
+      const revista: LeituraMapa = { ...leitura, ocupacao, revisadoEm: Date.now() };
+      await salvarLeitura(id, revista);
+      set(({ leituras }) => ({ leituras: { ...leituras, [id]: revista } }));
     },
   };
 });

@@ -15,6 +15,9 @@ import {
   type Token,
 } from './esquema';
 
+/** O que sobra no mosaico quando os dois mapas têm alturas (ou larguras) diferentes. */
+export const COR_SOBRA_MOSAICO = '#141414';
+
 /** Piso cinza-cimento: claro o bastante para a grade escura aparecer. */
 export const FUNDO_PADRAO: Fundo = { tipo: 'cor', cor: '#5f5d55' };
 

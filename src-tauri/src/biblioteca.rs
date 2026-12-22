@@ -64,6 +64,9 @@ pub struct ConfigIa {
     pub conexoes: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub modelos_assinatura: BTreeMap<String, String>,
+    /// Modelo da assinatura para gerar mapas, para quem escolheu um.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub modelos_gerar: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -356,6 +359,13 @@ mod testes {
         let texto = serde_json::to_string(&ia).unwrap();
         assert!(texto.contains(r#""conexoes":{"claude":"assinatura"},"modelosAssinatura":{"claude":"opus"}"#), "{texto}");
         assert_eq!(serde_json::from_str::<ConfigIa>(&texto).unwrap(), ia);
+    }
+
+    #[test]
+    fn config_de_ia_guarda_o_modelo_para_gerar() {
+        let texto = r#"{"provedor":"claude","modelos":{},"modelosGerar":{"claude":"haiku"}}"#;
+        let ia: ConfigIa = serde_json::from_str(texto).unwrap();
+        assert_eq!(serde_json::to_string(&ia).unwrap(), texto);
     }
 
     #[test]

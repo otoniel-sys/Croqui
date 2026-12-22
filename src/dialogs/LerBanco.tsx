@@ -5,6 +5,7 @@ import { Modal } from '../components/ui/Modal';
 import { NumberInput } from '../components/ui/NumberInput';
 import type { Local } from '../biblioteca/locais';
 import { useLocais } from '../biblioteca/useLocais';
+import { gradeDoLocal } from '../gerador/leitura';
 import { conexaoDe } from '../ia/conexao';
 import { grupoDaCota, nivelDe, nomeDaCota, piorJanela, ROTULO_JANELA, textoDoAviso } from '../ia/cota';
 import { recusaDoLogin } from '../ia/programas';
@@ -14,24 +15,13 @@ import { useBibliotecaStore } from '../store/bibliotecaStore';
 import { useCotaStore } from '../store/cotaStore';
 import { useUiStore } from '../store/uiStore';
 import { CotaDaAssinatura } from './CotaDaAssinatura';
+import { Cronometro } from './Cronometro';
 import { EscolhaModelo } from './EscolhaModelo';
 import { useSituacoes } from './useSituacoes';
 import css from './LerBanco.module.css';
 
 const locaisNoPlural = (n: number) => (n === 1 ? '1 local' : `${n} locais`);
 const imagensNoPlural = (n: number) => (n === 1 ? '1 imagem' : `${n} imagens`);
-
-/** Segundos desde que o local atual começou: alguns modelos levam minutos, e a barra só anda no fim. */
-function Cronometro({ inicio }: { inicio: number }) {
-  const [agora, setAgora] = useState(inicio);
-  useEffect(() => {
-    const relogio = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(relogio);
-  }, []);
-  const segundos = Math.max(0, Math.floor((agora - inicio) / 1000));
-  const minutos = Math.floor(segundos / 60);
-  return <>{minutos > 0 ? `${minutos} min ${segundos % 60} s` : `${segundos} s`}</>;
-}
 
 /** Confirmação, progresso e resultado da leitura do banco pela IA. Mostra um estado por vez. */
 export function LerBanco() {
@@ -235,6 +225,10 @@ export function LerBanco() {
   }
 
   const escolhidos = pendentes.slice(0, quantidade ?? pendentes.length);
+  const conferir = pendentes.flatMap((local) => {
+    const recusado = gradeDoLocal(local).nomeRecusado;
+    return recusado ? [{ local, recusado }] : [];
+  });
   const imagens = escolhidos.reduce((soma, local) => soma + local.variacoes.length, 0);
   const pior = pelaAssinatura && cota ? piorJanela(cota) : null;
   const nivel = pior ? nivelDe(pior.usado) : 'normal';
@@ -260,6 +254,19 @@ export function LerBanco() {
           inteiro
           onChange={setQuantidade}
         />
+      )}
+      {conferir.length > 0 && (
+        <section className={css.conferir} aria-label="Confira o tamanho">
+          <p className={css.destaque}>Confira o tamanho</p>
+          <ul>
+            {conferir.map(({ local, recusado }) => (
+              <li key={local.id}>
+                <span className={css.nomeLocal}>{local.nome}:</span> o nome diz {recusado.colunas}x{recusado.linhas},
+                mas a imagem não tem essa proporção. Ponha o tamanho certo no nome da pasta antes de ler.
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {pelaAssinatura && (
         <>

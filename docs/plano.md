@@ -2,27 +2,46 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-22)
+## Onde paramos (atualizado em 2026-12-22, fim do dia)
 
-**As Etapas 1 a 7 e a 7B estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
+**As Etapas 1 a 7 e a 7B estão concluídas, e a Etapa 8 está construída e no `main` (falta o teste do usuário no app).** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 ### Ao voltar, comece por aqui
 
-**1. Aprovar o plano da Etapa 8 (Gerar do banco e povoar)**, escrito em 2026-12-22 em `docs/superpowers/plans/2026-12-22-gerar-e-povoar.md` (10 tarefas). Falta o usuário conferir, principalmente a lista de nomes de criaturas, NPCs e itens da Tarefa 3. Depois de aprovado, construir no ramo `etapa-8-gerar-e-povoar`. Nenhum código da Etapa 8 foi escrito ainda. O plano inclui:
-- os itens da seção "Etapa 8" mais abaixo: descrever a cena, a IA escolher entre os mapas já lidos, montar o fundo e colocar os tokens em quadrados livres;
-- uma só chamada de texto por mapa, sem mandar imagem, para gastar pouco da assinatura;
-- as correções do teste da Etapa 7: botão "Importar outra pasta" sempre visível e aviso quando o tamanho no nome da pasta não serve para a imagem;
-- o que fazer quando a pasta ou a proporção de um local já lido muda, porque hoje a leitura antiga fica solta.
+**1. Testar a Etapa 8 no app (Gerar do banco e povoar).** A pedido do usuário, ela foi juntada no `main` e enviada ao GitHub em 2026-12-22 **antes** do teste dele, depois de duas revisões do código. Use a lista de testes abaixo; o que falhar vira correção direto no `main` (ou num ramo novo, se for grande).
+- Gerar de verdade ainda não foi testado: a configuração do usuário é Gemini **pela chave de API**. Para gerar pela assinatura, o usuário escolhe Assinatura em Configurações de IA (o Croqui nunca troca sozinho).
+- Testes no app:
+  1. IA → Gerar mapa (Ctrl+G): a janela abre com o cursor na descrição; com ela vazia, "Gerar mapa" fica apagado.
+  2. Para gerar pela assinatura, escolher Assinatura em Configurações de IA (pela chave, cada pedido é cobrado).
+  3. Descrever uma cena (ex.: "Porão de uma igreja com 3 zumbis de sangue e um cultista ferido") e gerar: aparece "Pedindo o plano à IA…" com o cronômetro, o mapa abre e sai o aviso "Mapa gerado com N tokens.".
+  4. Nenhum token em parede ou fora do mapa; criaturas com imagem do banco; quem não tem imagem vira o círculo com a inicial.
+  5. Com "Povoar com tokens" desligado, vem só o fundo.
+  6. Pedir dois lugares ligados (ex.: "a igreja e o porão dela"): os dois mapas lado a lado.
+  7. Mover um token e Ctrl+Z desfazer.
+  8. IA → Gerar de novo: a janela abre com a mesma descrição; ao gerar, pergunta antes de trocar o mapa.
+  9. Cancelar durante "Pedindo o plano à IA…": a janela fecha e nenhum mapa aparece depois.
+  10. Biblioteca, aba Mapas: os locais lidos têm a marca "Lido"; clique direito → Rever leitura; clicar troca o quadrado, arrastar pinta, "Desfazer tudo" volta; Salvar e reabrir mostra a correção.
+  11. Clique direito num mapa não lido: "Rever leitura" apagado; "Novo mapa com esta imagem" abre o Novo mapa.
+  12. "Importar outra pasta" aparece abaixo da busca; em Ler o banco, a lista "Confira o tamanho" cita a Igreja 13x26 - Porão.
 
-**2. O que só o usuário pode fazer (dá para fazer antes ou durante a Etapa 8):**
+**2. O que só o usuário pode fazer:**
 - Ler mais locais em Ler o banco (Ctrl+Shift+L), aos poucos, pela assinatura. Só 3 estão lidos: Cemitério, Igreja 13x26 e Igreja 13x26 - Porão. O gerador só vai escolher entre os locais lidos.
 - Pôr o tamanho certo em quadrados no nome das pastas `Cemitério` e `Igreja 13x26 - Porão`, que ficaram com a grade errada ou estimada. Depois de renomear, ler as duas de novo.
 - Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
-- Se quiser, comprar o pack de tokens de personagens. Sem ele, a Etapa 8 usa um token genérico quando faltar imagem.
+- Se quiser, comprar o pack de tokens de personagens. Sem ele, o gerador usa o token genérico (círculo com a cor da categoria e a inicial) quando faltar imagem.
 
 **3. Depois da Etapa 8:** Etapa 9 (exportar para o TTS). Já há exemplos reais de Saved Objects neste PC (ver "Anotações para a exportação"); antes de usá-los, perguntar ao usuário se servem de modelo. O GPT pela assinatura também ficou para depois; por enquanto ele funciona só com chave de API.
+
+### O que foi feito em 2026-12-22
+
+- Plano da Etapa 8 escrito e aprovado (inclusive o catálogo de nomes de Ordem Paranormal).
+- Etapa 8 construída nas 10 tarefas: correções do teste da Etapa 7, fundo mosaico, catálogo e escolha de imagens, posicionar só em quadrados livres, montar o mapa, pedido à IA e conferência do plano, token genérico, a store que gera, a janela Gerar mapa (Ctrl+G) com Gerar de novo, e a tela Rever leitura (clique direito num mapa lido na biblioteca).
+- Revisão final pelo Opus (o Fable passou a pedir créditos extras): 2 achados importantes e 1 menor reclassificado, corrigidos com teste.
+- Segunda revisão, pedida pelo usuário, que não pôde testar no dia: corrigidos também 5 itens menores (cômodos de nome curto, andares da mesma pasta, token sem inicial, pincel contínuo em Rever leitura e login conferido de novo depois de um erro). 442 testes TS e 117 Rust passando; tsc, lint e clippy limpos.
+- Juntada no `main` e enviada ao GitHub, sem o teste do usuário no app.
+- Conferido pela tela: janela Gerar mapa, marcas "Lido", menu do clique direito e Rever leitura. `biblioteca.json` e `banco.json` do usuário ficaram iguais.
 
 ### O que foi feito em 2026-12-21
 
@@ -60,7 +79,7 @@
    - A janela Ler o banco agora mostra há quanto tempo o local atual está sendo lido (era uma correção pedida no teste da Etapa 7).
 
 **Ficou para depois (da revisão, não atrapalha o uso):**
-- botões da barra ativos mesmo sem seleção (dar a `Comando` um `ativo?: () => boolean`);
+- botões da barra ativos mesmo sem seleção (`Comando` já tem `ativo?: () => boolean` desde a Etapa 8; falta usar nos botões de edição);
 - aviso visual quando o `NumberInput` corta um número;
 - marcar "(oculta)" ou "(travada)" na lista de camadas de Propriedades;
 - segurar Alt ao redimensionar também redimensiona a partir do centro (é do Konva);
@@ -82,7 +101,6 @@
 - `Requisicao` tem `Debug` automático com a chave nos cabeçalhos (esconder num `Debug` próprio);
 - a tela de resultado de Ler o banco não cita os locais que nem foram tentados depois de uma interrupção;
 - `banco.corrompido.json` é sobrescrito se o banco se danificar de novo;
-- um arquivo novo de outra proporção na mesma pasta muda o id de um local já lido, e a leitura fica órfã (resolver na Etapa 8).
 
 **Ficou para depois (da revisão da Etapa 7B, não atrapalha o uso):**
 - se o app fechar no meio de uma leitura do Gemini, a imagem reduzida fica em `C:\ProgramData\Croqui\leituras`; apagar as sobras ao abrir;
@@ -92,6 +110,13 @@
 - se o cofre do Windows falhar, as Configurações de IA escondem também as assinaturas;
 - Testar tira o foco do teclado;
 - a cota do Antigravity leva uns 8 segundos depois de cada local (é o tempo do programa).
+
+**Ficou para depois (da revisão da Etapa 8, não atrapalha o uso):**
+- quando os dois locais têm um cômodo com o mesmo nome, um `onde` com esse nome cai no do primeiro local (a IA vê os nomes originais);
+- Rever leitura fecha sem perguntar se houver correção não salva;
+- Rever leitura e Ler o banco no mesmo local ao mesmo tempo podem se sobrescrever;
+- cancelar a geração não para o programa da IA, que segue gastando a cota até responder (ou 180 s);
+- não há escolha do modelo para gerar nas Configurações de IA, só na janela Gerar mapa.
 
 **Pendente da Etapa 4 (fica para depois, a pedido do usuário):** importar uma pasta real de battlemaps e uma de tokens no app. O teste com 300 imagens geradas passou. Battlemaps, props e tokens reais já existem e estão organizados nas pastas `mapas/` e `tokens/` da raiz do projeto (ignoradas no Git). Para testar, importe `mapas/battlemaps` como Mapas, `mapas/props` como Props e `tokens/prontos` como Tokens.
 
@@ -107,7 +132,7 @@
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
 | 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Pronta |
-| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | **Próxima** (plano escrito, falta aprovar) |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | No `main` desde 2026-12-22; falta o teste do usuário |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
 | 11. Névoa | Áreas escurecidas | A fazer |
@@ -136,7 +161,7 @@
 | Tipos e lint | Passaram |
 | Testes automáticos | 248 de 248 (TypeScript) e 29 de 29 (Rust), em 2026-12-19 |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 6 em `main`; tudo em https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 8 em `main` (a 8 sem o teste do usuário); tudo em https://github.com/otoniel-sys/Croqui |
 
 O botão de névoa continua apagado de propósito: ganha função na Etapa 11. Abrir e salvar funcionam a partir da Etapa 6.
 
@@ -485,11 +510,12 @@ src-tauri/src/
 **Tokens de personagem:** o pack ARSENAL PARANORMAL não traz tokens de jogadores, NPCs nem criaturas (os "Corpo_…" são corpos caídos, ou seja, props). O usuário vai comprar um pack de tokens depois. Até lá, a Etapa 8 usa o token genérico (círculo com a cor da categoria e a inicial do nome).
 
 ### Etapa 8 — Gerar do banco e povoar
-- [ ] Janela Gerar mapa (Ctrl+G); plano da IA conferido com `zod`
-- [ ] Fundo mosaico: dois mapas lado a lado
-- [ ] Posicionar tokens só em quadrados livres; token genérico quando não houver imagem
-- [ ] Banco de tokens de Ordem Paranormal: nomes e etiquetas, conferidos com o usuário
-- [ ] Tela Rever leitura
+- [x] Janela Gerar mapa (Ctrl+G); plano da IA conferido com `zod`
+- [x] Fundo mosaico: dois mapas lado a lado
+- [x] Posicionar tokens só em quadrados livres; token genérico quando não houver imagem
+- [x] Banco de tokens de Ordem Paranormal: nomes e etiquetas, conferidos com o usuário
+- [x] Tela Rever leitura
+- [ ] Teste do usuário no app
 
 **Pronto quando:** descrever uma cena gera um mapa povoado, sem token em parede, que dá para ajustar e desfazer.
 

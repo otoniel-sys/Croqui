@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validarMapa } from './esquema';
+import { imagensDoFundo, validarMapa } from './esquema';
 import { mapaDeExemplo } from './mapaDeExemplo';
 
 function errosDe(dados: unknown): string[] {
@@ -122,5 +122,54 @@ describe('arquivo que não é mapa', () => {
     const semVersao: Record<string, unknown> = { ...mapaDeExemplo() };
     delete semVersao.versao;
     expect(algumErroEm(errosDe(semVersao), 'versao')).toBe(true);
+  });
+});
+
+describe('fundo mosaico', () => {
+  const mosaico = (partes: unknown[]) => ({
+    ...mapaDeExemplo(),
+    background: { tipo: 'mosaico', cor: '#141414', partes },
+  });
+  const parte = (imagemId: string, x: number, colunas: number) => ({ imagemId, x, y: 0, colunas, linhas: 8 });
+
+  it('aceita duas partes dentro da grade', () => {
+    expect(validarMapa(mosaico([parte('img1', 0, 6), parte('img2', 6, 4)])).ok).toBe(true);
+  });
+
+  it('recusa parte com imagem que não existe', () => {
+    expect(algumErroEm(errosDe(mosaico([parte('img1', 0, 6), parte('sumiu', 6, 4)])), 'background.partes[1].imagemId')).toBe(true);
+  });
+
+  it('recusa parte que passa da grade', () => {
+    expect(algumErroEm(errosDe(mosaico([parte('img1', 6, 5)])), 'background.partes[0]')).toBe(true);
+  });
+
+  it('recusa mosaico sem partes', () => {
+    expect(algumErroEm(errosDe(mosaico([])), 'background.partes')).toBe(true);
+  });
+});
+
+describe('descrição da geração', () => {
+  it('mapa com geracao é válido, e sem ela também', () => {
+    expect(validarMapa({ ...mapaDeExemplo(), geracao: { descricao: 'porão' } }).ok).toBe(true);
+    expect(validarMapa(mapaDeExemplo()).ok).toBe(true);
+  });
+});
+
+describe('imagensDoFundo', () => {
+  it('lista as imagens que o fundo usa', () => {
+    expect(imagensDoFundo({ tipo: 'cor', cor: '#000000' })).toEqual([]);
+    expect(imagensDoFundo({ tipo: 'imagem', imagemId: 'a' })).toEqual(['a']);
+    expect(imagensDoFundo({ tipo: 'textura', imagemId: 'b', quadrados: 2 })).toEqual(['b']);
+    expect(
+      imagensDoFundo({
+        tipo: 'mosaico',
+        cor: '#141414',
+        partes: [
+          { imagemId: 'a', x: 0, y: 0, colunas: 1, linhas: 1 },
+          { imagemId: 'c', x: 1, y: 0, colunas: 1, linhas: 1 },
+        ],
+      }),
+    ).toEqual(['a', 'c']);
   });
 });

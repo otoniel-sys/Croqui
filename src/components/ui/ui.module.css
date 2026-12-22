@@ -183,6 +183,9 @@
   color: var(--cor-texto);
   box-shadow: var(--sombra-modal);
 }
+.modalLarga {
+  width: var(--largura-modal-larga);
+}
 .modal::backdrop {
   background: var(--cor-fundo-modal);
 }

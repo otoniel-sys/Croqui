@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Image as ImagemKonva, Rect } from 'react-konva';
+import { Group, Image as ImagemKonva, Rect } from 'react-konva';
 import { nomeDoArquivo } from '../model/criar';
 import type { Mapa } from '../model/esquema';
 import { useAvisoStore } from '../store/avisoStore';
@@ -9,7 +9,7 @@ import { useImagem } from './useImagem';
 
 type Props = { mapa: Mapa };
 
-/** Fundo do mapa, em pixels do mapa: cor, textura repetida ou imagem esticada na grade. */
+/** Fundo do mapa, em pixels do mapa: cor, textura repetida, imagem esticada na grade ou mapas lado a lado. */
 export function CamadaFundo({ mapa }: Props) {
   const { background, grid } = mapa;
   const largura = grid.colunas * grid.pxPorQuadrado;
@@ -17,6 +17,28 @@ export function CamadaFundo({ mapa }: Props) {
 
   if (background.tipo === 'cor') {
     return <Rect width={largura} height={altura} fill={background.cor} listening={false} />;
+  }
+
+  if (background.tipo === 'mosaico') {
+    const lado = grid.pxPorQuadrado;
+    return (
+      <Group listening={false}>
+        <Rect width={largura} height={altura} fill={background.cor} />
+        {background.partes.map((parte, i) => {
+          const imagem = mapa.imagens[parte.imagemId];
+          const medidas = { largura: parte.colunas * lado, altura: parte.linhas * lado };
+          return (
+            <Group key={i} x={parte.x * lado} y={parte.y * lado}>
+              {imagem ? (
+                <FundoComImagem caminho={imagem.arquivo} {...medidas} ladoTextura={null} />
+              ) : (
+                <ImagemFaltando {...medidas} />
+              )}
+            </Group>
+          );
+        })}
+      </Group>
+    );
   }
 
   const imagem = mapa.imagens[background.imagemId];
