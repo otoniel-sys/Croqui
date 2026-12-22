@@ -18,6 +18,15 @@ export function modeloEmUso(ia: ConfigIa, provedor: Provedor): string | null {
   return ia.modelosAssinatura?.[provedor] ?? modelosDaAssinatura(provedor)[0]?.id ?? null;
 }
 
+/** Gerar é uma chamada de texto curta: pela assinatura não precisa do modelo mais caro. */
+const MODELO_PARA_GERAR: Partial<Record<Provedor, string>> = { claude: 'sonnet', gemini: 'gemini-helium-low' };
+
+/** Modelo para gerar mapas. Pela chave, o mesmo da leitura (o usuário escolheu da lista do Testar). */
+export function modeloParaGerar(ia: ConfigIa, provedor: Provedor): string | null {
+  if (conexaoDe(ia, provedor) === 'api') return modeloEmUso(ia, provedor);
+  return ia.modelosGerar?.[provedor] ?? MODELO_PARA_GERAR[provedor] ?? null;
+}
+
 /** Guarda o modelo na conexão em uso, sem mexer no da outra. */
 export function comModelo(ia: ConfigIa, provedor: Provedor, modelo: string): ConfigIa {
   return conexaoDe(ia, provedor) === 'api'
