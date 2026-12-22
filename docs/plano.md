@@ -4,13 +4,13 @@
 
 ## Onde paramos (atualizado em 2026-12-22, fim do dia)
 
-**As Etapas 1 a 7 e a 7B estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
+**As Etapas 1 a 7 e a 7B estão concluídas, e a Etapa 8 está construída e no `main` (falta o teste do usuário no app).** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 ### Ao voltar, comece por aqui
 
-**1. Testar a Etapa 8 no app (Gerar do banco e povoar)**, construída em 2026-12-22 no ramo `etapa-8-gerar-e-povoar` (12 commits, ainda não juntados no `main` nem enviados). Lista de testes abaixo. Se passar, juntar no `main` e enviar só com o OK do usuário. O commit do plano (`02f1b57`) também está só no `main` local.
+**1. Testar a Etapa 8 no app (Gerar do banco e povoar).** A pedido do usuário, ela foi juntada no `main` e enviada ao GitHub em 2026-12-22 **antes** do teste dele, depois de duas revisões do código. Use a lista de testes abaixo; o que falhar vira correção direto no `main` (ou num ramo novo, se for grande).
 - Gerar de verdade ainda não foi testado: a configuração do usuário é Gemini **pela chave de API**. Para gerar pela assinatura, o usuário escolhe Assinatura em Configurações de IA (o Croqui nunca troca sozinho).
 - Testes no app:
   1. IA → Gerar mapa (Ctrl+G): a janela abre com o cursor na descrição; com ela vazia, "Gerar mapa" fica apagado.
@@ -38,7 +38,9 @@
 
 - Plano da Etapa 8 escrito e aprovado (inclusive o catálogo de nomes de Ordem Paranormal).
 - Etapa 8 construída nas 10 tarefas: correções do teste da Etapa 7, fundo mosaico, catálogo e escolha de imagens, posicionar só em quadrados livres, montar o mapa, pedido à IA e conferência do plano, token genérico, a store que gera, a janela Gerar mapa (Ctrl+G) com Gerar de novo, e a tela Rever leitura (clique direito num mapa lido na biblioteca).
-- Revisão final pelo Opus (o Fable passou a pedir créditos extras): 2 achados importantes e 1 menor reclassificado, corrigidos com teste. 438 testes TS e 117 Rust passando; tsc, lint e clippy limpos.
+- Revisão final pelo Opus (o Fable passou a pedir créditos extras): 2 achados importantes e 1 menor reclassificado, corrigidos com teste.
+- Segunda revisão, pedida pelo usuário, que não pôde testar no dia: corrigidos também 5 itens menores (cômodos de nome curto, andares da mesma pasta, token sem inicial, pincel contínuo em Rever leitura e login conferido de novo depois de um erro). 442 testes TS e 117 Rust passando; tsc, lint e clippy limpos.
+- Juntada no `main` e enviada ao GitHub, sem o teste do usuário no app.
 - Conferido pela tela: janela Gerar mapa, marcas "Lido", menu do clique direito e Rever leitura. `biblioteca.json` e `banco.json` do usuário ficaram iguais.
 
 ### O que foi feito em 2026-12-21
@@ -110,11 +112,9 @@
 - a cota do Antigravity leva uns 8 segundos depois de cada local (é o tempo do programa).
 
 **Ficou para depois (da revisão da Etapa 8, não atrapalha o uso):**
-- o cômodo pedido pela IA casa com nomes muito curtos ou vazios por "contém" (quarto → "A"), sem aviso;
-- dois andares da mesma pasta lado a lado ganham o mesmo sufixo nos cômodos, e um `onde` do segundo local cai no cômodo de mesmo nome do primeiro;
-- token genérico de nome sem letra ("?") e de nome com X usam o mesmo arquivo;
-- arrastar rápido em Rever leitura pode pular quadrados;
-- na janela Gerar mapa, se o login virar "desconhecido" depois de abrir, Tentar de novo recusa até reabrir a janela;
+- quando os dois locais têm um cômodo com o mesmo nome, um `onde` com esse nome cai no do primeiro local (a IA vê os nomes originais);
+- Rever leitura fecha sem perguntar se houver correção não salva;
+- Rever leitura e Ler o banco no mesmo local ao mesmo tempo podem se sobrescrever;
 - cancelar a geração não para o programa da IA, que segue gastando a cota até responder (ou 180 s);
 - não há escolha do modelo para gerar nas Configurações de IA, só na janela Gerar mapa.
 
@@ -132,7 +132,7 @@
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
 | 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Pronta |
-| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | Construída; falta o teste do usuário |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | No `main` desde 2026-12-22; falta o teste do usuário |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
 | 11. Névoa | Áreas escurecidas | A fazer |
@@ -161,7 +161,7 @@
 | Tipos e lint | Passaram |
 | Testes automáticos | 248 de 248 (TypeScript) e 29 de 29 (Rust), em 2026-12-19 |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 6 em `main`; tudo em https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 8 em `main` (a 8 sem o teste do usuário); tudo em https://github.com/otoniel-sys/Croqui |
 
 O botão de névoa continua apagado de propósito: ganha função na Etapa 11. Abrir e salvar funcionam a partir da Etapa 6.
 
