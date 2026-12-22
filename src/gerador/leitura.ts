@@ -70,12 +70,13 @@ export function gradeDoLocal(local: Local): SugestaoGrade {
 /**
  * Leitura do local: pela id ou, se a id mudou (outro arquivo de outra proporção entrou na pasta), a
  * leitura do mesmo arquivo com a mesma grade. Grade diferente quer dizer que a pasta mudou de tamanho
- * no nome, e o local precisa ser lido de novo.
+ * no nome, e o local precisa ser lido de novo. O arquivo lido precisa continuar no local: renomeado ou
+ * apagado, o fundo do mapa gerado não abriria.
  */
 export function leituraDoLocal(local: Local, leituras: Record<string, LeituraMapa>): LeituraMapa | null {
-  const pelaId = leituras[local.id];
-  if (pelaId) return pelaId;
   const arquivos = new Set(local.variacoes.map((variacao) => chaveDoCaminho(variacao.item.caminho)));
+  const pelaId = leituras[local.id];
+  if (pelaId && arquivos.has(chaveDoCaminho(pelaId.arquivo))) return pelaId;
   const { colunas, linhas } = gradeDoLocal(local);
   return (
     Object.values(leituras).find(

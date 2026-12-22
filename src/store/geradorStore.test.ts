@@ -135,6 +135,35 @@ describe('geradorStore', () => {
     expect(useGeradorStore.getState().fase).toBe('parado');
   });
 
+  it('erro que chega depois de cancelar não mexe no pedido seguinte', async () => {
+    const { useGeradorStore, useMapaStore } = await novosStores();
+    let falharA: (erro: unknown) => void = () => {};
+    let responderB: (valor: unknown) => void = () => {};
+    ia.pedirIa
+      .mockReturnValueOnce(new Promise((_, rejeitar) => (falharA = rejeitar)))
+      .mockReturnValueOnce(new Promise((resolver) => (responderB = resolver)));
+
+    const a = useGeradorStore.getState().gerar('Um porão', { povoar: true });
+    await vi.waitFor(() => expect(ia.pedirIa).toHaveBeenCalledTimes(1));
+    useGeradorStore.getState().cancelar();
+    const b = useGeradorStore.getState().gerar('Um porão', { povoar: true });
+    await vi.waitFor(() => expect(ia.pedirIa).toHaveBeenCalledTimes(2));
+    falharA({ tipo: 'rede', mensagem: 'Demorou demais.' });
+
+    expect(await a).toBe(false);
+    expect(useGeradorStore.getState()).toMatchObject({ fase: 'pedindo', erro: null });
+    responderB(plano());
+    expect(await b).toBe(true);
+    expect(useMapaStore.getState().historico!.presente.nome).toBe('Porão do ritual');
+  });
+
+  it('o mapa gerado abre como não salvo: trocar por outro pergunta antes', async () => {
+    const { useGeradorStore, useMapaStore } = await novosStores();
+    const { temAlteracoes } = await import('./mapaStore');
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(true);
+    expect(temAlteracoes(useMapaStore.getState())).toBe(true);
+  });
+
   it('login com chave de API recusa sem pedir à IA', async () => {
     const { useGeradorStore } = await novosStores({ conexao: 'assinatura' });
     ia.situacaoAssinatura.mockResolvedValue('loginApi');

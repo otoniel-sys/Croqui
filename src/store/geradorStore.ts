@@ -142,7 +142,8 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
           imagens,
         });
         conferir();
-        useMapaStore.getState().abrirMapa(mapa);
+        // Não salvo: o resultado custou um pedido à IA, e trocar por outro mapa precisa perguntar.
+        useMapaStore.getState().abrirMapa(mapa, null, { naoSalvo: true });
 
         const linhas = [
           mapa.tokens.length === 0 ? 'Mapa gerado.' : `Mapa gerado com ${contar(mapa.tokens.length, 'token', 'tokens')}.`,
@@ -160,7 +161,8 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
         set({ fase: 'parado', inicio: null, erro: null });
         return true;
       } catch (erro) {
-        if (erro instanceof Cancelado) return false;
+        // Um pedido cancelado que falha depois não pode mexer no pedido que veio no lugar dele.
+        if (erro instanceof Cancelado || meu !== pedidoAtual) return false;
         return recusar(eErroIa(erro) ? erro.mensagem : mensagemDe(erro));
       }
     },

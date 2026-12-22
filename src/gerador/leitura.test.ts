@@ -237,6 +237,12 @@ describe('leituraDoLocal', () => {
     expect(leituraDoLocal(local, { [local.id]: lida() })).toEqual(lida());
   });
 
+  it('pela id não vale se o arquivo lido sumiu da pasta', () => {
+    const local = localPequeno();
+    const sumiu = { ...lida(), id: local.id, arquivo: `${B}/Cabana 4x3/Renomeado.jpg` };
+    expect(leituraDoLocal(local, { [local.id]: sumiu })).toBeNull();
+  });
+
   it('sem a id, acha a leitura do mesmo arquivo com a mesma grade', () => {
     const local = localPequeno();
     const antiga = { ...lida(), id: 'id-antiga', arquivo: local.representante.caminho.toUpperCase() };
