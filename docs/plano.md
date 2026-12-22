@@ -2,7 +2,7 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-21)
+## Onde paramos (atualizado em 2026-12-22)
 
 **As Etapas 1 a 7 e a 7B estão concluídas.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
 
@@ -10,7 +10,7 @@
 
 ### Ao voltar, comece por aqui
 
-**1. Pedir "pode escrever o plano da Etapa 8" (Gerar do banco e povoar).** Nenhum código dela foi escrito ainda. O plano deve incluir:
+**1. Aprovar o plano da Etapa 8 (Gerar do banco e povoar)**, escrito em 2026-12-22 em `docs/superpowers/plans/2026-12-22-gerar-e-povoar.md` (10 tarefas). Falta o usuário conferir, principalmente a lista de nomes de criaturas, NPCs e itens da Tarefa 3. Depois de aprovado, construir no ramo `etapa-8-gerar-e-povoar`. Nenhum código da Etapa 8 foi escrito ainda. O plano inclui:
 - os itens da seção "Etapa 8" mais abaixo: descrever a cena, a IA escolher entre os mapas já lidos, montar o fundo e colocar os tokens em quadrados livres;
 - uma só chamada de texto por mapa, sem mandar imagem, para gastar pouco da assinatura;
 - as correções do teste da Etapa 7: botão "Importar outra pasta" sempre visível e aviso quando o tamanho no nome da pasta não serve para a imagem;
@@ -107,7 +107,7 @@
 | 6. Salvar e abrir | Arquivo `.mapa.json`, recentes, Meus mapas | Pronta (no `main` desde 2026-12-19) |
 | 7. Conectar a IA e ler o banco | Chave da IA no cofre do Windows; a IA descreve cada mapa | Pronta (no `main` desde 2026-12-19) |
 | 7B. IA pelas assinaturas | Ler o banco com o Claude Pro e o Google AI Pro, cota em % e avisos | Pronta |
-| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | **Próxima** (falta o plano) |
+| 8. Gerar do banco e povoar | Descrever a cena e receber o mapa com tokens posicionados | **Próxima** (plano escrito, falta aprovar) |
 | 9. Exportar para o TTS | Mapa e tokens na mesa, com ou sem grade | A fazer |
 | 10. Gerar com IA | Mapas e tokens novos criados pela IA de imagem | A fazer |
 | 11. Névoa | Áreas escurecidas | A fazer |
