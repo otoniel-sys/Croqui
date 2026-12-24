@@ -1,12 +1,13 @@
 /**
  * Gera um mapa: escolhe os locais lidos que combinam com a descrição, faz uma chamada de texto à IA
- * e monta o plano que ela devolve (fundo, tokens e imagens) direto no editor.
+ * e monta o plano que ela devolve (fundo, props, tokens e imagens) direto no editor.
  */
 import { create } from 'zustand';
 import type { ItemBiblioteca } from '../biblioteca/itens';
 import { agruparLocais } from '../biblioteca/locais';
 import { montarFundo, montarMapaGerado, type ImagemDeToken } from '../gerador/montar';
 import { escolherCandidatos, lerRespostaPlano, montarPedidoPlano } from '../gerador/plano';
+import { vocabularioDeProps } from '../gerador/props';
 import { escolherImagens } from '../gerador/tokens';
 import { conexaoDe, modeloParaGerar } from '../ia/conexao';
 import { grupoDaCota, nivelDe, nomeDaCota, piorJanela, textoDoAviso } from '../ia/cota';
@@ -23,6 +24,8 @@ export type FaseGerador = 'parado' | 'pedindo' | 'montando';
 
 export type OpcoesGerar = {
   povoar: boolean;
+  /** Pedir props do banco (sangue, símbolos, velas…) postos no chão. */
+  decorar: boolean;
   /** O usuário já disse que quer gerar mesmo sem confirmar que o login é do plano. */
   aceitaLoginDesconhecido?: boolean;
   /** O usuário já confirmou que quer gerar com a cota em 90% ou mais. */
@@ -44,6 +47,20 @@ type GeradorStore = {
 class Cancelado extends Error {}
 
 const contar = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+const paraImagem = ({ caminho, larguraPx, alturaPx }: ItemBiblioteca): ImagemDeToken => ({
+  arquivo: caminho,
+  larguraPx,
+  alturaPx,
+});
+
+/** "Mapa gerado com 3 tokens e 2 props." */
+function primeiraLinha(tokens: number, props: number): string {
+  const partes = [
+    ...(tokens > 0 ? [contar(tokens, 'token', 'tokens')] : []),
+    ...(props > 0 ? [contar(props, 'prop', 'props')] : []),
+  ];
+  return partes.length === 0 ? 'Mapa gerado.' : `Mapa gerado com ${partes.join(' e ')}.`;
+}
 
 function itensDaBiblioteca(): ItemBiblioteca[] {
   return Object.values(useBibliotecaStore.getState().conteudo).flatMap((estado) =>
@@ -108,8 +125,12 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
           if (recusa) return recusar(recusa);
         }
 
-        const opcoesPlano = { povoar: opcoes.povoar, decorar: false };
-        const resposta = await pedirIa(montarPedidoPlano(descricao, opcoesPlano, candidatos, '', provedor, modelo, conexao));
+        const opcoesPlano = { povoar: opcoes.povoar, decorar: opcoes.decorar };
+        const itensProps = opcoes.decorar ? itens.filter((item) => item.categoria === 'props') : [];
+        const vocabulario = vocabularioDeProps(itensProps);
+        const resposta = await pedirIa(
+          montarPedidoPlano(descricao, opcoesPlano, candidatos, vocabulario, provedor, modelo, conexao),
+        );
         conferir();
         if (conexao === 'assinatura') {
           if (resposta.cota) useCotaStore.getState().receber(provedor, resposta.cota);
@@ -126,13 +147,21 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
         for (const token of plano.tokens) {
           const achadas = escolherImagens(token, tokensDoBanco, favoritos);
           if (achadas.length > 0) {
-            imagens.push(achadas.map(({ caminho, larguraPx, alturaPx }) => ({ arquivo: caminho, larguraPx, alturaPx })));
+            imagens.push(achadas.map(paraImagem));
           } else {
             genericos++;
             imagens.push([await garantirTokenGenerico(token.categoria, token.nome)]);
             conferir();
           }
         }
+
+        // Prop sem imagem no banco fica de fora: não há prop genérico.
+        const semImagem: string[] = [];
+        const imagensProps = plano.props.map((prop) => {
+          const achadas = escolherImagens(prop, itensProps, favoritos);
+          if (achadas.length === 0) semImagem.push(prop.nome);
+          return achadas.map(paraImagem);
+        });
 
         const fundo = montarFundo(plano.leituras, plano.lado);
         const { mapa, avisos } = montarMapaGerado({
@@ -141,13 +170,15 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
           fundo,
           tokens: plano.tokens,
           imagens,
+          props: plano.props,
+          imagensProps,
         });
         conferir();
         // Não salvo: o resultado custou um pedido à IA, e trocar por outro mapa precisa perguntar.
         useMapaStore.getState().abrirMapa(mapa, null, { naoSalvo: true });
 
         const linhas = [
-          mapa.tokens.length === 0 ? 'Mapa gerado.' : `Mapa gerado com ${contar(mapa.tokens.length, 'token', 'tokens')}.`,
+          primeiraLinha(mapa.tokens.length, mapa.props.length),
           ...plano.avisos,
           ...avisos,
         ];
@@ -156,6 +187,13 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
             genericos === 1
               ? '1 token sem imagem no banco ficou com o token genérico.'
               : `${genericos} tokens sem imagem no banco ficaram com o token genérico.`,
+          );
+        }
+        if (semImagem.length > 0) {
+          linhas.push(
+            semImagem.length === 1
+              ? `1 prop sem imagem no banco ficou de fora: ${semImagem[0]}.`
+              : `${semImagem.length} props sem imagem no banco ficaram de fora: ${semImagem.join(', ')}.`,
           );
         }
         useAvisoStore.getState().avisar('sucesso', linhas.join('\n'));
