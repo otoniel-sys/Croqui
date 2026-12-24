@@ -143,7 +143,8 @@ export function montarMapaGerado(entrada: {
     chave: String(i),
     nome: token.nome,
     quantidade: token.quantidade,
-    tamanho: token.tamanho,
+    w: token.tamanho,
+    h: token.tamanho,
     onde: token.onde,
   }));
   const { posicoes, avisos } = posicionar(grupos, fundo.ocupacao, fundo.comodos, entrada.aleatorio);
@@ -156,7 +157,7 @@ export function montarMapaGerado(entrada: {
     const imagem = opcoes[posicao.indice % Math.max(1, opcoes.length)];
     if (!token || !imagem) continue;
     const comImagem = garantirImagem(mapa, imagem, gerarId);
-    const t = posicao.tamanho;
+    const t = posicao.w;
     mapa = adicionarToken(comImagem.mapa, {
       id: gerarId(),
       nome: token.quantidade > 1 ? `${token.nome} ${posicao.indice + 1}` : token.nome,
