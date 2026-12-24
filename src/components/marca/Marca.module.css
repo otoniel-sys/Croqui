@@ -1,0 +1,45 @@
+.simbolo {
+  flex-shrink: 0;
+  width: var(--tamanho-simbolo);
+  height: var(--tamanho-simbolo);
+}
+.marcador {
+  stroke: none;
+}
+.placa {
+  fill: var(--cor-marca);
+}
+.base {
+  fill: var(--cor-marca-base);
+}
+.olho {
+  fill: none;
+  stroke: var(--cor-marca-olho);
+  stroke-width: 3;
+}
+.pupila {
+  fill: var(--cor-marca-olho);
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-8);
+}
+.nome {
+  color: var(--cor-texto);
+  font: var(--peso-600) var(--texto-16) / 1 var(--fonte-titulo);
+  font-stretch: condensed;
+  letter-spacing: 0.04em;
+}
+
+.grande {
+  gap: var(--espaco-12);
+}
+.grande .simbolo {
+  width: var(--tamanho-simbolo-grande);
+  height: var(--tamanho-simbolo-grande);
+}
+.grande .nome {
+  font-size: var(--texto-marca);
+}

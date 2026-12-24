@@ -19,12 +19,21 @@
 - Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
 - Se quiser, comprar o pack de tokens de personagens. Sem ele, o gerador usa o token genérico (círculo com a cor da categoria e a inicial) quando faltar imagem.
 
-**3. Depois:** Etapa 9 (exportar para o TTS). Já há exemplos reais de Saved Objects neste PC (ver "Anotações para a exportação"); antes de usá-los, perguntar ao usuário se servem de modelo. Para conferir o formato, `matanlurey/tts-save-format` (GitHub) tem o JSON Schema dos saves do TTS; serve de referência, não substitui o arquivo real. O GPT pela assinatura também ficou para depois.
+**Antes da Etapa 9:** o usuário confere a identidade visual nova no app (ramo `identidade-visual`) e diz se junta no `main`.
+
+**3. Depois: Etapa 9 (exportar para o TTS). O plano está escrito e espera a aprovação do usuário:** `docs/superpowers/plans/2026-12-24-exportar-para-o-tts.md` (ramo `etapa-9-exportar-tts`). Antes de construir:
+- o usuário aprova o plano e as 4 decisões dele (fundo em JPEG 90 em vez de PNG, lado máximo de 8.192 px, fundo como `Custom_Tile` travado, 1 unidade do TTS por quadrado);
+- o usuário cria a conta e o projeto grátis no Supabase (ou autoriza criar pelo conector) e o bucket público `croqui`; a chave secreta ele digita só no Croqui, nunca no chat;
+- no meio da construção (Tarefa 4) há uma calibração no TTS com o usuário: carregar "Croqui - calibracao" e dizer quanto o tile e os tokens medem. É a única parada.
+
+O GPT pela assinatura ficou para depois. Para conferir o formato, `matanlurey/tts-save-format` (GitHub) tem o JSON Schema dos saves do TTS; serve de referência, não substitui o arquivo real.
 
 **Ferramentas novas (2026-12-24):** `npm run checar` roda tsc, lint, testes e cargo juntos (`-- --rapido` pula o cargo). A skill do projeto `conferir-no-app` (`.claude/skills/`) abre o app com a depuração do WebView2, tira foto, roda código na janela e guarda e devolve as configurações do usuário.
 
 ### O que foi feito em 2026-12-24
 
+- Identidade visual (ramo `identidade-visual`, ainda fora do `main`): o símbolo é um marcador de evidência amarelo com um olho vermelho, escolhido pelo usuário entre 3 versões. Ele virou o ícone do app (todos os tamanhos saem de `src-tauri/icons/croqui.svg` com `npx tauri icon`; depois de trocar os ícones, rodar `cargo clean -p croqui` em `src-tauri`, porque o Cargo não percebe a troca e o app continua com o ícone velho) e aparece na barra de cima e em destaque na tela sem mapa, onde a planta ganhou um marcador ao lado do círculo de ritual. Proposta em `docs/superpowers/specs/2026-12-24-identidade-visual-design.md`. Falta o usuário ver no app e dar o OK para juntar no `main`.
+- Plano da Etapa 9 escrito. O usuário deixou ler os Saved Objects deste PC como modelo (só ler); os campos estão em "Anotações para a exportação". Ele joga online, então as imagens vão por link (Supabase), e ainda não tem conta no Supabase.
 - O usuário testou a geração: a 1ª pelo Gemini com a chave estourou o tempo (180 s, causa desconhecida); pela assinatura com o Opus funcionou. Importou `mapas/battlemaps`, `tokens/prontos` e `mapas/props` e leu 12 locais (16 lidos ao todo).
 - Melhorias do gerador, em 4 tarefas (testadas pelo usuário e juntadas no `main` no mesmo dia): tokens espalhados pelo cômodo e longe das paredes; a IA pede props do banco (vocabulário de até 15 palavras por pasta); props postos no chão antes dos tokens, com os que não são de piso virando obstáculo; interruptor "Decorar com props". Revisão final (Opus) com 2 achados importantes, corrigidos: prop com nome fora do vocabulário agora é achado pelas etiquetas, e o `config.mjs` da skill nunca sobrescreve as configurações do usuário. 462 testes TS e 116 Rust.
 - **Ficou para depois (da revisão das melhorias, não atrapalha o uso):** espalhar num mapa 100×100 aberto com 30 props e 40 tokens leva cerca de 1,7 s; falta um teste do prop grande indo para o cômodo vizinho; o prefixo `cinz` tira "cinzas" do vocabulário; o aviso "1 de X foram para Y" sem concordância; `cdp.mjs` sem prazo de conexão; arrastar um prop à mão usa 140 px por quadrado e deixa os props do pack (200 px) 1,43 vez maiores.
@@ -182,8 +191,15 @@ O botão de névoa continua apagado de propósito: ganha função na Etapa 11. A
 | `FogOfWar` | `Os 4 reis/TS_Save_36.json` |
 | `FogOfWarTrigger` | `SODL/TS_Save_70.json` |
 
-- Só vimos os **tipos** dos objetos. Os campos ainda não foram estudados.
-- Antes de usar, **perguntar ao usuário** se esses arquivos servem de modelo. Só ler; nunca alterar.
+- O usuário deixou usá-los como modelo em 2026-12-24. Só ler; nunca alterar.
+- **Campos estudados em 2026-12-24** (lista completa na tabela do plano da Etapa 9):
+  - todo objeto tem `GUID` (6 hex), `Name`, `Transform` (posição, rotação e escala em X, Y e Z), `Nickname`, `Description`, `GMNotes`, `Locked` e um bloco fixo de opções (`Grid`, `Snap`, `Tooltip` etc.);
+  - `Custom_Tile` e `Custom_Token` levam a imagem em `CustomImage.ImageURL`, com `CustomTile` (`Type`, `Thickness` 0,2, `Stretch`) ou `CustomToken` (`Thickness` 0,2, `MergeDistancePixels` 15, `StandUp` false);
+  - `Custom_Board` usa `ImageScalar` e `WidthScale`;
+  - `FogOfWarTrigger` (Hidden Zone) é uma caixa com posição e escala, mais `FogColor`, `FogHidePointers`, `FogReverseHiding` e `FogSeethrough`;
+  - a miniatura é um PNG de 256×256 com o mesmo nome do `.json`;
+  - a grade é do save inteiro, não do Saved Object: o Croqui não muda a grade da mesa.
+- **O que os arquivos não dizem:** quantas unidades um tile ou token de escala 1 cobre, o lado da rotação e a orientação da imagem. Isso vem da calibração (Tarefa 4 do plano).
 
 ## Como usar este plano
 
@@ -516,10 +532,13 @@ src-tauri/src/
 **Pronto quando:** descrever uma cena gera um mapa povoado, sem token em parede, que dá para ajustar e desfazer.
 
 ### Etapa 9 — Exportar para o TTS
-- [ ] Estudar o Saved Object real do usuário (ver "Anotações para a exportação")
-- [ ] Enviar imagens ao Supabase
-- [ ] Fundo achatado em PNG, **com ou sem grade**; tokens como objetos separados
-- [ ] Gravar em Saved Objects, com miniatura
+Plano: `docs/superpowers/plans/2026-12-24-exportar-para-o-tts.md`.
+- [x] Estudar o Saved Object real do usuário (ver "Anotações para a exportação")
+- [ ] Criar o projeto e o bucket no Supabase (usuário)
+- [ ] Enviar imagens ao Supabase, com a chave no cofre do Windows
+- [ ] Fundo achatado (JPEG 90, a confirmar), **com ou sem grade**; tokens como objetos separados
+- [ ] Calibrar as medidas no TTS com o usuário
+- [ ] Gravar em Saved Objects (`Croqui/`), com miniatura; janela Enviar ao TTS (Ctrl+E)
 
 **Pronto quando:** um mapa gerado aparece no TTS com os tokens no lugar certo.
 
@@ -534,6 +553,7 @@ src-tauri/src/
 - [ ] Desenhar retângulos encaixados na grade e limitados ao mapa
 - [ ] Selecionar, mover, redimensionar e excluir
 - [ ] Ocultar ou mostrar a névoa
+- [ ] Exportar a névoa como Hidden Zone (`FogOfWarTrigger`) no Saved Object
 
 **Pronto quando:** cada ação pode ser desfeita e refeita.
 

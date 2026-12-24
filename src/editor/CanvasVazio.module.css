@@ -31,7 +31,8 @@
   stroke-width: 1.5;
 }
 .titulo {
-  font: var(--peso-600) var(--texto-20) / 1.2 var(--fonte-titulo);
+  color: var(--cor-texto-suave);
+  font: var(--peso-500) var(--texto-16) / 1.2 var(--fonte-titulo);
 }
 .acoes {
   display: flex;

@@ -28,3 +28,6 @@ dist-ssr
 /mapas/
 /tokens/
 /descartes/
+
+# Rascunhos e mockups das skills (planos em andamento, brainstorming)
+/.superpowers/

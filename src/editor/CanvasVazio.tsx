@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { pastaDoMapa, recentes } from '../biblioteca/meusMapas';
+import { DesenhoDoMarcador, Marca } from '../components/marca/Marca';
 import { Button } from '../components/ui/Button';
 import { abrirArquivo } from '../projeto/acoes';
 import { useBibliotecaStore } from '../store/bibliotecaStore';
@@ -25,6 +26,8 @@ function Planta() {
         <circle cx="350" cy="196" r="30" />
         <path d="M350 166l17.6 54.3-46.2-33.6h57.2l-46.2 33.6z" />
       </g>
+      {/* O marcador da perícia ao lado do ritual, como num croqui de local de crime */}
+      <DesenhoDoMarcador transform="translate(283 215) scale(0.6)" />
     </svg>
   );
 }
@@ -37,6 +40,7 @@ export function CanvasVazio() {
 
   return (
     <div className={css.canvas}>
+      <Marca grande />
       <Planta />
       <p className={css.titulo}>Nenhum mapa aberto</p>
       <div className={css.acoes}>
