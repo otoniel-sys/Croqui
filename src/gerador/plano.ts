@@ -67,6 +67,7 @@ export const INSTRUCOES_PLANO = `Você monta cenas de RPG de terror investigativ
   - onde: o nome de um cômodo do local escolhido, como está na lista, ou "qualquer".
   - etiquetas: até 6 palavras em português, minúsculas, sem acento, para achar a imagem (zumbi, sangue, cultista…).
 - props: objetos postos no chão do battlemap, escolhidos pelo vocabulário de props. O battlemap já tem a mobília desenhada: prefira o que dá clima à cena (sangue, símbolos, velas, corpos, papéis, itens) e só ponha móveis se o pedido pedir.
+  - nome: curto, com pelo menos uma palavra do vocabulário (Pentagrama, Mancha de sangue, Vela).
   - quantidade: de 1 a 10.
   - tamanho: o lado maior em quadrados, de 1 a 6 (vela 1, corpo 2, círculo ritual 3).
   - piso: true se dá para pisar em cima (sangue, tapete, círculo, papéis); false se é obstáculo (mesa, caixão, estátua).

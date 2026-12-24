@@ -7,7 +7,7 @@ import type { ItemBiblioteca } from '../biblioteca/itens';
 import { agruparLocais } from '../biblioteca/locais';
 import { montarFundo, montarMapaGerado, type ImagemDeToken } from '../gerador/montar';
 import { escolherCandidatos, lerRespostaPlano, montarPedidoPlano } from '../gerador/plano';
-import { vocabularioDeProps } from '../gerador/props';
+import { escolherImagensDeProp, vocabularioDeProps } from '../gerador/props';
 import { escolherImagens } from '../gerador/tokens';
 import { conexaoDe, modeloParaGerar } from '../ia/conexao';
 import { grupoDaCota, nivelDe, nomeDaCota, piorJanela, textoDoAviso } from '../ia/cota';
@@ -158,7 +158,7 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
         // Prop sem imagem no banco fica de fora: não há prop genérico.
         const semImagem: string[] = [];
         const imagensProps = plano.props.map((prop) => {
-          const achadas = escolherImagens(prop, itensProps, favoritos);
+          const achadas = escolherImagensDeProp(prop, itensProps, favoritos);
           if (achadas.length === 0) semImagem.push(prop.nome);
           return achadas.map(paraImagem);
         });

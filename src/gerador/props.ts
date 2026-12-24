@@ -3,7 +3,7 @@
  * do prop no mapa. Tudo local, sem IA.
  */
 import type { ItemBiblioteca } from '../biblioteca/itens';
-import { palavrasDoNome } from './tokens';
+import { escolherImagens, palavrasDoNome } from './tokens';
 
 export const MAX_PALAVRAS_POR_PASTA = 15;
 /** Lado menor de um prop, em quadrados: menos que isso some no mapa. */
@@ -66,6 +66,20 @@ export function vocabularioDeProps(itens: ItemBiblioteca[]): string {
       return `${pasta}: ${palavras.join(', ')}`;
     })
     .join('\n');
+}
+
+/**
+ * Imagens de um prop: pelo nome, como os tokens; se o nome não acha nada ("Círculo ritual" num pack
+ * que só tem "pentagrama"), pelas etiquetas, que a IA tira do vocabulário do banco.
+ */
+export function escolherImagensDeProp(
+  pedido: { nome: string; etiquetas: string[] },
+  itens: ItemBiblioteca[],
+  favoritos: ReadonlySet<string>,
+): ItemBiblioteca[] {
+  const peloNome = escolherImagens(pedido, itens, favoritos);
+  if (peloNome.length > 0 || pedido.etiquetas.length === 0) return peloNome;
+  return escolherImagens({ nome: pedido.etiquetas.join(' '), etiquetas: pedido.etiquetas }, itens, favoritos);
 }
 
 /** Tamanho no mapa, em quadrados: o lado maior é `lado`, com a proporção da imagem. */

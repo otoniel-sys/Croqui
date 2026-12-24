@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { criarItens } from '../biblioteca/itens';
-import { tamanhoDoProp, vocabularioDeProps } from './props';
+import { escolherImagensDeProp, tamanhoDoProp, vocabularioDeProps } from './props';
 
 const RAIZ = 'C:/props';
 const itens = (...caminhos: string[]) =>
@@ -33,6 +33,20 @@ describe('vocabularioDeProps', () => {
   it('imagem solta na raiz vai para "Outros"; sem props, vazio', () => {
     expect(vocabularioDeProps(itens('barril.png'))).toBe('Outros: barril');
     expect(vocabularioDeProps([])).toBe('');
+  });
+});
+
+describe('escolherImagensDeProp', () => {
+  const banco = itens('Símbolos e Rituais/pentagrama_vermelho.png', 'Luzes/vela.png');
+
+  it('nome fora do vocabulário: acha pelas etiquetas', () => {
+    const achadas = escolherImagensDeProp({ nome: 'Círculo ritual', etiquetas: ['pentagrama', 'sangue'] }, banco, new Set());
+    expect(achadas.map((item) => item.nome)).toEqual(['pentagrama_vermelho']);
+  });
+
+  it('o nome continua valendo primeiro; sem nome nem etiqueta no banco, nada', () => {
+    expect(escolherImagensDeProp({ nome: 'Vela', etiquetas: ['pentagrama'] }, banco, new Set()).map((i) => i.nome)).toEqual(['vela']);
+    expect(escolherImagensDeProp({ nome: 'Altar', etiquetas: ['pedra'] }, banco, new Set())).toEqual([]);
   });
 });
 

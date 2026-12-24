@@ -4,6 +4,7 @@ import { agruparLocais, type Local } from '../biblioteca/locais';
 import type { LeituraMapa } from './leitura';
 import {
   ESQUEMA_PLANO_JSON,
+  INSTRUCOES_PLANO,
   MAX_CANDIDATOS,
   escolherCandidatos,
   lerRespostaPlano,
@@ -127,6 +128,10 @@ describe('montarPedidoPlano', () => {
     expect(resumoDoCandidato(candidatosDe(1)[0]!)).toBe(
       'L1 | Local 00 4x3 | 4x3 | Um lugar. | etiquetas: interior | comodos: Sala | passagens: sul',
     );
+  });
+
+  it('o nome do prop tem que usar o vocabulário, porque é por ele que a imagem é achada', () => {
+    expect(INSTRUCOES_PLANO).toContain('nome: curto, com pelo menos uma palavra do vocabulário');
   });
 
   it('o esquema não tem campos que o modo estrito recusa', () => {
