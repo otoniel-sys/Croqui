@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validarMapa } from '../model/esquema';
 import type { LeituraMapa } from './leitura';
 import { montarFundo, montarMapaGerado, type TokenDoPlano } from './montar';
+import type { PropDoPlano } from './plano';
 
 function leitura(pasta: string, colunas: number, linhas: number, comodos: LeituraMapa['comodos'] = []): LeituraMapa {
   return {
@@ -122,5 +123,81 @@ describe('montarMapaGerado', () => {
       gerarId,
     });
     expect(mapa.tokens.map((t) => t.nome)).toEqual(['Zumbi de Sangue']);
+  });
+
+  const circulo: PropDoPlano = { nome: 'Círculo ritual', quantidade: 1, tamanho: 3, piso: true, onde: 'Sala', etiquetas: [] };
+  const pentagrama = { arquivo: 'C:/p/pentagrama.png', larguraPx: 400, alturaPx: 400 };
+  const vela = { arquivo: 'C:/p/vela.png', larguraPx: 200, alturaPx: 400 };
+
+  it('props entram na primeira camada, dentro do cômodo e sem parede', () => {
+    const base = leitura('Sala', 8, 6, [{ nome: 'Sala', x: 1, y: 1, w: 6, h: 4 }]);
+    base.ocupacao = ['########', '#......#', '#......#', '#......#', '#......#', '########'];
+    const gerarId = ids();
+    const { mapa, avisos } = montarMapaGerado({
+      nome: 'M',
+      descricao: 'd',
+      fundo: montarFundo([base], 'leste', gerarId),
+      tokens: [],
+      imagens: [],
+      props: [circulo, { ...circulo, nome: 'Vela', quantidade: 2, tamanho: 1, piso: false }],
+      imagensProps: [[pentagrama], [vela]],
+      aleatorio: () => 0,
+      gerarId,
+    });
+    expect(validarMapa(mapa).ok).toBe(true);
+    expect(avisos).toEqual([]);
+    expect(mapa.props.map((p) => p.nome)).toEqual(['Círculo ritual', 'Vela 1', 'Vela 2']);
+    expect(mapa.props.every((p) => p.camadaId === mapa.camadas[0]!.id)).toBe(true);
+    expect(mapa.props[0]).toMatchObject({ w: 3, h: 3, rotacao: 0 });
+    expect(mapa.props[1]).toMatchObject({ w: 0.5, h: 1 });
+    expect(mapa.imagens[mapa.props[0]!.imagemId]!.arquivo).toBe('C:/p/pentagrama.png');
+    for (const p of mapa.props) {
+      for (let y = Math.floor(p.y - p.h / 2); y < p.y + p.h / 2; y++) {
+        for (let x = Math.floor(p.x - p.w / 2); x < p.x + p.w / 2; x++) expect(base.ocupacao[y]![x]).toBe('.');
+      }
+    }
+  });
+
+  it('token pode ficar em cima de prop de piso, nunca em cima de obstáculo', () => {
+    const sala = { nome: 'Sala', x: 1, y: 1, w: 3, h: 3 };
+    const corredor = { nome: 'Corredor', x: 5, y: 1, w: 3, h: 3 };
+    const base = leitura('Casa', 9, 5, [sala, corredor]);
+    base.ocupacao = ['#########', '#...#...#', '#...#...#', '#...#...#', '#########'];
+    const gerar = (piso: boolean) => {
+      const gerarId = ids();
+      return montarMapaGerado({
+        nome: 'M',
+        descricao: 'd',
+        fundo: montarFundo([base], 'leste', gerarId),
+        tokens: [{ ...zumbi, quantidade: 1, onde: 'Sala' }],
+        imagens: [variacoes],
+        props: [{ ...circulo, piso }],
+        imagensProps: [[pentagrama]],
+        aleatorio: () => 0,
+        gerarId,
+      });
+    };
+    const obstaculo = gerar(false);
+    expect(obstaculo.mapa.tokens[0]!.x).toBeGreaterThan(5);
+    expect(obstaculo.avisos).toEqual(['Não coube tudo em Sala: 1 de Zumbi de Sangue foram para Corredor.']);
+    const piso = gerar(true);
+    expect(piso.mapa.tokens[0]!.x).toBeLessThan(4);
+    expect(piso.avisos).toEqual([]);
+  });
+
+  it('prop maior que o mapa fica de fora com aviso', () => {
+    const gerarId = ids();
+    const { mapa, avisos } = montarMapaGerado({
+      nome: 'M',
+      descricao: 'd',
+      fundo: montarFundo([leitura('Sala', 4, 4)], 'leste', gerarId),
+      tokens: [],
+      imagens: [],
+      props: [{ ...circulo, tamanho: 6, onde: 'qualquer' }],
+      imagensProps: [[pentagrama]],
+      gerarId,
+    });
+    expect(mapa.props).toEqual([]);
+    expect(avisos).toEqual(['Sem espaço livre para 1 de Círculo ritual.']);
   });
 });

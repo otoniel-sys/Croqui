@@ -1,14 +1,17 @@
 /**
  * Monta o mapa gerado: o fundo (um local, ou dois lado a lado num mosaico) com a ocupação e os
- * cômodos na grade final, e depois os tokens nos quadrados que `posicionar` escolheu.
+ * cômodos na grade final, depois os props e por fim os tokens, nos quadrados que `posicionar`
+ * escolheu. Props que não são de piso viram parede para os tokens.
  */
 import { normalizar } from '../biblioteca/itens';
 import { garantirImagem } from '../model/colocar';
 import { COR_SOBRA_MOSAICO, criarMapa, gerarId as gerarIdPadrao } from '../model/criar';
 import { GRADE_MAX, type CategoriaToken, type Fundo, type Imagem, type Mapa } from '../model/esquema';
-import { adicionarToken } from '../model/operacoes';
+import { adicionarProp, adicionarToken } from '../model/operacoes';
 import type { LeituraMapa } from './leitura';
-import { posicionar, type Retangulo } from './posicionar';
+import type { PropDoPlano } from './plano';
+import { posicionar, type Posicao, type Retangulo } from './posicionar';
+import { tamanhoDoProp } from './props';
 
 export type FundoMontado = {
   colunas: number;
@@ -28,8 +31,22 @@ export type TokenDoPlano = {
   descricao: string;
   onde: string;
 };
-/** Imagem de um token. Um token do plano pode ter várias (variações), usadas em rodízio. */
+/** Imagem de um token ou prop. Um item do plano pode ter várias (variações), usadas em rodízio. */
 export type ImagemDeToken = { arquivo: string; larguraPx: number; alturaPx: number };
+
+/** Folga para `ceil` não transformar 3,0000001 em 4. */
+const QUASE = 1e-9;
+const numerado = (nome: string, quantidade: number, indice: number) =>
+  quantidade > 1 ? `${nome} ${indice + 1}` : nome;
+
+/** A ocupação com `#` na área de cada posição. */
+function comoParede(ocupacao: string[], posicoes: Posicao[]): string[] {
+  const grade = ocupacao.map((linha) => [...linha]);
+  for (const p of posicoes) {
+    for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grade[y]![x] = '#';
+  }
+  return grade.map((linha) => linha.join(''));
+}
 
 /** Nome do local da leitura: a pasta da imagem (`battlemaps/Porão/mapa.jpg` → Porão). */
 function nomeDaLeitura(leitura: LeituraMapa): string {
@@ -123,6 +140,9 @@ export function montarMapaGerado(entrada: {
   fundo: FundoMontado;
   tokens: TokenDoPlano[];
   imagens: ImagemDeToken[][];
+  /** Props do plano; os que não têm imagem não entram. */
+  props?: PropDoPlano[];
+  imagensProps?: ImagemDeToken[][];
   aleatorio?: () => number;
   gerarId?: () => string;
 }): { mapa: Mapa; avisos: string[] } {
@@ -139,6 +159,49 @@ export function montarMapaGerado(entrada: {
     geracao: { descricao: entrada.descricao },
   };
 
+  // Props primeiro, na ocupação do fundo. A área é a da maior variação, arredondada para cima.
+  const props = entrada.props ?? [];
+  const imagensProps = entrada.imagensProps ?? [];
+  const gruposProps = props.flatMap((prop, i) => {
+    const opcoes = imagensProps[i] ?? [];
+    if (opcoes.length === 0) return [];
+    const tamanhos = opcoes.map((imagem) => tamanhoDoProp(imagem, prop.tamanho));
+    return [
+      {
+        chave: String(i),
+        nome: prop.nome,
+        quantidade: prop.quantidade,
+        w: Math.max(...tamanhos.map((t) => Math.ceil(t.w - QUASE))),
+        h: Math.max(...tamanhos.map((t) => Math.ceil(t.h - QUASE))),
+        onde: prop.onde,
+      },
+    ];
+  });
+  const postosProps = posicionar(gruposProps, fundo.ocupacao, fundo.comodos, entrada.aleatorio);
+  const camadaId = mapa.camadas[0]!.id;
+  const propsOrdenados = [...postosProps.posicoes].sort(
+    (p, q) => Number(p.chave) - Number(q.chave) || p.indice - q.indice,
+  );
+  for (const posicao of propsOrdenados) {
+    const prop = props[Number(posicao.chave)];
+    const opcoes = imagensProps[Number(posicao.chave)] ?? [];
+    const imagem = opcoes[posicao.indice % Math.max(1, opcoes.length)];
+    if (!prop || !imagem) continue;
+    const comImagem = garantirImagem(mapa, imagem, gerarId);
+    mapa = adicionarProp(comImagem.mapa, {
+      id: gerarId(),
+      nome: numerado(prop.nome, prop.quantidade, posicao.indice),
+      imagemId: comImagem.imagemId,
+      x: posicao.x + posicao.w / 2,
+      y: posicao.y + posicao.h / 2,
+      ...tamanhoDoProp(imagem, prop.tamanho),
+      rotacao: 0,
+      camadaId,
+    });
+  }
+  const obstaculos = postosProps.posicoes.filter((p) => props[Number(p.chave)]?.piso === false);
+  const ocupacaoDosTokens = comoParede(fundo.ocupacao, obstaculos);
+
   const grupos = tokens.map((token, i) => ({
     chave: String(i),
     nome: token.nome,
@@ -147,7 +210,7 @@ export function montarMapaGerado(entrada: {
     h: token.tamanho,
     onde: token.onde,
   }));
-  const { posicoes, avisos } = posicionar(grupos, fundo.ocupacao, fundo.comodos, entrada.aleatorio);
+  const { posicoes, avisos } = posicionar(grupos, ocupacaoDosTokens, fundo.comodos, entrada.aleatorio);
   // Na ordem do plano, para a lista de camadas ficar arrumada.
   const ordenadas = [...posicoes].sort((p, q) => Number(p.chave) - Number(q.chave) || p.indice - q.indice);
 
@@ -160,7 +223,7 @@ export function montarMapaGerado(entrada: {
     const t = posicao.w;
     mapa = adicionarToken(comImagem.mapa, {
       id: gerarId(),
-      nome: token.quantidade > 1 ? `${token.nome} ${posicao.indice + 1}` : token.nome,
+      nome: numerado(token.nome, token.quantidade, posicao.indice),
       imagemId: comImagem.imagemId,
       x: posicao.x + t / 2,
       y: posicao.y + t / 2,
@@ -171,5 +234,5 @@ export function montarMapaGerado(entrada: {
       descricao: token.descricao,
     });
   }
-  return { mapa, avisos: [...fundo.avisos, ...avisos] };
+  return { mapa, avisos: [...fundo.avisos, ...postosProps.avisos, ...avisos] };
 }
