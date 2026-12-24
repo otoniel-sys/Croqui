@@ -108,13 +108,14 @@ export const useGeradorStore = create<GeradorStore>()((set, get) => {
           if (recusa) return recusar(recusa);
         }
 
-        const resposta = await pedirIa(montarPedidoPlano(descricao, opcoes.povoar, candidatos, provedor, modelo, conexao));
+        const opcoesPlano = { povoar: opcoes.povoar, decorar: false };
+        const resposta = await pedirIa(montarPedidoPlano(descricao, opcoesPlano, candidatos, '', provedor, modelo, conexao));
         conferir();
         if (conexao === 'assinatura') {
           if (resposta.cota) useCotaStore.getState().receber(provedor, resposta.cota);
           else void useCotaStore.getState().atualizar(provedor);
         }
-        const lido = lerRespostaPlano(resposta.texto, candidatos, opcoes.povoar);
+        const lido = lerRespostaPlano(resposta.texto, candidatos, opcoesPlano);
         if ('erro' in lido) return recusar(lido.erro);
         const { plano } = lido;
         set({ fase: 'montando' });

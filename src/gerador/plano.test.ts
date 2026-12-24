@@ -48,6 +48,8 @@ function candidatosDe(n: number): Candidato[] {
   return escolherCandidatos('', lista, Object.fromEntries(lista.map((local) => [local.id, leituraDe(local)])));
 }
 
+const TUDO = { povoar: true, decorar: true };
+
 function resposta(mudar: Record<string, unknown> = {}): string {
   return JSON.stringify({
     nome: 'Porão do ritual',
@@ -63,6 +65,9 @@ function resposta(mudar: Record<string, unknown> = {}): string {
         onde: 'Sala',
         etiquetas: ['zumbi', 'sangue'],
       },
+    ],
+    props: [
+      { nome: 'Círculo ritual', quantidade: 1, tamanho: 3, piso: true, onde: 'Sala', etiquetas: ['pentagrama', 'sangue'] },
     ],
     ...mudar,
   });
@@ -90,7 +95,7 @@ describe('escolherCandidatos', () => {
 describe('montarPedidoPlano', () => {
   it('vai sem imagem e sem a ocupação, com o resumo de cada local e o catálogo', () => {
     const candidatos = candidatosDe(2);
-    const pedido = montarPedidoPlano('porão', true, candidatos, 'claude', 'sonnet', 'assinatura');
+    const pedido = montarPedidoPlano('porão', TUDO, candidatos, 'Luzes: vela', 'claude', 'sonnet', 'assinatura');
     expect(pedido.imagem).toBeNull();
     expect(pedido.modelo).toBe('sonnet');
     expect(pedido.texto).toContain('porão');
@@ -98,12 +103,24 @@ describe('montarPedidoPlano', () => {
     expect(pedido.texto).toContain('Criaturas: Zumbi de Sangue');
     expect(pedido.texto).not.toContain('#..#');
     expect(pedido.texto).not.toContain('Não povoe');
+    expect(pedido.texto).not.toContain('Não decore');
   });
 
   it('sem povoar, pede tokens vazio', () => {
-    expect(montarPedidoPlano('x', false, candidatosDe(1), 'claude', 'sonnet', 'api').texto).toContain(
-      'Não povoe: devolva tokens como lista vazia.',
-    );
+    expect(
+      montarPedidoPlano('x', { povoar: false, decorar: true }, candidatosDe(1), 'Luzes: vela', 'claude', 'sonnet', 'api')
+        .texto,
+    ).toContain('Não povoe: devolva tokens como lista vazia.');
+  });
+
+  it('o pedido leva o vocabulário de props, ou avisa que não há props', () => {
+    const com = montarPedidoPlano('x', TUDO, candidatosDe(1), 'Luzes: vela, tocha', 'claude', 'sonnet', 'api').texto;
+    expect(com).toContain('Props do banco:\nLuzes: vela, tocha');
+    const sem = montarPedidoPlano('x', TUDO, candidatosDe(1), '', 'claude', 'sonnet', 'api').texto;
+    expect(sem).toContain('Sem props no banco: devolva props como lista vazia.');
+    const semDecorar = montarPedidoPlano('x', { povoar: true, decorar: false }, candidatosDe(1), 'Luzes: vela', 'claude', 'sonnet', 'api').texto;
+    expect(semDecorar).toContain('Não decore: devolva props como lista vazia.');
+    expect(semDecorar).not.toContain('Luzes: vela');
   });
 
   it('o resumo tem código, nome, grade, descrição, etiquetas, cômodos e passagens', () => {
@@ -122,8 +139,8 @@ describe('montarPedidoPlano', () => {
 
 describe('lerRespostaPlano', () => {
   const candidatos = candidatosDe(3);
-  const plano = (texto: string, povoar = true) => {
-    const r = lerRespostaPlano(texto, candidatos, povoar);
+  const plano = (texto: string, povoar = true, decorar = true) => {
+    const r = lerRespostaPlano(texto, candidatos, { povoar, decorar });
     if ('erro' in r) throw new Error(r.erro);
     return r.plano;
   };
@@ -143,19 +160,22 @@ describe('lerRespostaPlano', () => {
         etiquetas: ['zumbi', 'sangue'],
       },
     ]);
+    expect(p.props).toEqual([
+      { nome: 'Círculo ritual', quantidade: 1, tamanho: 3, piso: true, onde: 'Sala', etiquetas: ['pentagrama', 'sangue'] },
+    ]);
     expect(p.avisos).toEqual([]);
   });
 
   it('JSON quebrado ou fora do formato vira erro', () => {
-    expect(lerRespostaPlano('{', candidatos, true)).toEqual({ erro: 'A IA não devolveu um JSON válido.' });
-    expect(lerRespostaPlano(JSON.stringify({ nome: 'x' }), candidatos, true)).toHaveProperty('erro');
+    expect(lerRespostaPlano('{', candidatos, TUDO)).toEqual({ erro: 'A IA não devolveu um JSON válido.' });
+    expect(lerRespostaPlano(JSON.stringify({ nome: 'x' }), candidatos, TUDO)).toHaveProperty('erro');
   });
 
   it('código que não existe é descartado; nenhum válido é erro', () => {
     const p = plano(resposta({ locais: ['L9', 'l2'] }));
     expect(p.leituras).toEqual([candidatos[1]!.leitura]);
     expect(p.avisos).toEqual(['A IA citou um local que não existe (L9).']);
-    expect(lerRespostaPlano(resposta({ locais: ['L9'] }), candidatos, true)).toEqual({
+    expect(lerRespostaPlano(resposta({ locais: ['L9'] }), candidatos, TUDO)).toEqual({
       erro: 'A IA não escolheu nenhum local do banco.',
     });
   });
@@ -186,5 +206,25 @@ describe('lerRespostaPlano', () => {
     const token = JSON.parse(resposta()).tokens[0];
     expect(plano(resposta({ tokens: [{ ...token, nome: '  ' }] })).tokens).toEqual([]);
     expect(plano(resposta(), false).tokens).toEqual([]);
+  });
+
+  it('props: quantidade, tamanho e total limitados', () => {
+    const prop = JSON.parse(resposta()).props[0];
+    expect(plano(resposta({ props: [{ ...prop, quantidade: 50, tamanho: 9 }] })).props[0]).toMatchObject({
+      quantidade: 10,
+      tamanho: 6,
+    });
+    expect(plano(resposta({ props: [{ ...prop, quantidade: 0, tamanho: 0 }] })).props[0]).toMatchObject({
+      quantidade: 1,
+      tamanho: 1,
+    });
+    const muitos = plano(resposta({ props: Array.from({ length: 4 }, () => ({ ...prop, quantidade: 9 })) }));
+    expect(muitos.props.reduce((soma, p) => soma + p.quantidade, 0)).toBe(30);
+    expect(muitos.avisos).toEqual(['A IA pediu mais de 30 props; usei os 30 primeiros.']);
+    expect(plano(resposta({ props: [{ ...prop, nome: ' ' }] })).props).toEqual([]);
+  });
+
+  it('sem decorar, os props vêm vazios', () => {
+    expect(plano(resposta(), true, false).props).toEqual([]);
   });
 });

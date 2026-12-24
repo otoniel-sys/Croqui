@@ -18,6 +18,9 @@ export type Candidato = { codigo: string; local: Local; leitura: LeituraMapa };
 export const MAX_CANDIDATOS = 40;
 const MAX_POR_TOKEN = 10;
 const MAX_TOKENS = 40;
+const MAX_POR_PROP = 10;
+const MAX_PROPS = 30;
+const MAX_TAMANHO_PROP = 6;
 const NOME_PADRAO = 'Mapa gerado';
 /** Palavras de 3 letras ou mais que não dizem nada sobre o lugar. */
 const SEM_SENTIDO = new Set(['com', 'uma', 'uns', 'dos', 'das', 'nos', 'nas', 'que', 'para', 'por', 'sem', 'num', 'numa', 'mas', 'tem']);
@@ -37,6 +40,16 @@ const esquemaRespostaPlano = z.strictObject({
       etiquetas: z.array(z.string()),
     }),
   ),
+  props: z.array(
+    z.strictObject({
+      nome: z.string(),
+      quantidade: z.int(),
+      tamanho: z.int(),
+      piso: z.boolean(),
+      onde: z.string(),
+      etiquetas: z.array(z.string()),
+    }),
+  ),
 });
 
 /** JSON Schema da resposta, aceito pelo modo estrito dos três provedores. */
@@ -52,7 +65,13 @@ export const INSTRUCOES_PLANO = `Você monta cenas de RPG de terror investigativ
   - tamanho: 1, 2 ou 3 quadrados de lado; só criaturas grandes passam de 1.
   - descricao: uma ou duas frases para o mestre, sem atributos nem ficha.
   - onde: o nome de um cômodo do local escolhido, como está na lista, ou "qualquer".
-  - etiquetas: até 6 palavras em português, minúsculas, sem acento, para achar a imagem (zumbi, sangue, cultista…).`;
+  - etiquetas: até 6 palavras em português, minúsculas, sem acento, para achar a imagem (zumbi, sangue, cultista…).
+- props: objetos postos no chão do battlemap, escolhidos pelo vocabulário de props. O battlemap já tem a mobília desenhada: prefira o que dá clima à cena (sangue, símbolos, velas, corpos, papéis, itens) e só ponha móveis se o pedido pedir.
+  - quantidade: de 1 a 10.
+  - tamanho: o lado maior em quadrados, de 1 a 6 (vela 1, corpo 2, círculo ritual 3).
+  - piso: true se dá para pisar em cima (sangue, tapete, círculo, papéis); false se é obstáculo (mesa, caixão, estátua).
+  - onde: o nome de um cômodo do local escolhido, como está na lista, ou "qualquer".
+  - etiquetas: até 6 palavras do vocabulário, minúsculas, sem acento.`;
 
 function palavrasDaDescricao(descricao: string): string[] {
   return [
@@ -101,10 +120,14 @@ export function resumoDoCandidato({ codigo, local, leitura }: Candidato): string
   ].join(' | ');
 }
 
+export type OpcoesPlano = { povoar: boolean; decorar: boolean };
+
+/** `vocabulario`: o de `vocabularioDeProps`; vazio quando não há props no banco. */
 export function montarPedidoPlano(
   descricao: string,
-  povoar: boolean,
+  opcoes: OpcoesPlano,
   candidatos: Candidato[],
+  vocabulario: string,
   provedor: Provedor,
   modelo: string,
   conexao: Conexao,
@@ -114,7 +137,10 @@ export function montarPedidoPlano(
     `Locais:\n${candidatos.map(resumoDoCandidato).join('\n')}`,
     `Catálogo:\n${catalogoParaIa(CATALOGO_OP)}`,
   ];
-  if (!povoar) partes.push('Não povoe: devolva tokens como lista vazia.');
+  if (!opcoes.povoar) partes.push('Não povoe: devolva tokens como lista vazia.');
+  if (!opcoes.decorar) partes.push('Não decore: devolva props como lista vazia.');
+  else if (vocabulario.trim() === '') partes.push('Sem props no banco: devolva props como lista vazia.');
+  else partes.push(`Props do banco:\n${vocabulario}`);
   return {
     provedor,
     conexao,
@@ -127,20 +153,55 @@ export function montarPedidoPlano(
 }
 
 export type TokenPlanejado = TokenDoPlano & { etiquetas: string[] };
+/** `tamanho`: o lado maior em quadrados. `piso`: dá para pôr token em cima. */
+export type PropDoPlano = {
+  nome: string;
+  quantidade: number;
+  tamanho: number;
+  piso: boolean;
+  onde: string;
+  etiquetas: string[];
+};
 export type PlanoConferido = {
   nome: string;
   leituras: [LeituraMapa] | [LeituraMapa, LeituraMapa];
   lado: 'leste' | 'sul';
   tokens: TokenPlanejado[];
+  props: PropDoPlano[];
   avisos: string[];
 };
 
 const limitar = (valor: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(valor)));
 
+/**
+ * Cada peça com nome, com a quantidade entre 1 e `porPeca` e o total até `total`. `cortou` diz se
+ * alguma quantidade foi reduzida pelo total.
+ */
+function limitarQuantidades<T extends { nome: string; quantidade: number }>(
+  pecas: T[],
+  porPeca: number,
+  total: number,
+): { pecas: T[]; cortou: boolean } {
+  const aceitas: T[] = [];
+  let soma = 0;
+  let cortou = false;
+  for (const peca of pecas) {
+    const nome = peca.nome.trim();
+    if (nome === '') continue;
+    const pedida = limitar(peca.quantidade, 1, porPeca);
+    const quantidade = Math.min(pedida, total - soma);
+    if (quantidade < pedida) cortou = true;
+    if (quantidade <= 0) break;
+    soma += quantidade;
+    aceitas.push({ ...peca, nome, quantidade });
+  }
+  return { pecas: aceitas, cortou };
+}
+
 export function lerRespostaPlano(
   texto: string,
   candidatos: Candidato[],
-  povoar: boolean,
+  opcoes: OpcoesPlano,
 ): { plano: PlanoConferido } | { erro: string } {
   let dados: unknown;
   try {
@@ -169,21 +230,13 @@ export function lerRespostaPlano(
   if (escolhidos.length > 2) avisos.push('A IA escolheu mais de dois locais; usei os dois primeiros.');
 
   const tokens: TokenPlanejado[] = [];
-  if (povoar) {
-    let total = 0;
-    let cortou = false;
-    for (const token of resposta.tokens) {
-      const nome = token.nome.trim();
-      if (nome === '') continue;
-      const pedida = limitar(token.quantidade, 1, MAX_POR_TOKEN);
-      const quantidade = Math.min(pedida, MAX_TOKENS - total);
-      if (quantidade < pedida) cortou = true;
-      if (quantidade <= 0) break;
-      total += quantidade;
+  if (opcoes.povoar) {
+    const { pecas, cortou } = limitarQuantidades(resposta.tokens, MAX_POR_TOKEN, MAX_TOKENS);
+    for (const token of pecas) {
       tokens.push({
-        nome,
+        nome: token.nome,
         categoria: token.categoria,
-        quantidade,
+        quantidade: token.quantidade,
         tamanho: limitar(token.tamanho, 1, 3) as 1 | 2 | 3,
         descricao: token.descricao.trim(),
         onde: token.onde.trim(),
@@ -193,12 +246,29 @@ export function lerRespostaPlano(
     if (cortou) avisos.push(`A IA pediu mais de ${MAX_TOKENS} tokens; usei os ${MAX_TOKENS} primeiros.`);
   }
 
+  const props: PropDoPlano[] = [];
+  if (opcoes.decorar) {
+    const { pecas, cortou } = limitarQuantidades(resposta.props, MAX_POR_PROP, MAX_PROPS);
+    for (const prop of pecas) {
+      props.push({
+        nome: prop.nome,
+        quantidade: prop.quantidade,
+        tamanho: limitar(prop.tamanho, 1, MAX_TAMANHO_PROP),
+        piso: prop.piso,
+        onde: prop.onde.trim(),
+        etiquetas: prop.etiquetas,
+      });
+    }
+    if (cortou) avisos.push(`A IA pediu mais de ${MAX_PROPS} props; usei os ${MAX_PROPS} primeiros.`);
+  }
+
   return {
     plano: {
       nome: resposta.nome.trim() || NOME_PADRAO,
       leituras: segundo ? [primeiro.leitura, segundo.leitura] : [primeiro.leitura],
       lado: resposta.lado,
       tokens,
+      props,
       avisos,
     },
   };

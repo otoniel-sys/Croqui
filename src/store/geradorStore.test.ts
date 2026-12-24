@@ -41,6 +41,7 @@ function plano(mudar: Record<string, unknown> = {}) {
           etiquetas: ['zumbi'],
         },
       ],
+      props: [],
       ...mudar,
     }),
     cota: null,
