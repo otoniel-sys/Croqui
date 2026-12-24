@@ -4,19 +4,13 @@
 
 ## Onde paramos (atualizado em 2026-12-24)
 
-**As Etapas 1 a 7 e a 7B estão concluídas. A Etapa 8 está no `main`, e as melhorias do gerador estão prontas no ramo `melhorias-do-gerador`, à espera do teste do usuário.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes. Gerar mapa (Ctrl+G) escolhe um local lido do banco, põe props e tokens e abre o resultado no editor.
+**As Etapas 1 a 7 e a 7B estão concluídas. A Etapa 8 e as melhorias do gerador (props no chão e tokens espalhados) estão no `main`; as melhorias foram testadas pelo usuário em 2026-12-24.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes. Gerar mapa (Ctrl+G) escolhe um local lido do banco, põe props e tokens e abre o resultado no editor.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 ### Ao voltar, comece por aqui
 
-**1. Testar as melhorias do gerador no app (ramo `melhorias-do-gerador`).** Plano em `docs/superpowers/plans/2026-12-24-melhorias-do-gerador.md`. Com o OK do usuário, juntar no `main` e enviar. Testes:
-  1. Gerar mapa (Ctrl+G): aparece "Decorar com props", ligado, embaixo de "Povoar com tokens".
-  2. Gerar o prompt do teste de 2026-12-24 ("quero uma sala de casa suja de terra, com um circulo de ritual com sangue e 3 zumbis de sangue"): o círculo e o sangue saem como **props** do banco (imagens no chão, na camada do mapa), não como círculos com letra.
-  3. Os 3 zumbis ficam espalhados pela sala, não juntos no meio, e longe das paredes.
-  4. Nada em parede ou fora do mapa; os tokens podem ficar em cima de sangue ou do círculo, nunca em cima de mesa, caixão ou estátua.
-  5. O aviso diz "Mapa gerado com N tokens e M props."; um prop sem imagem no banco aparece como "ficou de fora".
-  6. Com "Decorar com props" desligado, o mapa sai sem props; Ctrl+Z desfaz mover um prop.
+**1. Melhorias do gerador: testadas pelo usuário e juntadas no `main` em 2026-12-24.** O prompt do teste (sala suja de terra, círculo de ritual com sangue e 3 zumbis de sangue) saiu com o círculo e o sangue como props do banco e os zumbis espalhados. Plano em `docs/superpowers/plans/2026-12-24-melhorias-do-gerador.md`.
 
 **Também da Etapa 8, ainda sem teste do usuário:** Gerar de novo, cancelar durante o pedido, dois lugares ligados lado a lado, a Rever leitura (clique direito num mapa lido) e "Importar outra pasta" abaixo da busca.
 
@@ -32,7 +26,7 @@
 ### O que foi feito em 2026-12-24
 
 - O usuário testou a geração: a 1ª pelo Gemini com a chave estourou o tempo (180 s, causa desconhecida); pela assinatura com o Opus funcionou. Importou `mapas/battlemaps`, `tokens/prontos` e `mapas/props` e leu 12 locais (16 lidos ao todo).
-- Melhorias do gerador, em 4 tarefas no ramo `melhorias-do-gerador`: tokens espalhados pelo cômodo e longe das paredes; a IA pede props do banco (vocabulário de até 15 palavras por pasta); props postos no chão antes dos tokens, com os que não são de piso virando obstáculo; interruptor "Decorar com props". Revisão final (Opus) com 2 achados importantes, corrigidos: prop com nome fora do vocabulário agora é achado pelas etiquetas, e o `config.mjs` da skill nunca sobrescreve as configurações do usuário. 462 testes TS e 116 Rust.
+- Melhorias do gerador, em 4 tarefas (testadas pelo usuário e juntadas no `main` no mesmo dia): tokens espalhados pelo cômodo e longe das paredes; a IA pede props do banco (vocabulário de até 15 palavras por pasta); props postos no chão antes dos tokens, com os que não são de piso virando obstáculo; interruptor "Decorar com props". Revisão final (Opus) com 2 achados importantes, corrigidos: prop com nome fora do vocabulário agora é achado pelas etiquetas, e o `config.mjs` da skill nunca sobrescreve as configurações do usuário. 462 testes TS e 116 Rust.
 - **Ficou para depois (da revisão das melhorias, não atrapalha o uso):** espalhar num mapa 100×100 aberto com 30 props e 40 tokens leva cerca de 1,7 s; falta um teste do prop grande indo para o cômodo vizinho; o prefixo `cinz` tira "cinzas" do vocabulário; o aviso "1 de X foram para Y" sem concordância; `cdp.mjs` sem prazo de conexão; arrastar um prop à mão usa 140 px por quadrado e deixa os props do pack (200 px) 1,43 vez maiores.
 
 ### O que foi feito em 2026-12-22
@@ -162,7 +156,7 @@
 | Tipos e lint | Passaram |
 | Testes automáticos | 248 de 248 (TypeScript) e 29 de 29 (Rust), em 2026-12-19 |
 | Janela do app | Abre; cria mapa com cor, textura ou battlemap; biblioteca funcionando |
-| Git | Etapas 1 a 8 em `main` (a 8 sem o teste do usuário); tudo em https://github.com/otoniel-sys/Croqui |
+| Git | Etapas 1 a 8 e as melhorias do gerador em `main` (da Etapa 8, a geração foi testada; Gerar de novo e Rever leitura ainda não); tudo em https://github.com/otoniel-sys/Croqui |
 
 O botão de névoa continua apagado de propósito: ganha função na Etapa 11. Abrir e salvar funcionam a partir da Etapa 6.
 
@@ -516,7 +510,7 @@ src-tauri/src/
 - [x] Posicionar tokens só em quadrados livres; token genérico quando não houver imagem
 - [x] Banco de tokens de Ordem Paranormal: nomes e etiquetas, conferidos com o usuário
 - [x] Tela Rever leitura
-- [x] Props do banco no mapa gerado e tokens espalhados (2026-12-24, ramo `melhorias-do-gerador`)
+- [x] Props do banco no mapa gerado e tokens espalhados (testado pelo usuário em 2026-12-24)
 - [ ] Teste do usuário no app
 
 **Pronto quando:** descrever uma cena gera um mapa povoado, sem token em parede, que dá para ajustar e desfazer.
