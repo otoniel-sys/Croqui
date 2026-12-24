@@ -24,6 +24,10 @@
   --cor-critico: #ec7f4f;
   --cor-selecao: #f2c14e;
   --cor-fundo-modal: rgb(0 0 0 / 60%);
+  /* Marca: o marcador de evidência amarelo com o olho vermelho (src/components/marca/) */
+  --cor-marca: #f2c14e;
+  --cor-marca-base: #c49a3a;
+  --cor-marca-olho: #c23a42;
   /* Desenhadas pelo Konva sobre o mapa (lidas em src/editor/corDoTema.ts) */
   --cor-grade: rgb(0 0 0 / 45%);
   --cor-borda-mapa: #4b565a;
@@ -52,6 +56,8 @@
   --texto-14: 14px;
   --texto-16: 16px;
   --texto-20: 20px;
+  /* Só o nome Croqui na tela sem mapa */
+  --texto-marca: 36px;
   --peso-400: 400;
   --peso-500: 500;
   --peso-600: 600;
@@ -76,6 +82,8 @@
   --quadrado-canvas: 28px;
   --tamanho-miniatura: 72px;
   --tamanho-estrela: 24px;
+  --tamanho-simbolo: 18px;
+  --tamanho-simbolo-grande: 48px;
 
   --sombra-menu: 0 8px 24px rgb(0 0 0 / 45%);
   --sombra-modal: 0 16px 48px rgb(0 0 0 / 55%);

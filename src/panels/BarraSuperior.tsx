@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Marca } from '../components/marca/Marca';
 import { ContextMenu, type ItemMenu } from '../components/ui/ContextMenu';
 import { IconButton } from '../components/ui/IconButton';
 import { comando, type ComandoId } from '../editor/comandos';
@@ -75,7 +76,9 @@ export function BarraSuperior() {
   return (
     <header className={css.topo}>
       <nav className={css.menus} aria-label="Menu principal">
-        <span className={css.marca}>Croqui</span>
+        <span className={css.marca}>
+          <Marca />
+        </span>
         {MENUS.map(({ nome }, indice) => (
           <button
             key={nome}

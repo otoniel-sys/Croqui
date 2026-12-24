@@ -19,7 +19,9 @@
 - Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
 - Se quiser, comprar o pack de tokens de personagens. Sem ele, o gerador usa o token genérico (círculo com a cor da categoria e a inicial) quando faltar imagem.
 
-**3. Agora: Etapa 9 (exportar para o TTS). O plano está escrito e espera a aprovação do usuário:** `docs/superpowers/plans/2026-12-24-exportar-para-o-tts.md` (ramo `etapa-9-exportar-tts`). Antes de construir:
+**Antes da Etapa 9:** o usuário confere a identidade visual nova no app (ramo `identidade-visual`) e diz se junta no `main`.
+
+**3. Depois: Etapa 9 (exportar para o TTS). O plano está escrito e espera a aprovação do usuário:** `docs/superpowers/plans/2026-12-24-exportar-para-o-tts.md` (ramo `etapa-9-exportar-tts`). Antes de construir:
 - o usuário aprova o plano e as 4 decisões dele (fundo em JPEG 90 em vez de PNG, lado máximo de 8.192 px, fundo como `Custom_Tile` travado, 1 unidade do TTS por quadrado);
 - o usuário cria a conta e o projeto grátis no Supabase (ou autoriza criar pelo conector) e o bucket público `croqui`; a chave secreta ele digita só no Croqui, nunca no chat;
 - no meio da construção (Tarefa 4) há uma calibração no TTS com o usuário: carregar "Croqui - calibracao" e dizer quanto o tile e os tokens medem. É a única parada.
@@ -30,6 +32,7 @@ O GPT pela assinatura ficou para depois. Para conferir o formato, `matanlurey/tt
 
 ### O que foi feito em 2026-12-24
 
+- Identidade visual (ramo `identidade-visual`, ainda fora do `main`): o símbolo é um marcador de evidência amarelo com um olho vermelho, escolhido pelo usuário entre 3 versões. Ele virou o ícone do app (todos os tamanhos saem de `src-tauri/icons/croqui.svg` com `npx tauri icon`) e aparece na barra de cima e em destaque na tela sem mapa, onde a planta ganhou um marcador ao lado do círculo de ritual. Proposta em `docs/superpowers/specs/2026-12-24-identidade-visual-design.md`. Falta o usuário ver no app e dar o OK para juntar no `main`.
 - Plano da Etapa 9 escrito. O usuário deixou ler os Saved Objects deste PC como modelo (só ler); os campos estão em "Anotações para a exportação". Ele joga online, então as imagens vão por link (Supabase), e ainda não tem conta no Supabase.
 - O usuário testou a geração: a 1ª pelo Gemini com a chave estourou o tempo (180 s, causa desconhecida); pela assinatura com o Opus funcionou. Importou `mapas/battlemaps`, `tokens/prontos` e `mapas/props` e leu 12 locais (16 lidos ao todo).
 - Melhorias do gerador, em 4 tarefas (testadas pelo usuário e juntadas no `main` no mesmo dia): tokens espalhados pelo cômodo e longe das paredes; a IA pede props do banco (vocabulário de até 15 palavras por pasta); props postos no chão antes dos tokens, com os que não são de piso virando obstáculo; interruptor "Decorar com props". Revisão final (Opus) com 2 achados importantes, corrigidos: prop com nome fora do vocabulário agora é achado pelas etiquetas, e o `config.mjs` da skill nunca sobrescreve as configurações do usuário. 462 testes TS e 116 Rust.

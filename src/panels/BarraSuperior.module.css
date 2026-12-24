@@ -9,8 +9,8 @@
   padding: 0 var(--espaco-12);
 }
 .marca {
-  margin-right: var(--espaco-12);
-  font: var(--peso-600) var(--texto-16) / 1 var(--fonte-titulo);
+  display: flex;
+  margin-right: var(--espaco-16);
 }
 .menu {
   height: var(--altura-sm);
