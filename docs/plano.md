@@ -2,37 +2,38 @@
 
 **Status:** editor (Etapas 0 a 3) aprovado em 2026-12-03. Nova ordem, com o gerador de mapas, aprovada em 2026-12-04. A proposta do gerador está em `docs/superpowers/specs/2026-12-04-gerador-de-mapas-design.md`.
 
-## Onde paramos (atualizado em 2026-12-22, fim do dia)
+## Onde paramos (atualizado em 2026-12-24)
 
-**As Etapas 1 a 7 e a 7B estão concluídas, e a Etapa 8 está construída e no `main` (falta o teste do usuário no app).** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes.
+**As Etapas 1 a 7 e a 7B estão concluídas. A Etapa 8 está no `main`, e as melhorias do gerador estão prontas no ramo `melhorias-do-gerador`, à espera do teste do usuário.** Já dá para criar um mapa (cor, textura ou battlemap), ver a grade, dar zoom e mover a câmera. A biblioteca importa pastas de mapas, tokens e props, mostra miniaturas, busca, favorita e lembra tudo ao reabrir; clicar num mapa abre o Novo mapa com ele. Tokens e props vão da biblioteca para o mapa arrastando, e dá para mover, girar, redimensionar, duplicar, excluir, ordenar, editar as propriedades e organizar as camadas, tudo com desfazer. O mapa é salvo num arquivo `.mapa.json` com as imagens copiadas ao lado, abre de novo mesmo depois de mudar de pasta, avisa antes de perder alterações e aparece em Meus mapas e nos recentes. Gerar mapa (Ctrl+G) escolhe um local lido do banco, põe props e tokens e abre o resultado no editor.
 
 **Rumo do projeto:** o Croqui vai **gerar e povoar mapas a partir de uma descrição**, usando a IA do próprio usuário (Claude, Gemini ou GPT) e um banco de mapas e tokens. O editor serve para conferir e ajustar o resultado antes de mandar para o TTS.
 
 ### Ao voltar, comece por aqui
 
-**1. Testar a Etapa 8 no app (Gerar do banco e povoar).** A pedido do usuário, ela foi juntada no `main` e enviada ao GitHub em 2026-12-22 **antes** do teste dele, depois de duas revisões do código. Use a lista de testes abaixo; o que falhar vira correção direto no `main` (ou num ramo novo, se for grande).
-- Gerar de verdade ainda não foi testado: a configuração do usuário é Gemini **pela chave de API**. Para gerar pela assinatura, o usuário escolhe Assinatura em Configurações de IA (o Croqui nunca troca sozinho).
-- Testes no app:
-  1. IA → Gerar mapa (Ctrl+G): a janela abre com o cursor na descrição; com ela vazia, "Gerar mapa" fica apagado.
-  2. Para gerar pela assinatura, escolher Assinatura em Configurações de IA (pela chave, cada pedido é cobrado).
-  3. Descrever uma cena (ex.: "Porão de uma igreja com 3 zumbis de sangue e um cultista ferido") e gerar: aparece "Pedindo o plano à IA…" com o cronômetro, o mapa abre e sai o aviso "Mapa gerado com N tokens.".
-  4. Nenhum token em parede ou fora do mapa; criaturas com imagem do banco; quem não tem imagem vira o círculo com a inicial.
-  5. Com "Povoar com tokens" desligado, vem só o fundo.
-  6. Pedir dois lugares ligados (ex.: "a igreja e o porão dela"): os dois mapas lado a lado.
-  7. Mover um token e Ctrl+Z desfazer.
-  8. IA → Gerar de novo: a janela abre com a mesma descrição; ao gerar, pergunta antes de trocar o mapa.
-  9. Cancelar durante "Pedindo o plano à IA…": a janela fecha e nenhum mapa aparece depois.
-  10. Biblioteca, aba Mapas: os locais lidos têm a marca "Lido"; clique direito → Rever leitura; clicar troca o quadrado, arrastar pinta, "Desfazer tudo" volta; Salvar e reabrir mostra a correção.
-  11. Clique direito num mapa não lido: "Rever leitura" apagado; "Novo mapa com esta imagem" abre o Novo mapa.
-  12. "Importar outra pasta" aparece abaixo da busca; em Ler o banco, a lista "Confira o tamanho" cita a Igreja 13x26 - Porão.
+**1. Testar as melhorias do gerador no app (ramo `melhorias-do-gerador`).** Plano em `docs/superpowers/plans/2026-12-24-melhorias-do-gerador.md`. Com o OK do usuário, juntar no `main` e enviar. Testes:
+  1. Gerar mapa (Ctrl+G): aparece "Decorar com props", ligado, embaixo de "Povoar com tokens".
+  2. Gerar o prompt do teste de 2026-12-24 ("quero uma sala de casa suja de terra, com um circulo de ritual com sangue e 3 zumbis de sangue"): o círculo e o sangue saem como **props** do banco (imagens no chão, na camada do mapa), não como círculos com letra.
+  3. Os 3 zumbis ficam espalhados pela sala, não juntos no meio, e longe das paredes.
+  4. Nada em parede ou fora do mapa; os tokens podem ficar em cima de sangue ou do círculo, nunca em cima de mesa, caixão ou estátua.
+  5. O aviso diz "Mapa gerado com N tokens e M props."; um prop sem imagem no banco aparece como "ficou de fora".
+  6. Com "Decorar com props" desligado, o mapa sai sem props; Ctrl+Z desfaz mover um prop.
+
+**Também da Etapa 8, ainda sem teste do usuário:** Gerar de novo, cancelar durante o pedido, dois lugares ligados lado a lado, a Rever leitura (clique direito num mapa lido) e "Importar outra pasta" abaixo da busca.
 
 **2. O que só o usuário pode fazer:**
-- Ler mais locais em Ler o banco (Ctrl+Shift+L), aos poucos, pela assinatura. Só 3 estão lidos: Cemitério, Igreja 13x26 e Igreja 13x26 - Porão. O gerador só vai escolher entre os locais lidos.
-- Pôr o tamanho certo em quadrados no nome das pastas `Cemitério` e `Igreja 13x26 - Porão`, que ficaram com a grade errada ou estimada. Depois de renomear, ler as duas de novo.
+- 8 das 16 leituras ficaram com a grade estimada: conferir na Rever leitura ou pôr o tamanho no nome da pasta e ler de novo. Um local deu erro na última leitura ("Tentar de novo os que falharam" em Ler o banco).
 - Decidir o que apagar de `descartes/`, inclusive a pasta 6. Nada foi apagado.
 - Se quiser, comprar o pack de tokens de personagens. Sem ele, o gerador usa o token genérico (círculo com a cor da categoria e a inicial) quando faltar imagem.
 
-**3. Depois da Etapa 8:** Etapa 9 (exportar para o TTS). Já há exemplos reais de Saved Objects neste PC (ver "Anotações para a exportação"); antes de usá-los, perguntar ao usuário se servem de modelo. O GPT pela assinatura também ficou para depois; por enquanto ele funciona só com chave de API.
+**3. Depois:** Etapa 9 (exportar para o TTS). Já há exemplos reais de Saved Objects neste PC (ver "Anotações para a exportação"); antes de usá-los, perguntar ao usuário se servem de modelo. Para conferir o formato, `matanlurey/tts-save-format` (GitHub) tem o JSON Schema dos saves do TTS; serve de referência, não substitui o arquivo real. O GPT pela assinatura também ficou para depois.
+
+**Ferramentas novas (2026-12-24):** `npm run checar` roda tsc, lint, testes e cargo juntos (`-- --rapido` pula o cargo). A skill do projeto `conferir-no-app` (`.claude/skills/`) abre o app com a depuração do WebView2, tira foto, roda código na janela e guarda e devolve as configurações do usuário.
+
+### O que foi feito em 2026-12-24
+
+- O usuário testou a geração: a 1ª pelo Gemini com a chave estourou o tempo (180 s, causa desconhecida); pela assinatura com o Opus funcionou. Importou `mapas/battlemaps`, `tokens/prontos` e `mapas/props` e leu 12 locais (16 lidos ao todo).
+- Melhorias do gerador, em 4 tarefas no ramo `melhorias-do-gerador`: tokens espalhados pelo cômodo e longe das paredes; a IA pede props do banco (vocabulário de até 15 palavras por pasta); props postos no chão antes dos tokens, com os que não são de piso virando obstáculo; interruptor "Decorar com props". Revisão final (Opus) com 2 achados importantes, corrigidos: prop com nome fora do vocabulário agora é achado pelas etiquetas, e o `config.mjs` da skill nunca sobrescreve as configurações do usuário. 462 testes TS e 116 Rust.
+- **Ficou para depois (da revisão das melhorias, não atrapalha o uso):** espalhar num mapa 100×100 aberto com 30 props e 40 tokens leva cerca de 1,7 s; falta um teste do prop grande indo para o cômodo vizinho; o prefixo `cinz` tira "cinzas" do vocabulário; o aviso "1 de X foram para Y" sem concordância; `cdp.mjs` sem prazo de conexão; arrastar um prop à mão usa 140 px por quadrado e deixa os props do pack (200 px) 1,43 vez maiores.
 
 ### O que foi feito em 2026-12-22
 
@@ -515,6 +516,7 @@ src-tauri/src/
 - [x] Posicionar tokens só em quadrados livres; token genérico quando não houver imagem
 - [x] Banco de tokens de Ordem Paranormal: nomes e etiquetas, conferidos com o usuário
 - [x] Tela Rever leitura
+- [x] Props do banco no mapa gerado e tokens espalhados (2026-12-24, ramo `melhorias-do-gerador`)
 - [ ] Teste do usuário no app
 
 **Pronto quando:** descrever uma cena gera um mapa povoado, sem token em parede, que dá para ajustar e desfazer.
