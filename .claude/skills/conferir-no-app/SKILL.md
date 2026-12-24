@@ -15,6 +15,8 @@ Conferir pela tela pode gravar leituras, pastas e modelos em `%APPDATA%/com.croq
 node .claude/skills/conferir-no-app/config.mjs guardar "<scratchpad>/copia-config"
 ```
 
+Se a pasta já tem uma cópia, o script recusa: use uma pasta nova. Nunca use `--forcar` só para passar, porque a cópia velha pode ser a única boa.
+
 ## 2. Abrir o app
 
 1. Confira se já há um app aberto: `Get-NetTCPConnection -LocalPort 1420 -State Listen` (PowerShell). Se houver, ele pode ser do usuário. Pergunte antes de fechar.
@@ -23,6 +25,9 @@ node .claude/skills/conferir-no-app/config.mjs guardar "<scratchpad>/copia-confi
    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222" npm run tauri dev > "<scratchpad>/tauri-dev.log" 2>&1
    ```
 3. Espere o processo `croqui.exe` aparecer (`Get-Process croqui`). A primeira compilação do Rust leva alguns minutos.
+4. Espere a interface montar: `document.readyState` fica `complete` antes do React desenhar a tela. Espere até haver botões (`document.querySelectorAll('button').length > 3`).
+
+Enquanto a porta 9222 está aberta, qualquer programa do PC pode controlar a janela, inclusive comandos que gastam a cota da IA. Feche o app quando terminar, ou reabra sem a porta antes de entregar ao usuário.
 
 ## 3. Conferir
 
@@ -44,7 +49,7 @@ node .claude/skills/conferir-no-app/cdp.mjs eval "<scratchpad>/passo.js"   # có
    ```bash
    node .claude/skills/conferir-no-app/config.mjs devolver "<scratchpad>/copia-config"
    ```
-   O resultado tem que ser `igual` nos dois arquivos.
+   O resultado tem que ser `igual` nos dois arquivos. Antes de devolver, o script guarda os arquivos daquele momento em `<pasta>/antes-de-devolver-<data>/`. Assim, nada que o usuário tenha feito se perde de vez.
 
 Se o app ficar aberto para o usuário testar, não devolva nada: o que ele fizer no teste é dele.
 
