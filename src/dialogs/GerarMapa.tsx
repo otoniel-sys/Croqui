@@ -66,6 +66,13 @@ export function GerarMapa({ descricaoInicial }: { descricaoInicial: string }) {
   const { fase, inicio, erro, gerar, cancelar } = useGeradorStore();
   const [descricao, setDescricao] = useState(descricaoInicial);
   const [povoar, setPovoar] = useState(true);
+  const [decorar, setDecorar] = useState(true);
+  const temProps = useBibliotecaStore((estado) =>
+    estado.pastas.some((pasta) => {
+      const conteudo = estado.conteudo[pasta.caminho];
+      return pasta.categoria === 'props' && conteudo?.estado === 'pronta' && conteudo.itens.length > 0;
+    }),
+  );
 
   // Um erro de antes não vale para esta janela.
   useEffect(() => useGeradorStore.setState({ erro: null }), []);
@@ -98,6 +105,7 @@ export function GerarMapa({ descricaoInicial }: { descricaoInicial: string }) {
     // Os botões "mesmo assim" são o OK do usuário para o login desconhecido e a cota alta.
     const aberto = await gerar(descricao, {
       povoar,
+      decorar: decorar && temProps,
       aceitaLoginDesconhecido: situacao === 'desconhecido',
       aceitaCotaAlta: nivel === 'critico',
     });
@@ -219,6 +227,8 @@ export function GerarMapa({ descricaoInicial }: { descricaoInicial: string }) {
         <span className={css.dica}>Ctrl+Enter gera.</span>
       </label>
       <Toggle rotulo="Povoar com tokens" ligado={povoar} onChange={setPovoar} />
+      <Toggle rotulo="Decorar com props" ligado={decorar && temProps} desativado={!temProps} onChange={setDecorar} />
+      {!temProps && <p className={css.nota}>Importe uma pasta de props na biblioteca para decorar.</p>}
       <p className={css.nota}>
         A IA escolhe entre {lidos === 1 ? 'o único local lido' : `os ${lidos} locais lidos`} do banco, com{' '}
         {ROTULO_PROVEDOR[provedor]}.

@@ -14,12 +14,18 @@ vi.mock('../platform/tokenGenerico', () => generico);
 
 const M = 'C:/Croqui/mapas';
 const T = 'C:/Croqui/tokens';
+const P = 'C:/Croqui/props';
 
 const [mapa] = criarItens({ caminho: M, categoria: 'mapas' }, [
   { caminho: `${M}/Porão 4x3/porao.jpg`, larguraPx: 560, alturaPx: 420 },
 ]) as [ItemBiblioteca];
 const tokens = criarItens({ caminho: T, categoria: 'tokens' }, [
   { caminho: `${T}/Criaturas/Zumbi de Sangue.png`, larguraPx: 256, alturaPx: 256 },
+]);
+
+const props = criarItens({ caminho: P, categoria: 'props' }, [
+  { caminho: `${P}/Símbolos e Rituais/pentagrama_vermelho.png`, larguraPx: 400, alturaPx: 400 },
+  { caminho: `${P}/Sangue, Manchas e Sujeira/mancha_sangue.png`, larguraPx: 200, alturaPx: 200 },
 ]);
 
 const sessao = (usado: number): JanelaCota[] => [{ janela: 'sessao', usado, renova: null }];
@@ -41,6 +47,7 @@ function plano(mudar: Record<string, unknown> = {}) {
           etiquetas: ['zumbi'],
         },
       ],
+      props: [],
       ...mudar,
     }),
     cota: null,
@@ -48,7 +55,7 @@ function plano(mudar: Record<string, unknown> = {}) {
 }
 
 /** Stores novos, com um local lido no banco e um token na biblioteca. */
-async function novosStores({ conexao = 'api' as 'api' | 'assinatura' } = {}) {
+async function novosStores({ conexao = 'api' as 'api' | 'assinatura', comProps = true } = {}) {
   vi.resetModules();
   const { useGeradorStore } = await import('./geradorStore');
   const { useBibliotecaStore } = await import('./bibliotecaStore');
@@ -78,6 +85,7 @@ async function novosStores({ conexao = 'api' as 'api' | 'assinatura' } = {}) {
     conteudo: {
       [M]: { estado: 'pronta', itens: [mapa] },
       [T]: { estado: 'pronta', itens: tokens },
+      ...(comProps ? { [P]: { estado: 'pronta' as const, itens: props } } : {}),
     },
   });
   useBancoStore.setState({ leituras: { [leitura.id]: leitura }, carregado: true });
@@ -102,7 +110,7 @@ describe('geradorStore', () => {
   it('gera o mapa com uma chamada de texto e o abre', async () => {
     const { useGeradorStore, useMapaStore, useAvisoStore } = await novosStores();
 
-    const aberto = await useGeradorStore.getState().gerar('Um porão com um zumbi', { povoar: true });
+    const aberto = await useGeradorStore.getState().gerar('Um porão com um zumbi', { povoar: true, decorar: true });
 
     expect(aberto).toBe(true);
     expect(ia.pedirIa).toHaveBeenCalledTimes(1);
@@ -124,7 +132,7 @@ describe('geradorStore', () => {
     let responder: (valor: unknown) => void = () => {};
     ia.pedirIa.mockReturnValue(new Promise((resolver) => (responder = resolver)));
 
-    const pedido = useGeradorStore.getState().gerar('Um porão', { povoar: true });
+    const pedido = useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true });
     await vi.waitFor(() => expect(ia.pedirIa).toHaveBeenCalled());
     expect(useGeradorStore.getState().fase).toBe('pedindo');
     useGeradorStore.getState().cancelar();
@@ -143,10 +151,10 @@ describe('geradorStore', () => {
       .mockReturnValueOnce(new Promise((_, rejeitar) => (falharA = rejeitar)))
       .mockReturnValueOnce(new Promise((resolver) => (responderB = resolver)));
 
-    const a = useGeradorStore.getState().gerar('Um porão', { povoar: true });
+    const a = useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true });
     await vi.waitFor(() => expect(ia.pedirIa).toHaveBeenCalledTimes(1));
     useGeradorStore.getState().cancelar();
-    const b = useGeradorStore.getState().gerar('Um porão', { povoar: true });
+    const b = useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true });
     await vi.waitFor(() => expect(ia.pedirIa).toHaveBeenCalledTimes(2));
     falharA({ tipo: 'rede', mensagem: 'Demorou demais.' });
 
@@ -160,7 +168,7 @@ describe('geradorStore', () => {
   it('o mapa gerado abre como não salvo: trocar por outro pergunta antes', async () => {
     const { useGeradorStore, useMapaStore } = await novosStores();
     const { temAlteracoes } = await import('./mapaStore');
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(true);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(true);
     expect(temAlteracoes(useMapaStore.getState())).toBe(true);
   });
 
@@ -168,7 +176,7 @@ describe('geradorStore', () => {
     const { useGeradorStore } = await novosStores({ conexao: 'assinatura' });
     ia.situacaoAssinatura.mockResolvedValue('loginApi');
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
 
     expect(ia.pedirIa).not.toHaveBeenCalled();
     expect(useGeradorStore.getState().erro).toContain('chave de API');
@@ -178,7 +186,7 @@ describe('geradorStore', () => {
     const { useGeradorStore } = await novosStores({ conexao: 'assinatura' });
     ia.cotaIa.mockResolvedValue(sessao(100));
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
 
     expect(ia.pedirIa).not.toHaveBeenCalled();
     expect(useGeradorStore.getState().erro).toBe('Você já usou 100% da sessão do Claude.');
@@ -188,11 +196,11 @@ describe('geradorStore', () => {
     const { useGeradorStore } = await novosStores({ conexao: 'assinatura' });
     ia.cotaIa.mockResolvedValue(sessao(92));
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
     expect(ia.pedirIa).not.toHaveBeenCalled();
     expect(useGeradorStore.getState().erro).toBe('A cota está em 92%. Confirme para gerar mesmo assim.');
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, aceitaCotaAlta: true })).toBe(true);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true, aceitaCotaAlta: true })).toBe(true);
     expect(ia.pedirIa).toHaveBeenCalledTimes(1);
     expect(ia.pedirIa.mock.calls[0]![0]).toMatchObject({ conexao: 'assinatura', modelo: 'sonnet' });
   });
@@ -202,7 +210,7 @@ describe('geradorStore', () => {
     const antes = useMapaStore.getState().aberturas;
     ia.pedirIa.mockRejectedValue({ tipo: 'limite', mensagem: 'Limite de uso do Claude.' });
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
 
     expect(useGeradorStore.getState()).toMatchObject({ fase: 'parado', erro: 'Limite de uso do Claude.' });
     expect(useMapaStore.getState().aberturas).toBe(antes);
@@ -221,7 +229,7 @@ describe('geradorStore', () => {
     });
     ia.pedirIa.mockResolvedValue(plano({ tokens: [semImagem('Delegado Ramos'), semImagem('Padre')] }));
 
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(true);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(true);
 
     expect(generico.garantirTokenGenerico.mock.calls).toEqual([
       ['npc', 'Delegado Ramos'],
@@ -233,14 +241,64 @@ describe('geradorStore', () => {
     ]);
   });
 
+  it('decora com os props do banco e avisa os que não acharam imagem', async () => {
+    const { useGeradorStore, useMapaStore, useAvisoStore } = await novosStores();
+    const prop = (nome: string, tamanho: number, etiquetas: string[]) => ({
+      nome,
+      quantidade: 1,
+      tamanho,
+      piso: true,
+      onde: 'Sala',
+      etiquetas,
+    });
+    const zumbis = JSON.parse(plano().texto).tokens.map((t: object) => ({ ...t, quantidade: 3 }));
+    ia.pedirIa.mockResolvedValue(
+      plano({
+        tokens: zumbis,
+        props: [
+          prop('Pentagrama de sangue', 2, ['pentagrama']),
+          prop('Mancha de sangue', 1, ['sangue']),
+          prop('Vela negra', 1, ['vela']),
+        ],
+      }),
+    );
+
+    expect(await useGeradorStore.getState().gerar('Um ritual', { povoar: true, decorar: true })).toBe(true);
+
+    expect(ia.pedirIa.mock.calls[0]![0].texto).toContain(
+      'Props do banco:\nSangue, Manchas e Sujeira: mancha, sangue\nSímbolos e Rituais: pentagrama',
+    );
+    const gerado = useMapaStore.getState().historico!.presente;
+    expect(gerado.props.map((p) => p.nome)).toEqual(['Pentagrama de sangue', 'Mancha de sangue']);
+    expect(gerado.imagens[gerado.props[0]!.imagemId]!.arquivo).toBe(`${P}/Símbolos e Rituais/pentagrama_vermelho.png`);
+    expect(textos(useAvisoStore.getState().avisos)).toEqual([
+      'Mapa gerado com 3 tokens e 2 props.\n1 prop sem imagem no banco ficou de fora: Vela negra.',
+    ]);
+  });
+
+  it('sem pasta de props, o pedido avisa a IA e o mapa sai sem props', async () => {
+    const { useGeradorStore, useMapaStore } = await novosStores({ comProps: false });
+
+    expect(await useGeradorStore.getState().gerar('Um ritual', { povoar: true, decorar: true })).toBe(true);
+
+    expect(ia.pedirIa.mock.calls[0]![0].texto).toContain('Sem props no banco: devolva props como lista vazia.');
+    expect(useMapaStore.getState().historico!.presente.props).toEqual([]);
+  });
+
+  it('sem decorar, o pedido diz para não decorar', async () => {
+    const { useGeradorStore } = await novosStores();
+    expect(await useGeradorStore.getState().gerar('Um ritual', { povoar: true, decorar: false })).toBe(true);
+    expect(ia.pedirIa.mock.calls[0]![0].texto).toContain('Não decore: devolva props como lista vazia.');
+  });
+
   it('recusa sem locais lidos e durante a leitura do banco', async () => {
     const { useGeradorStore, useBancoStore } = await novosStores();
     useBancoStore.setState({ progresso: { total: 1, feitos: 0, atual: null, inicioDoAtual: null, pausa: null, parando: false } });
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
     expect(useGeradorStore.getState().erro).toBe('Espere a leitura do banco terminar.');
 
     useBancoStore.setState({ progresso: null, leituras: {} });
-    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true })).toBe(false);
+    expect(await useGeradorStore.getState().gerar('Um porão', { povoar: true, decorar: true })).toBe(false);
     expect(useGeradorStore.getState().erro).toBe('Nenhum local lido no banco. Leia alguns em Ler o banco.');
     expect(ia.pedirIa).not.toHaveBeenCalled();
   });

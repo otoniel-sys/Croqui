@@ -4,16 +4,32 @@ import { acharComodo, posicionar, type GrupoParaPosicionar, type Posicao, type R
 /** Sempre o primeiro dos empatados. */
 const primeiro = () => 0;
 
-function grupo(nome: string, quantidade: number, onde = 'qualquer', tamanho: 1 | 2 | 3 = 1): GrupoParaPosicionar {
-  return { chave: nome, nome, quantidade, tamanho, onde };
+function grupo(nome: string, quantidade: number, onde = 'qualquer', tamanho = 1): GrupoParaPosicionar {
+  return { chave: nome, nome, quantidade, w: tamanho, h: tamanho, onde };
 }
+
+/** Sorteio repetível (LCG). */
+function sorteio(semente = 7) {
+  return () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
+}
+
+const centroDe = (p: Posicao) => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 });
+const menorDistancia = (posicoes: Posicao[]) => {
+  let menor = Infinity;
+  posicoes.forEach((a, i) =>
+    posicoes.slice(i + 1).forEach((b) => {
+      menor = Math.min(menor, Math.hypot(centroDe(a).x - centroDe(b).x, centroDe(a).y - centroDe(b).y));
+    }),
+  );
+  return menor;
+};
 
 /** Confere quadrado por quadrado: nada em parede, nada fora, nada sobreposto. */
 function conferir(posicoes: Posicao[], ocupacao: string[]) {
   const usados = new Set<string>();
   for (const p of posicoes) {
-    for (let y = p.y; y < p.y + p.tamanho; y++) {
-      for (let x = p.x; x < p.x + p.tamanho; x++) {
+    for (let y = p.y; y < p.y + p.h; y++) {
+      for (let x = p.x; x < p.x + p.w; x++) {
         expect(ocupacao[y]?.[x], `(${x}, ${y}) de ${p.chave}`).toBe('.');
         expect(usados.has(`${x},${y}`), `(${x}, ${y}) repetido`).toBe(false);
         usados.add(`${x},${y}`);
@@ -23,7 +39,7 @@ function conferir(posicoes: Posicao[], ocupacao: string[]) {
 }
 
 const dentro = (p: Posicao, r: Retangulo) =>
-  p.x >= r.x && p.y >= r.y && p.x + p.tamanho <= r.x + r.w && p.y + p.tamanho <= r.y + r.h;
+  p.x >= r.x && p.y >= r.y && p.x + p.w <= r.x + r.w && p.y + p.h <= r.y + r.h;
 
 const MAPA_10 = [
   '##########',
@@ -120,11 +136,40 @@ describe('posicionar', () => {
     expect(posicoes[0]!.x + 3).toBeLessThanOrEqual(4);
   });
 
+  it('espalha o grupo pelo cômodo', () => {
+    const vazio = Array.from({ length: 12 }, () => '.'.repeat(12));
+    const sala: Retangulo = { nome: 'Sala', x: 0, y: 0, w: 12, h: 12 };
+    for (const semente of [1, 7, 42]) {
+      const { posicoes } = posicionar([grupo('Zumbi', 4, 'Sala')], vazio, [sala], sorteio(semente));
+      expect(posicoes).toHaveLength(4);
+      expect(menorDistancia(posicoes)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('foge da parede quando há espaço', () => {
+    const sala = ['##########', ...Array.from({ length: 8 }, () => '#........#'), '##########'];
+    for (const semente of [1, 7, 42]) {
+      const { posicoes } = posicionar([grupo('Cultista', 3)], sala, [], sorteio(semente));
+      expect(posicoes).toHaveLength(3);
+      for (const p of posicoes) {
+        for (let y = p.y - 1; y <= p.y + p.h; y++) {
+          for (let x = p.x - 1; x <= p.x + p.w; x++) expect(sala[y]?.[x], `(${x}, ${y})`).toBe('.');
+        }
+      }
+    }
+  });
+
+  it('posiciona retângulos sem sair da grade', () => {
+    const ocupacao = ['######', '#....#', '#....#', '#....#', '#....#', '######'];
+    const sala: Retangulo = { nome: 'Sala', x: 1, y: 1, w: 4, h: 4 };
+    const banco: GrupoParaPosicionar = { chave: 'b', nome: 'Banco', quantidade: 1, w: 3, h: 1, onde: 'Sala' };
+    const { posicoes } = posicionar([banco], ocupacao, [sala], sorteio());
+    expect(posicoes).toHaveLength(1);
+    expect(posicoes[0]).toMatchObject({ w: 3, h: 1 });
+    conferir(posicoes, ocupacao);
+  });
+
   it('com o mesmo sorteio, o mesmo resultado', () => {
-    const sorteio = () => {
-      let semente = 7;
-      return () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
-    };
     const grupos = [grupo('A', 5), grupo('B', 3, 'Celas')];
     expect(posicionar(grupos, MAPA_10, [CELAS, NAVE], sorteio())).toEqual(
       posicionar(grupos, MAPA_10, [CELAS, NAVE], sorteio()),

@@ -141,6 +141,9 @@
   justify-content: space-between;
   min-height: var(--altura-sm);
 }
+.linhaToggle:has(.toggle:disabled) {
+  opacity: 0.45;
+}
 .toggle {
   width: var(--espaco-16);
   height: var(--espaco-16);
